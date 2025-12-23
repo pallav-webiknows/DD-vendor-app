@@ -1,11 +1,14 @@
 import { PrimaryButton } from "@/components/common/primaryButton";
+import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   FlatList,
   Image,
   ImageBackground,
+  InteractionManager,
   Modal,
   Pressable,
   StatusBar,
@@ -36,16 +39,17 @@ const VendorType: Vendor[] = [
     title: "Tiffin Services",
     icon: require("@/assets/png/tiffin.png"),
   },
-  {
+    {
     id: 3,
-    title: "Home Chefs",
-    icon: require("@/assets/png/home_chef.png"),
-  },
-  {
-    id: 4,
     title: "Catering Services",
     icon: require("@/assets/png/catering.png"),
   },
+  {
+    id: 4,
+    title: "Home Chefs",
+    icon: require("@/assets/png/home_chef.png"),
+  },
+
 ];
 
 const VendorCategories: Record<number, string[]> = {
@@ -73,27 +77,8 @@ const OnboardStep1 = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar backgroundColor={Colors.primary} />
-      <ImageBackground
-        source={require("@/assets/png/landingBG.png")} // 👈 your image
-        style={styles.bottomImage}
-        resizeMode="cover"
-      >
+    <GradientScreen>
 
-
-      </ImageBackground>
-      <LinearGradient
-        colors={[
-          "#6edf3dff",
-          "#aeff8cff",
-          "#ffffffe2",
-        ]}
-        locations={[0, 0.3, 0.6, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Logo */}
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.content}>
           <View style={styles.header}>
@@ -125,7 +110,7 @@ const OnboardStep1 = () => {
               </Pressable>
             )}
           />
-<Text style={styles.brandText}>www.DearDabba.com</Text>
+          <Text style={styles.brandText}>WWW.DearDabba.Com</Text>
           {/* Modal */}
           <Modal
             visible={!!selectedVendor}
@@ -180,7 +165,14 @@ const OnboardStep1 = () => {
                     });
 
                     closeModal();
-                    // navigate to next step here
+                    InteractionManager.runAfterInteractions(() => {
+                      router.push({
+                        pathname: "/onboardStep2",
+                        params: {
+                          vendorId: selectedVendor?.id,
+                        },
+                      });
+                    });
                   }}
                 />
 
@@ -192,8 +184,10 @@ const OnboardStep1 = () => {
           </Modal>
         </View>
       </SafeAreaView>
+    </GradientScreen>
 
-    </View>
+
+
   );
 };
 
@@ -204,12 +198,12 @@ export default OnboardStep1;
 const styles = StyleSheet.create({
   header: {
     alignItems: "center",
-    marginTop: 40,
+    // marginTop: 10,
     marginBottom: 20,
   },
   logo: {
-    width: 220,
-    height: 220,
+    width: 240,
+    height: 240,
   },
 
   grid: {
@@ -245,24 +239,24 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     textAlign: "center",
   },
-brandText:{
-  textAlign:"center",
-  marginVertical:40,
-  fontFamily:fontStyle.semiBold,
-  fontSize:Typography.h2,
-  color:Colors.gray600
-},
+  brandText: {
+    textAlign: "center",
+    marginVertical: 40,
+    fontFamily: fontStyle.semiBold,
+    fontSize: Typography.h3,
+    color: Colors.gray600
+  },
   /* Modal */
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0, 0, 0, 0.53)",
     justifyContent: "flex-end",
   },
   modalCard: {
-    backgroundColor: "#fff",
-    padding: 20,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: Colors.textLight,
+    padding: 30,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
   },
   modalTitle: {
     fontSize: Typography.h2,
@@ -275,8 +269,10 @@ brandText:{
     marginVertical: 12,
   },
   cancel: {
-    marginTop: 12,
+    marginTop: 20,
+    marginBottom: 30,
     textAlign: "center",
+    fontSize: Typography.body,
     color: Colors.gray600,
   },
 
@@ -303,29 +299,17 @@ brandText:{
     color: Colors.textDark,
   },
   categoryTextActive: {
-    color: "#fff",
+    color: Colors.textLight,
   },
-  container: {
-    flex: 1,
-  },
+  // container: {
+  //   flex: 1,
+  // },
   safeArea: {
     flex: 1,
   },
   content: {
     flex: 1,
-    paddingTop: 20,
   },
 
-  /* Bottom image */
-  bottomImage: {
-    position: "absolute",
-    bottom: 0,
-    objectFit:"cover",
-    width: "100%",
-    height: 600, 
-  },
 
-  imageFade: {
-    flex: 1,
-  },
 });

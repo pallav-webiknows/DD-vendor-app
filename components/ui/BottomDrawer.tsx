@@ -1,12 +1,12 @@
 import { Colors } from "@/theme";
 import React from "react";
 import {
-    Dimensions,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    View,
+  Dimensions,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
 
 const { height } = Dimensions.get("window");
@@ -14,7 +14,6 @@ const { height } = Dimensions.get("window");
 interface BottomDrawerProps {
   children: React.ReactNode;
   heightPercent?: number; // 0.25 – 0.9
-  showHandle?: boolean;
 }
 
 export default function BottomDrawer({
@@ -23,8 +22,9 @@ export default function BottomDrawer({
 }: BottomDrawerProps) {
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={styles.wrapper}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
     >
       {/* Overlay */}
       <View style={styles.overlay} />
@@ -36,9 +36,9 @@ export default function BottomDrawer({
           { height: height * heightPercent },
         ]}
       >
-     
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
         >
           {children}
@@ -47,19 +47,26 @@ export default function BottomDrawer({
     </KeyboardAvoidingView>
   );
 }
+
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
     justifyContent: "flex-end",
   },
 
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "transparent",
+  },
+
   drawer: {
-    backgroundColor:Colors.textLight,
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
+    backgroundColor: Colors.textLight,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
     paddingTop: 12,
+
     // shadows
-    shadowColor:Colors.textDark,
+    shadowColor: Colors.textDark,
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
@@ -68,6 +75,6 @@ const styles = StyleSheet.create({
 
   content: {
     paddingHorizontal: 20,
-    paddingBottom: Platform.OS === "ios" ? 40 : 24,
+    paddingBottom: 60, // extra space for keyboard
   },
 });

@@ -1,25 +1,21 @@
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
+import EvilIcons from '@expo/vector-icons/EvilIcons';
 import { Tabs } from "expo-router";
 import { useEffect, useRef } from "react";
 import {
   Animated,
-  Dimensions,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const { width } = Dimensions.get("window");
-const TAB_WIDTH = width / 5;
-
-function AnimatedTabBarButton({
-  children,
-  onPress,
-  accessibilityState,
-}: any) {
+/* ---------- Animated Tab Button ---------- */
+function AnimatedTabBarButton({ children, onPress, accessibilityState }: any) {
   const focused = accessibilityState?.selected;
 
   const scale = useRef(new Animated.Value(1)).current;
@@ -29,29 +25,34 @@ function AnimatedTabBarButton({
   useEffect(() => {
     Animated.parallel([
       Animated.spring(scale, {
-        toValue: focused ? 1.15 : 1,
+        toValue: focused ? 1.08 : 1,
         useNativeDriver: true,
-        damping: 12,
+        damping: 14,
+        stiffness: 220,
       }),
       Animated.spring(translateY, {
         toValue: focused ? -6 : 0,
         useNativeDriver: true,
+        damping: 14,
+        stiffness: 220,
       }),
       Animated.timing(bubble, {
         toValue: focused ? 1 : 0,
-        duration: 200,
+        duration: 220,
         useNativeDriver: true,
       }),
     ]).start();
-  }, [focused]);
+  }, [focused, scale, translateY, bubble]);
 
   return (
     <Pressable
       onPress={onPress}
-      android_ripple={{ color: "#ffffff33", radius: 36 }}
-      style={styles.tabButton}
+      style={({ pressed }) => [
+        styles.tabButtonBase,
+        pressed && styles.tabButtonPressed,
+      ]}
     >
-      {/* Active pill */}
+      {/* Active pill background */}
       <Animated.View
         style={[
           styles.activePill,
@@ -62,11 +63,14 @@ function AnimatedTabBarButton({
         ]}
       />
 
+      {/* Icon + label */}
       <Animated.View
-        style={{
-          alignItems: "center",
-          transform: [{ scale }, { translateY }],
-        }}
+        style={[
+          styles.tabContent,
+          {
+            transform: [{ scale }, { translateY }],
+          },
+        ]}
       >
         {children}
       </Animated.View>
@@ -74,37 +78,56 @@ function AnimatedTabBarButton({
   );
 }
 
+/* ---------- Tabs Layout ---------- */
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions(); // Responsive width [web:18]
+  const tabWidth = width / 5;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarStyle: [
-          styles.tabBar,
-          {
-            paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
-            paddingTop:insets.top > 0 ? insets.top :10,
-            height: 68 + insets.bottom,
-          },
-        ],
-      }}
-    >
-      {renderTab("index", "fast-food-outline", "Menu")}
-      {renderTab("insights", "bar-chart-outline", "Insights")}
-      {renderTab("orders", "receipt-outline", "Orders")}
-      {renderTab("reviews", "chatbubbles-outline", "Reviews")}
-      {renderTab("profile", "person-outline", "Profile", 24)}
-    </Tabs>
+    <View style={styles.wrapper}>
+      <Tabs
+        // Orders will be the default opened tab when this layout loads [web:10][web:19]
+        initialRouteName="orders"
+        screenOptions={{
+          headerShown: false,
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: Colors.background,
+          tabBarInactiveTintColor: Colors.primary,
+          tabBarStyle: [
+            styles.tabBar,
+            {
+              paddingBottom: Math.max(insets.bottom, 10),
+              height: 70 + insets.bottom,
+            },
+          ],
+        }}
+      >
+        {/* Hidden index screen */}
+        <Tabs.Screen
+          name="index"
+          options={{
+            href: null,
+            tabBarStyle: { display: "none" },
+          }}
+        />
+
+        {renderTab("home", "fast-food-outline", "Menu", tabWidth)}
+        {renderTab("insights", "bar-chart-outline", "Insights", tabWidth)}
+        {renderTab("orders", "receipt-outline", "Orders", tabWidth)}
+        {renderTab("reviews", "chatbubbles-outline", "Reviews", tabWidth)}
+        {renderTab("profile", "person-outline", "Profile", tabWidth, 24)}
+      </Tabs>
+    </View>
   );
 }
 
+/* ---------- Helper ---------- */
 function renderTab(
   name: string,
   icon: any,
   label: string,
+  tabWidth: number,
   size = 22
 ) {
   return (
@@ -113,21 +136,28 @@ function renderTab(
       options={{
         tabBarButton: (props) => {
           const focused = props.accessibilityState?.selected;
+
           return (
             <AnimatedTabBarButton {...props}>
-              <Ionicons
-                name={icon}
-                size={size}
-                color={focused ? "#1C1C1E" : "#FFFFFF"}
-              />
-              <Text
-                style={[
-                  styles.label,
-                  { opacity: focused ? 1 : 0.8 },
-                ]}
-              >
-                {label}
-              </Text>
+              <View style={[styles.tabInner, { width: tabWidth }]}>
+                <Ionicons
+                  name={icon}
+                  size={size}
+                  color={
+                    focused ? Colors.background : Colors.textDark
+                  }
+                />
+                <Text
+                  style={[
+                    styles.label,
+                    focused && styles.labelActive,
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {label}
+                </Text>
+              </View>
             </AnimatedTabBarButton>
           );
         },
@@ -135,30 +165,72 @@ function renderTab(
     />
   );
 }
+
+/* ---------- Styles ---------- */
 const styles = StyleSheet.create({
-  tabBar: {
-    backgroundColor:Colors.primary,
-    borderTopWidth: 0,
-    elevation: 10,
+  wrapper: {
+    flex: 1,
+    backgroundColor: Colors.background,
   },
-  tabButton: {
-    width: TAB_WIDTH,
+
+  tabBar: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    borderTopEndRadius:20,
+    borderTopStartRadius:20,
+    backgroundColor: Colors.lightBackground,
+    borderTopWidth: 0,
+    elevation: 20,
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -2 },
+  },
+
+  tabButtonBase: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
+
+  tabButtonPressed: {
+    opacity: 0.8,
+  },
+
+  tabContent: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  tabInner: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   activePill: {
     position: "absolute",
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor:Colors.background,
-    top: Platform.OS === "ios" ? 6 : 8,
+    width: 72,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.primary,
+    top: Platform.OS === "ios" ? 10 : 12,
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 10,
   },
+
   label: {
-    fontFamily:fontStyle.regular,
+    fontFamily: fontStyle.medium,
     marginTop: 4,
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.textLight,
+    fontSize: Typography.small ?? Typography.body,
+    color: Colors.textDark,
+  },
+
+  labelActive: {
+    color: Colors.background,
+    fontFamily: fontStyle.bold,
   },
 });
