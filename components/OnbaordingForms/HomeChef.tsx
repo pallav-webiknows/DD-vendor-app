@@ -9,6 +9,7 @@ import BottomDrawer from "../ui/BottomDrawer";
 import { Colors, Typography, fontStyle } from "@/theme";
 import { PrimaryButton } from "../common/primaryButton";
 import { FloatingInput } from "../common/FloatingInput";
+import ImageUploadButton from "../common/ImageUploadButton";
 
 /* ---------------- DATA ---------------- */
 
@@ -28,6 +29,7 @@ const HomeChefForm = () => {
         "Lunch",
         "Dinner",
     ]);
+ const [image, setImage] = useState<string | null>(null);
 
     const [ranges, setRanges] = useState<Range[]>([
         { from: "Thane", to: "Mumbai" },
@@ -156,6 +158,11 @@ const HomeChefForm = () => {
                             </Text>
                         </Pressable>
                     </View>
+                     <ImageUploadButton
+        value={image}
+        onChange={setImage}
+        label="Profile Photo"
+      />
                 </View>
 
                 {/* ---------------- CTA ---------------- */}

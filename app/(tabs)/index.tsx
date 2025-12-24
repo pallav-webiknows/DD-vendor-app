@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, Text, View,Pressable } from 'react-native'
+import { FlatList, StyleSheet, Text, View, Pressable } from 'react-native'
 import React, { useState } from 'react'
 import GradientScreen from '@/components/layout/ScreenLayout'
 import BottomDrawer from '@/components/ui/BottomDrawer'
@@ -8,20 +8,20 @@ import { router } from 'expo-router'
 
 
 const branchData = [
-    {
-        id: 1,
-        name: 'Branch 1',
-        address: '123 Main St, City',
-    }, {
-        id: 2,
-        name: 'Branch 2',
-        address: '456 Market St, City',
-    }, {
+  {
+    id: 1,
+    name: 'Branch 1',
+    address: '123 Main St, City',
+  }, {
+    id: 2,
+    name: 'Branch 2',
+    address: '456 Market St, City',
+  }, {
 
-        id: 3,
-        name: 'Branch 3',
-        address: '789 Broadway, City',
-    }
+    id: 3,
+    name: 'Branch 3',
+    address: '789 Broadway, City',
+  }
 ]
 
 
@@ -34,27 +34,27 @@ const Index = () => {
     <GradientScreen>
       <View style={styles.branchContainer}>
         <BottomDrawer heightPercent={0.8}>
-            <View style={{flex:1,}}>
-              <Text style={{ color: Colors.textDark,fontFamily:fontStyle.regular,fontSize:Typography.body}}>
-                Please select your branch to proceed.
-              </Text>
-          <FlatList
-            data={branchData}
-            keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={{ paddingVertical: 12,position:"relative", }}
-            renderItem={({ item }) => (
-              <BranchCard
-                item={item}
-                selected={item.id === selectedId}
-                onPress={() => setSelectedId(item.id)}
-              />
-            )}
-          />
-          <View style={{ marginBottom: 16,position:"fixed",bottom:0,}}>
+          <View style={{ flex: 1, }}>
+            <Text style={{ color: Colors.textDark, fontFamily: fontStyle.regular, fontSize: Typography.body }}>
+              Please select your branch to proceed.
+            </Text>
+            <FlatList
+              data={branchData}
+              keyExtractor={(item) => item.id.toString()}
+              contentContainerStyle={{ paddingVertical: 12, paddingBottom: 80 }}
+              renderItem={({ item }) => (
+                <BranchCard
+                  item={item}
+                  selected={item.id === selectedId}
+                  onPress={() => setSelectedId(item.id)}
+                />
+              )}
+            />
+            <View style={{ marginBottom: 16, position: "fixed", bottom: 0, }}>
 
-          <PrimaryButton fullWidth title='Proceed'  disabled={!selectedId} onPress={()=>router.push('/home')}/>
-          </View>
+              <PrimaryButton fullWidth title='Proceed' disabled={!selectedId} onPress={() => router.push('/home')} />
             </View>
+          </View>
         </BottomDrawer>
       </View>
     </GradientScreen>
@@ -82,16 +82,16 @@ const styles = StyleSheet.create({
   },
 
   cardActive: {
-    backgroundColor: Colors.lightBackground, 
-    color:Colors.textLight,
-    borderColor: Colors.primary,    
+    backgroundColor: Colors.lightBackground,
+    color: Colors.textLight,
+    borderColor: Colors.primary,
   },
 
   name: {
-    fontSize:Typography.h2,
+    fontSize: Typography.h2,
     fontFamily: fontStyle.medium,
 
-    color:Colors.textDark,
+    color: Colors.textDark,
     marginBottom: 4,
   },
 

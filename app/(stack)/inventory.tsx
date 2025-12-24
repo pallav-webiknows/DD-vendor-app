@@ -3,6 +3,7 @@ import { useState } from 'react'
 import GradientScreen from '@/components/layout/ScreenLayout'
 import BottomDrawer from '@/components/ui/BottomDrawer'
 import { Colors, fontStyle, Typography } from '@/theme'
+import CommonHeader from '@/components/common/stackHeader'
 
 export default function InventoryScreen() {
   const [trackInventory, setTrackInventory] = useState<'auto' | 'manual'>('auto')
@@ -50,7 +51,7 @@ export default function InventoryScreen() {
       <Radio selected={selected} />
       <Text
         style={{
-          color: Colors.gray700,
+          color: Colors.gray600,
           fontSize: Typography.body,
           fontFamily: fontStyle.regular,
           flex: 1,
@@ -64,18 +65,9 @@ export default function InventoryScreen() {
   return (
     <GradientScreen>
       {/* Header */}
-      <Text
-        style={{
-          color: Colors.textLight,
-          fontSize: Typography.h2,
-          fontFamily: fontStyle.semiBold,
-          textAlign: 'center',
-          marginTop: 20,
-        }}
-      >
-        Track inventory
-      </Text>
-
+      <CommonHeader
+      title=" Track inventory"
+      />
       <BottomDrawer heightPercent={0.8}>
         <View style={{ padding: 16 }}>
           {/* Section: Track Inventory */}

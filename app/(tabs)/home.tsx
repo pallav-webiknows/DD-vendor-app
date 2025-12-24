@@ -16,8 +16,22 @@ import {
   MaterialIcons,
 } from '@expo/vector-icons'
 import { router } from 'expo-router'
+import CommonHeader from '@/components/common/stackHeader'
 
 const CARD_RADIUS = 20
+
+const menuItems = [
+  {
+    label: 'Track Inventory',
+    icon: 'cube-outline',
+    onPress: () => router.push('/(stack)/inventory'),
+  },
+  {
+    label: 'Pricing & Discount',
+    icon: 'pricetag-outline',
+    onPress: () => router.push('/(stack)/pricing'),
+  },
+]
 
 export default function MenuInsightsScreen() {
   const [menuVisible, setMenuVisible] = useState(false)
@@ -25,21 +39,11 @@ export default function MenuInsightsScreen() {
   return (
     <GradientScreen>
       <View style={styles.screen}>
-
-        {/* HEADER */}
-        <View style={styles.header}>
-          <Pressable hitSlop={10}>
-            <Ionicons name="chevron-back" size={28} color={Colors.textLight} />
-          </Pressable>
-
-          <Pressable hitSlop={10} onPress={() => setMenuVisible(true)}>
-            <Ionicons name="ellipsis-vertical" size={22} color={Colors.textLight} />
-          </Pressable>
-        </View>
-
+        <CommonHeader
+          menuItems={menuItems as any}
+        />
         {/* CONTENT */}
         <View style={styles.content}>
-
           {/* INSIGHTS CARD */}
           <View style={styles.insightsCard}>
             <Text style={styles.title}>Your menu score</Text>
@@ -80,6 +84,7 @@ export default function MenuInsightsScreen() {
             <ActionCard
               icon={<MaterialIcons name="assignment-add" size={26} color={Colors.primary} />}
               label="Add new item"
+              onPressButton={() => router.push('/(stack)/addNewItem')}
             />
             <ActionCard
               icon={<MaterialCommunityIcons name="note-edit" size={26} color={Colors.primary} />}
@@ -97,57 +102,57 @@ export default function MenuInsightsScreen() {
         </View>
 
         {/* POPOVER MENU */}
-       <Modal
-  visible={menuVisible}
-  transparent
-  animationType="fade"
-  onRequestClose={() => setMenuVisible(false)}
->
-  <Pressable
-    style={styles.modalOverlay}
-    onPress={() => setMenuVisible(false)}
-  >
-    <View style={styles.menuPopover}>
+        <Modal
+          visible={menuVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setMenuVisible(false)}
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setMenuVisible(false)}
+          >
+            <View style={styles.menuPopover}>
 
-      <MenuItem
-        icon="cube-outline"
-        label="Track Inventory"
-        onPress={() => {
-          setMenuVisible(false)
-          router.push('/(stack)/inventory')
-        }}
-      />
+              <MenuItem
+                icon="cube-outline"
+                label="Track Inventory"
+                onPress={() => {
+                  setMenuVisible(false)
+                  router.push('/(stack)/inventory')
+                }}
+              />
 
-      <MenuItem
-        icon="pricetag-outline"
-        label="Pricing & Discount"
-        onPress={() => {
-          setMenuVisible(false)
-          router.push('/(stack)/pricing')
-        }}
-      />
+              <MenuItem
+                icon="pricetag-outline"
+                label="Pricing & Discount"
+                onPress={() => {
+                  setMenuVisible(false)
+                  router.push('/(stack)/pricing')
+                }}
+              />
 
-      <MenuItem
-        icon="restaurant-outline"
-        label="View Menu"
-        onPress={() => {
-          setMenuVisible(false)
-          router.push('/(stack)/view-menu')
-        }}
-      />
+              <MenuItem
+                icon="restaurant-outline"
+                label="View Menu"
+                onPress={() => {
+                  setMenuVisible(false)
+                  router.push('/(stack)/view-menu')
+                }}
+              />
 
-      <MenuItem
-        icon="calendar-outline"
-        label="Dining Request"
-        onPress={() => {
-          setMenuVisible(false)
-          router.push('/(stack)/dining-request')
-        }}
-      />
+              <MenuItem
+                icon="calendar-outline"
+                label="Dining Request"
+                onPress={() => {
+                  setMenuVisible(false)
+                  router.push('/(stack)/dining-request')
+                }}
+              />
 
-    </View>
-  </Pressable>
-</Modal>
+            </View>
+          </Pressable>
+        </Modal>
 
       </View>
     </GradientScreen>
@@ -159,12 +164,14 @@ export default function MenuInsightsScreen() {
 function ActionCard({
   icon,
   label,
+  onPressButton = () => { },
 }: {
   icon: React.ReactNode
   label: string
+  onPressButton?: () => void
 }) {
   return (
-    <Pressable style={styles.actionCard}>
+    <Pressable onPress={onPressButton} style={styles.actionCard}>
       <View style={styles.iconWrap}>{icon}</View>
       <Text style={styles.actionTitle}>{label}</Text>
     </Pressable>
