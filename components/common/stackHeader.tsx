@@ -1,29 +1,23 @@
-import React, { useState } from 'react'
-import {
-  View,
-  Text,
-  Pressable,
-  Modal,
-  StyleSheet,
-} from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { useNavigation } from '@react-navigation/native'
-import { Colors, Typography, fontStyle } from '@/theme'
+import React, { useState } from "react";
+import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { Colors, Typography, fontStyle } from "@/theme";
 
 /* ================= TYPES ================= */
 
 export interface HeaderMenuItem {
-  label: string
-  icon: keyof typeof Ionicons.glyphMap
-  onPress: () => void
-  destructive?: boolean
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  destructive?: boolean;
 }
 
 interface CommonHeaderProps {
-  title?: string
-  showBack?: boolean
-  onBackPress?: () => void
-  menuItems?: HeaderMenuItem[]
+  title?: string;
+  showBack?: boolean;
+  onBackPress?: () => void;
+  menuItems?: HeaderMenuItem[];
 }
 
 /* ================= COMPONENT ================= */
@@ -34,8 +28,8 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
   onBackPress,
   menuItems = [],
 }) => {
-  const navigation = useNavigation()
-  const [menuVisible, setMenuVisible] = useState(false)
+  const navigation = useNavigation();
+  const [menuVisible, setMenuVisible] = useState(false);
 
   return (
     <>
@@ -46,14 +40,13 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
           <Pressable
             hitSlop={10}
             onPress={onBackPress ?? (() => navigation.goBack())}
-            android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: true }}
+            android_ripple={{
+              color: "rgba(255,255,255,0.2)",
+              borderless: true,
+            }}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <Ionicons
-              name="chevron-back"
-              size={28}
-              color={Colors.textLight}
-            />
+            <Ionicons name="chevron-back" size={28} color={Colors.textLight} />
           </Pressable>
         ) : (
           <View style={{ width: 28 }} />
@@ -69,7 +62,10 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
           <Pressable
             hitSlop={10}
             onPress={() => setMenuVisible(true)}
-            android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: true }}
+            android_ripple={{
+              color: "rgba(255,255,255,0.2)",
+              borderless: true,
+            }}
             style={({ pressed }) => pressed && styles.pressed}
           >
             <Ionicons
@@ -90,18 +86,15 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
         animationType="fade"
         onRequestClose={() => setMenuVisible(false)}
       >
-        <Pressable
-          style={styles.overlay}
-          onPress={() => setMenuVisible(false)}
-        >
+        <Pressable style={styles.overlay} onPress={() => setMenuVisible(false)}>
           <View style={styles.menuPopover}>
             {menuItems.map((item, index) => (
               <MenuItem
                 key={index}
                 {...item}
                 onPress={() => {
-                  setMenuVisible(false)
-                  item.onPress()
+                  setMenuVisible(false);
+                  item.onPress();
                 }}
               />
             ))}
@@ -109,43 +102,30 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
         </Pressable>
       </Modal>
     </>
-  )
-}
+  );
+};
 
-export default CommonHeader
+export default CommonHeader;
 
 /* ================= MENU ITEM ================= */
 
-function MenuItem({
-  icon,
-  label,
-  onPress,
-  destructive,
-}: HeaderMenuItem) {
+function MenuItem({ icon, label, onPress, destructive }: HeaderMenuItem) {
   return (
     <Pressable
       onPress={onPress}
-      android_ripple={{ color: 'rgba(0,0,0,0.08)' }}
-      style={({ pressed }) => [
-        styles.menuItem,
-        pressed && styles.menuPressed,
-      ]}
+      android_ripple={{ color: "rgba(0,0,0,0.08)" }}
+      style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}
     >
       <Ionicons
         name={icon}
         size={18}
-        color={destructive ? '#E53935' : Colors.textDark}
+        color={destructive ? "#E53935" : Colors.textDark}
       />
-      <Text
-        style={[
-          styles.menuItemText,
-          destructive && { color: '#E53935' },
-        ]}
-      >
+      <Text style={[styles.menuItemText, destructive && { color: "#E53935" }]}>
         {label}
       </Text>
     </Pressable>
-  )
+  );
 }
 
 /* ================= STYLES ================= */
@@ -154,16 +134,16 @@ const styles = StyleSheet.create({
   header: {
     height: 56,
     paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 
   title: {
     flex: 1,
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: Typography.h2,
-    fontFamily: fontStyle.semiBold,
+    fontFamily: fontStyle.regular,
     color: Colors.textLight,
   },
 
@@ -174,11 +154,11 @@ const styles = StyleSheet.create({
 
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: "rgba(0,0,0,0.25)",
   },
 
   menuPopover: {
-    position: 'absolute',
+    position: "absolute",
     top: 90,
     right: 16,
     backgroundColor: Colors.textLight,
@@ -189,8 +169,8 @@ const styles = StyleSheet.create({
   },
 
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 10,
   },
 
@@ -204,4 +184,4 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     color: Colors.textDark,
   },
-})
+});

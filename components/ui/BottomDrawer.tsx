@@ -1,4 +1,4 @@
-import { Colors } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import React from "react";
 import {
   Dimensions,
@@ -6,6 +6,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 
@@ -13,12 +14,14 @@ const { height } = Dimensions.get("window");
 
 interface BottomDrawerProps {
   children: React.ReactNode;
+  headerTitle?: string;
   heightPercent?: number; // 0.25 – 0.9
 }
 
 export default function BottomDrawer({
   children,
   heightPercent = 0.7,
+  headerTitle = "dummy title",
 }: BottomDrawerProps) {
   return (
     <KeyboardAvoidingView
@@ -28,14 +31,19 @@ export default function BottomDrawer({
     >
       {/* Overlay */}
       <View style={styles.overlay} />
-
       {/* Drawer */}
-      <View
-        style={[
-          styles.drawer,
-          { height: height * heightPercent },
-        ]}
-      >
+      <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+        <Text
+          style={{
+            color: Colors.textDark,
+            fontSize: Typography.h2,
+            fontFamily: fontStyle.semiBold,
+          }}
+        >
+          {headerTitle}
+        </Text>
+      </View>
+      <View style={[styles.drawer, { height: height * heightPercent }]}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"

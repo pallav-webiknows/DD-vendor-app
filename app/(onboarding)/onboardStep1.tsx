@@ -1,20 +1,18 @@
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   FlatList,
   Image,
-  ImageBackground,
   InteractionManager,
   Modal,
   Pressable,
-  StatusBar,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -29,27 +27,14 @@ type Vendor = {
 /* ---------------- DATA ---------------- */
 
 const VendorType: Vendor[] = [
+  { id: 1, title: "Restaurants", icon: require("@/assets/png/restaurant.png") },
+  { id: 2, title: "Tiffin Services", icon: require("@/assets/png/tiffin.png") },
   {
-    id: 1,
-    title: "Restaurants",
-    icon: require("@/assets/png/restaurant.png"),
-  },
-  {
-    id: 2,
-    title: "Tiffin Services",
-    icon: require("@/assets/png/tiffin.png"),
-  },
-    {
     id: 3,
     title: "Catering Services",
     icon: require("@/assets/png/catering.png"),
   },
-  {
-    id: 4,
-    title: "Home Chefs",
-    icon: require("@/assets/png/home_chef.png"),
-  },
-
+  { id: 4, title: "Home Chefs", icon: require("@/assets/png/home_chef.png") },
 ];
 
 const VendorCategories: Record<number, string[]> = {
@@ -64,10 +49,10 @@ const VendorCategories: Record<number, string[]> = {
 const OnboardStep1 = () => {
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const closeModal = () => {
-    setSelectedVendor(null);
-    setSelectedCategories([])
-  };
+  const { width, height } = useWindowDimensions(); // responsive logo & spacing [web:9]
+
+  const logoSize = Math.min(width * 0.6, 260);
+
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>
       prev.includes(category)
@@ -78,116 +63,113 @@ const OnboardStep1 = () => {
 
   return (
     <GradientScreen>
-
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.content}>
+        <View style={styles.screen}>
+          {/* TOP: LOGO */}
           <View style={styles.header}>
             <Image
               source={require("@/assets/png/AppLogo.png")}
-              style={styles.logo}
+              style={{ width: logoSize, height: logoSize }}
               resizeMode="contain"
             />
           </View>
 
-          {/* Vendor Grid */}
-          <FlatList
-            data={VendorType}
-            numColumns={2}
-            keyExtractor={(item) => item.id.toString()}
-            columnWrapperStyle={styles.row}
-            contentContainerStyle={styles.grid}
-            keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => (
-              <Pressable
-                style={styles.card}
-                onPress={() => {
-                  setSelectedVendor(item);
-                  setSelectedCategories([]);
-                }}
-              >
-                <Image source={item.icon} style={styles.cardIcon} />
-                <Text style={styles.cardTitle}>{item.title}</Text>
-              </Pressable>
-            )}
-          />
-          <Text style={styles.brandText}>WWW.DearDabba.Com</Text>
-          {/* Modal */}
-          <Modal
-            visible={!!selectedVendor}
-            animationType="slide"
-            transparent
-            onRequestClose={closeModal}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalCard}>
-                <Text style={styles.modalTitle}>
-                  {selectedVendor?.title}
-                </Text>
-
-                <Text style={styles.modalText}>
-                  Please select your category
-                </Text>
-
-                <View style={styles.categoryGrid}>
-                  {VendorCategories[selectedVendor?.id || 0]?.map((cat) => {
-                    const isActive = selectedCategories.includes(cat);
-
-                    return (
-                      <Pressable
-                        key={`${selectedVendor?.id}-${cat}`}
-                        style={[
-                          styles.categoryChip,
-                          isActive && styles.categoryChipActive,
-                        ]}
-                        onPress={() => toggleCategory(cat)}
-                      >
-                        <Text
-                          style={[
-                            styles.categoryText,
-                            isActive && styles.categoryTextActive,
-                          ]}
-                        >
-                          {cat}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <PrimaryButton
-                  title="Save & Continue"
-                  fullWidth
-                  disabled={selectedCategories.length === 0}
+          {/* CENTER: GRID */}
+          <View style={styles.gridWrapper}>
+            <FlatList
+              data={VendorType}
+              numColumns={2}
+              scrollEnabled={false} // no scroll bar for cards
+              keyExtractor={(item) => item.id.toString()}
+              contentContainerStyle={styles.grid}
+              columnWrapperStyle={styles.row}
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={item.title}
+                  style={({ pressed }) => [
+                    styles.card,
+                    pressed && { opacity: 0.85 },
+                  ]}
                   onPress={() => {
-                    console.log({
-                      vendor: selectedVendor?.title,
-                      category: selectedCategories,
-                    });
-
-                    closeModal();
-                    InteractionManager.runAfterInteractions(() => {
-                      router.push({
-                        pathname: "/onboardStep2",
-                        params: {
-                          vendorId: selectedVendor?.id,
-                        },
-                      });
-                    });
+                    setSelectedVendor(item);
+                    setSelectedCategories([]);
                   }}
-                />
-
-                <Pressable onPress={closeModal}>
-                  <Text style={styles.cancel}>Cancel</Text>
+                >
+                  <Image source={item.icon} style={styles.cardIcon} />
+                  <Text style={styles.cardTitle}>{item.title}</Text>
                 </Pressable>
-              </View>
-            </View>
-          </Modal>
+              )}
+            />
+          </View>
+
+          {/* BOTTOM: FOOTER URL */}
+          <View style={styles.footer}>
+            <Text style={styles.brandText}>WWW.DearDabba.Com</Text>
+          </View>
         </View>
+
+        {/* MODAL */}
+        <Modal
+          visible={!!selectedVendor}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setSelectedVendor(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>{selectedVendor?.title}</Text>
+              <Text style={styles.modalText}>Please select your category</Text>
+
+              <View style={styles.categoryGrid}>
+                {VendorCategories[selectedVendor?.id || 0]?.map((cat) => {
+                  const active = selectedCategories.includes(cat);
+                  return (
+                    <Pressable
+                      key={cat}
+                      style={[
+                        styles.categoryChip,
+                        active && styles.categoryChipActive,
+                      ]}
+                      onPress={() => toggleCategory(cat)}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryText,
+                          active && styles.categoryTextActive,
+                        ]}
+                      >
+                        {cat}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <PrimaryButton
+                title="Save & Continue"
+                fullWidth
+                disabled={selectedCategories.length === 0}
+                onPress={() => {
+                  const vendorId = selectedVendor?.id;
+                  setSelectedVendor(null);
+                  InteractionManager.runAfterInteractions(() => {
+                    router.push({
+                      pathname: "/onboardStep2",
+                      params: { vendorId },
+                    });
+                  });
+                }}
+              />
+
+              <Pressable onPress={() => setSelectedVendor(null)}>
+                <Text style={styles.cancel}>Cancel</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </GradientScreen>
-
-
-
   );
 };
 
@@ -196,83 +178,103 @@ export default OnboardStep1;
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+
+  // Whole screen split into header / grid / footer
+  screen: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+
+  /* HEADER (Logo fixed at top) */
   header: {
     alignItems: "center",
-    // marginTop: 10,
-    marginBottom: 20,
+    justifyContent: "flex-start",
+    paddingBottom: 24,
   },
-  logo: {
-    width: 240,
-    height: 240,
+
+  /* CENTER GRID WRAPPER (cards centered) */
+  gridWrapper: {
+    flex: 1,
+    justifyContent: "center",
   },
 
   grid: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
+    alignItems: "center",
   },
+
   row: {
     justifyContent: "space-between",
+    width: "100%",
     marginBottom: 16,
   },
+
+  // Equal square cards, fully responsive [web:8]
   card: {
-    width: "48%",
+    flex: 1,
+    aspectRatio: 1,
+    marginHorizontal: 6,
     backgroundColor: Colors.textLight,
-    borderColor: Colors.gray300,
-    borderWidth: 0.6,
     borderRadius: 16,
-    padding: 10,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
+    justifyContent: "center",
+    padding: 12,
+    borderWidth: 0.6,
+    borderColor: Colors.gray300,
     elevation: 4,
   },
+
   cardIcon: {
-    width: 100,
-    height: 100,
+    width: "60%",
+    height: "60%",
     resizeMode: "contain",
-    marginBottom: 12,
+    marginBottom: 8,
   },
+
   cardTitle: {
-    fontSize: Typography.h3,
+    textAlign: "center",
+    fontSize: Typography.body,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    textAlign: "center",
   },
+
+  /* FOOTER (URL fixed bottom) */
+  footer: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+
   brandText: {
-    textAlign: "center",
-    marginVertical: 40,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h3,
-    color: Colors.gray600
+    color: Colors.gray600,
   },
-  /* Modal */
+
+  /* MODAL */
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.53)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
+
   modalCard: {
     backgroundColor: Colors.textLight,
-    padding: 30,
+    padding: 20,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
+    paddingBottom: 80,
   },
+
   modalTitle: {
     fontSize: Typography.h2,
     fontFamily: fontStyle.bold,
     color: Colors.textDark,
   },
+
   modalText: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
     marginVertical: 12,
-  },
-  cancel: {
-    marginTop: 20,
-    marginBottom: 30,
-    textAlign: "center",
-    fontSize: Typography.body,
     color: Colors.gray600,
   },
 
@@ -282,34 +284,32 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 20,
   },
+
   categoryChip: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: Colors.gray300,
-    fontFamily: fontStyle.regular
   },
+
   categoryChipActive: {
     backgroundColor: Colors.primary,
-    borderColor: Colors.glassGreen
+    borderColor: Colors.primary,
   },
+
   categoryText: {
     fontSize: Typography.small,
     color: Colors.textDark,
   },
+
   categoryTextActive: {
     color: Colors.textLight,
   },
-  // container: {
-  //   flex: 1,
-  // },
-  safeArea: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
 
-
+  cancel: {
+    textAlign: "center",
+    marginTop: 16,
+    color: Colors.gray600,
+  },
 });

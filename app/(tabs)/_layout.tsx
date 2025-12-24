@@ -1,6 +1,6 @@
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import EvilIcons from '@expo/vector-icons/EvilIcons';
+import EvilIcons from "@expo/vector-icons/EvilIcons";
 import { Tabs } from "expo-router";
 import { useEffect, useRef } from "react";
 import {
@@ -143,15 +143,10 @@ function renderTab(
                 <Ionicons
                   name={icon}
                   size={size}
-                  color={
-                    focused ? Colors.background : Colors.textDark
-                  }
+                  color={focused ? Colors.background : Colors.textDark}
                 />
                 <Text
-                  style={[
-                    styles.label,
-                    focused && styles.labelActive,
-                  ]}
+                  style={[styles.label, focused && styles.labelActive]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
@@ -177,15 +172,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 12,
     right: 12,
-    borderTopEndRadius:20,
-    borderTopStartRadius:20,
-    backgroundColor: Colors.lightBackground,
+    borderTopEndRadius: 20,
+    borderTopStartRadius: 20,
+    backgroundColor: Colors.glassGreen,
     borderTopWidth: 0,
     elevation: 20,
     shadowColor: "#000",
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.2,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: -2 },
+    shadowOffset: { width: 0, height: -4 },
   },
 
   tabButtonBase: {

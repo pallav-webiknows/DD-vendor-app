@@ -1,13 +1,15 @@
-import { View, Text, TouchableOpacity } from 'react-native'
-import { useState } from 'react'
-import GradientScreen from '@/components/layout/ScreenLayout'
-import BottomDrawer from '@/components/ui/BottomDrawer'
-import { Colors, fontStyle, Typography } from '@/theme'
-import CommonHeader from '@/components/common/stackHeader'
+import { View, Text, TouchableOpacity } from "react-native";
+import { useState } from "react";
+import GradientScreen from "@/components/layout/ScreenLayout";
+import BottomDrawer from "@/components/ui/BottomDrawer";
+import { Colors, fontStyle, Typography } from "@/theme";
+import CommonHeader from "@/components/common/stackHeader";
 
 export default function InventoryScreen() {
-  const [trackInventory, setTrackInventory] = useState<'auto' | 'manual'>('auto')
-  const [quickMark, setQuickMark] = useState<'auto' | 'manual'>('auto')
+  const [trackInventory, setTrackInventory] = useState<"auto" | "manual">(
+    "auto"
+  );
+  const [quickMark, setQuickMark] = useState<"auto" | "manual">("auto");
 
   const Radio = ({ selected }: { selected: boolean }) => (
     <View
@@ -17,8 +19,8 @@ export default function InventoryScreen() {
         borderRadius: 9,
         borderWidth: 2,
         borderColor: Colors.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
         marginRight: 10,
       }}
     >
@@ -33,20 +35,20 @@ export default function InventoryScreen() {
         />
       )}
     </View>
-  )
+  );
 
   const Option = ({
     label,
     selected,
     onPress,
   }: {
-    label: string
-    selected: boolean
-    onPress: () => void
+    label: string;
+    selected: boolean;
+    onPress: () => void;
   }) => (
     <TouchableOpacity
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 10 }}
+      style={{ flexDirection: "row", alignItems: "center", marginVertical: 10 }}
     >
       <Radio selected={selected} />
       <Text
@@ -60,15 +62,13 @@ export default function InventoryScreen() {
         {label}
       </Text>
     </TouchableOpacity>
-  )
+  );
 
   return (
     <GradientScreen>
       {/* Header */}
-      <CommonHeader
-      title=" Track inventory"
-      />
-      <BottomDrawer heightPercent={0.8}>
+      <CommonHeader title="Track inventory" />
+      <BottomDrawer heightPercent={0.7}>
         <View style={{ padding: 16 }}>
           {/* Section: Track Inventory */}
           <Text
@@ -84,14 +84,14 @@ export default function InventoryScreen() {
 
           <Option
             label="Set automatic reminder notifications, when the last 30% items are in sale."
-            selected={trackInventory === 'auto'}
-            onPress={() => setTrackInventory('auto')}
+            selected={trackInventory === "auto"}
+            onPress={() => setTrackInventory("auto")}
           />
 
           <Option
             label="I will check personally."
-            selected={trackInventory === 'manual'}
-            onPress={() => setTrackInventory('manual')}
+            selected={trackInventory === "manual"}
+            onPress={() => setTrackInventory("manual")}
           />
 
           {/* Section: Quickly Mark */}
@@ -109,17 +109,17 @@ export default function InventoryScreen() {
 
           <Option
             label="Quickly mark items as sold out, when the last 0.6% items are in sale."
-            selected={quickMark === 'auto'}
-            onPress={() => setQuickMark('auto')}
+            selected={quickMark === "auto"}
+            onPress={() => setQuickMark("auto")}
           />
 
           <Option
             label="I will check personally."
-            selected={quickMark === 'manual'}
-            onPress={() => setQuickMark('manual')}
+            selected={quickMark === "manual"}
+            onPress={() => setQuickMark("manual")}
           />
         </View>
       </BottomDrawer>
     </GradientScreen>
-  )
+  );
 }

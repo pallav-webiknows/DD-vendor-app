@@ -1,47 +1,39 @@
-import React, { useState } from 'react'
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
-import { AnimatedCircularProgress } from 'react-native-circular-progress'
-import GradientScreen from '@/components/layout/ScreenLayout'
-import { Colors, fontStyle, Typography } from '@/theme'
+import React, { useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { AnimatedCircularProgress } from "react-native-circular-progress";
+import GradientScreen from "@/components/layout/ScreenLayout";
+import { Colors, fontStyle, Typography } from "@/theme";
 import {
   FontAwesome6,
   Ionicons,
   MaterialCommunityIcons,
   MaterialIcons,
-} from '@expo/vector-icons'
-import { router } from 'expo-router'
-import CommonHeader from '@/components/common/stackHeader'
+} from "@expo/vector-icons";
+import { router } from "expo-router";
+import CommonHeader from "@/components/common/stackHeader";
 
-const CARD_RADIUS = 20
+const CARD_RADIUS = 20;
 
 const menuItems = [
   {
-    label: 'Track Inventory',
-    icon: 'cube-outline',
-    onPress: () => router.push('/(stack)/inventory'),
+    label: "Track Inventory",
+    icon: "cube-outline",
+    onPress: () => router.push("/(stack)/inventory"),
   },
   {
-    label: 'Pricing & Discount',
-    icon: 'pricetag-outline',
-    onPress: () => router.push('/(stack)/pricing'),
+    label: "Pricing & Discount",
+    icon: "pricetag-outline",
+    onPress: () => router.push("/(stack)/price"),
   },
-]
+];
 
 export default function MenuInsightsScreen() {
-  const [menuVisible, setMenuVisible] = useState(false)
+  const [menuVisible, setMenuVisible] = useState(false);
 
   return (
     <GradientScreen>
       <View style={styles.screen}>
-        <CommonHeader
-          menuItems={menuItems as any}
-        />
+        <CommonHeader menuItems={menuItems as any} />
         {/* CONTENT */}
         <View style={styles.content}>
           {/* INSIGHTS CARD */}
@@ -62,7 +54,8 @@ export default function MenuInsightsScreen() {
                 tintColor={Colors.primary}
                 backgroundColor={Colors.gray300}
                 rotation={0}
-                lineCap="round">
+                lineCap="round"
+              >
                 {() => (
                   <View style={styles.centerLabel}>
                     <Text style={styles.scoreText}>80%</Text>
@@ -82,20 +75,44 @@ export default function MenuInsightsScreen() {
           {/* ACTION GRID */}
           <View style={styles.actionGrid}>
             <ActionCard
-              icon={<MaterialIcons name="assignment-add" size={26} color={Colors.primary} />}
+              icon={
+                <MaterialIcons
+                  name="assignment-add"
+                  size={26}
+                  color={Colors.primary}
+                />
+              }
               label="Add new item"
-              onPressButton={() => router.push('/(stack)/addNewItem')}
+              onPressButton={() => router.push("/(stack)/addNewItem")}
             />
             <ActionCard
-              icon={<MaterialCommunityIcons name="note-edit" size={26} color={Colors.primary} />}
+              icon={
+                <MaterialCommunityIcons
+                  name="note-edit"
+                  size={26}
+                  color={Colors.primary}
+                />
+              }
               label="Edit items"
             />
             <ActionCard
-              icon={<MaterialCommunityIcons name="shape" size={26} color={Colors.primary} />}
+              icon={
+                <MaterialCommunityIcons
+                  name="shape"
+                  size={26}
+                  color={Colors.primary}
+                />
+              }
               label="Edit category"
             />
             <ActionCard
-              icon={<FontAwesome6 name="ranking-star" size={26} color={Colors.primary} />}
+              icon={
+                <FontAwesome6
+                  name="ranking-star"
+                  size={26}
+                  color={Colors.primary}
+                />
+              }
               label="Highlight items"
             />
           </View>
@@ -113,13 +130,12 @@ export default function MenuInsightsScreen() {
             onPress={() => setMenuVisible(false)}
           >
             <View style={styles.menuPopover}>
-
               <MenuItem
                 icon="cube-outline"
                 label="Track Inventory"
                 onPress={() => {
-                  setMenuVisible(false)
-                  router.push('/(stack)/inventory')
+                  setMenuVisible(false);
+                  router.push("/(stack)/inventory");
                 }}
               />
 
@@ -127,8 +143,8 @@ export default function MenuInsightsScreen() {
                 icon="pricetag-outline"
                 label="Pricing & Discount"
                 onPress={() => {
-                  setMenuVisible(false)
-                  router.push('/(stack)/pricing')
+                  setMenuVisible(false);
+                  router.push("/(stack)/price");
                 }}
               />
 
@@ -136,8 +152,8 @@ export default function MenuInsightsScreen() {
                 icon="restaurant-outline"
                 label="View Menu"
                 onPress={() => {
-                  setMenuVisible(false)
-                  router.push('/(stack)/view-menu')
+                  setMenuVisible(false);
+                  router.push("/(stack)/view-menu");
                 }}
               />
 
@@ -145,18 +161,16 @@ export default function MenuInsightsScreen() {
                 icon="calendar-outline"
                 label="Dining Request"
                 onPress={() => {
-                  setMenuVisible(false)
-                  router.push('/(stack)/dining-request')
+                  setMenuVisible(false);
+                  router.push("/(stack)/dining-request");
                 }}
               />
-
             </View>
           </Pressable>
         </Modal>
-
       </View>
     </GradientScreen>
-  )
+  );
 }
 
 /* ===== COMPONENTS ===== */
@@ -164,18 +178,18 @@ export default function MenuInsightsScreen() {
 function ActionCard({
   icon,
   label,
-  onPressButton = () => { },
+  onPressButton = () => {},
 }: {
-  icon: React.ReactNode
-  label: string
-  onPressButton?: () => void
+  icon: React.ReactNode;
+  label: string;
+  onPressButton?: () => void;
 }) {
   return (
     <Pressable onPress={onPressButton} style={styles.actionCard}>
       <View style={styles.iconWrap}>{icon}</View>
       <Text style={styles.actionTitle}>{label}</Text>
     </Pressable>
-  )
+  );
 }
 
 function Legend({
@@ -183,9 +197,9 @@ function Legend({
   label,
   value,
 }: {
-  color: string
-  label: string
-  value: string
+  color: string;
+  label: string;
+  value: string;
 }) {
   return (
     <View style={styles.legendItem}>
@@ -193,7 +207,7 @@ function Legend({
       <Text style={styles.legendText}>{label}</Text>
       <Text style={styles.legendValue}>{value}</Text>
     </View>
-  )
+  );
 }
 
 function MenuItem({
@@ -201,16 +215,16 @@ function MenuItem({
   label,
   onPress,
 }: {
-  icon: any
-  label: string
-  onPress: () => void
+  icon: any;
+  label: string;
+  onPress: () => void;
 }) {
   return (
     <Pressable style={styles.menuItem} onPress={onPress}>
       <Ionicons name={icon} size={18} color={Colors.textDark} />
       <Text style={styles.menuItemText}>{label}</Text>
     </Pressable>
-  )
+  );
 }
 
 /* ===== STYLES ===== */
@@ -222,9 +236,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 24,
   },
 
@@ -232,14 +246,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingBottom: 24,
-
   },
 
   insightsCard: {
     backgroundColor: Colors.textLight,
     padding: 24,
     borderRadius: CARD_RADIUS,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12,
     shadowRadius: 14,
@@ -267,17 +280,17 @@ const styles = StyleSheet.create({
 
   divider: {
     height: 1,
-    backgroundColor: Colors.gray300 + '40',
+    backgroundColor: Colors.gray300 + "40",
     marginVertical: 20,
   },
 
   scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 20,
   },
 
-  centerLabel: { alignItems: 'center' },
+  centerLabel: { alignItems: "center" },
 
   scoreText: {
     fontFamily: fontStyle.semiBold,
@@ -293,8 +306,8 @@ const styles = StyleSheet.create({
   legend: { flex: 1 },
 
   legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 14,
   },
 
@@ -317,18 +330,18 @@ const styles = StyleSheet.create({
   },
 
   actionGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 10,
   },
 
   actionCard: {
-    width: '48%',
+    width: "48%",
     backgroundColor: Colors.textLight,
     borderRadius: CARD_RADIUS,
     paddingVertical: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 12,
@@ -339,9 +352,9 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: Colors.primary + '15',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: Colors.primary + "15",
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: 12,
   },
 
@@ -349,23 +362,23 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.body,
     color: Colors.textDark,
-    textAlign: 'center',
+    textAlign: "center",
   },
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: "rgba(0,0,0,0.25)",
   },
 
   menuPopover: {
-    position: 'absolute',
+    position: "absolute",
     top: 130,
     right: 16,
     backgroundColor: Colors.textLight,
     borderRadius: 14,
     padding: 12,
     minWidth: 180,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,
     shadowRadius: 14,
@@ -380,8 +393,8 @@ const styles = StyleSheet.create({
   },
 
   menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 10,
   },
 
@@ -391,4 +404,4 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textDark,
   },
-})
+});
