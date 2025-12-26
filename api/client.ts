@@ -1,7 +1,7 @@
 import { useAuthStore } from "@/store/auth.store";
 import axios from "axios";
 
-const API_BASE_URL = "https://api.yourapp.com";
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || "https://default.api.url";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
