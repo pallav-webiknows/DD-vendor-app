@@ -51,7 +51,7 @@ const OnboardStep1 = () => {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const { width, height } = useWindowDimensions(); // responsive logo & spacing [web:9]
 
-  const logoSize = Math.min(width * 0.6, 260);
+  const logoSize = Math.min(width * 0.8, 280);
 
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>

@@ -21,7 +21,7 @@ interface BottomDrawerProps {
 export default function BottomDrawer({
   children,
   heightPercent = 0.7,
-  headerTitle = "dummy title",
+  headerTitle,
 }: BottomDrawerProps) {
   return (
     <KeyboardAvoidingView
