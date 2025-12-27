@@ -2,8 +2,8 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React, { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -14,7 +14,14 @@ import {
 
 const TermCondition = () => {
   const [accepted, setAccepted] = useState(false);
-
+const params = useLocalSearchParams();
+useEffect(() => {
+  if (params.latitude) {
+    console.log('LAT:', params.latitude);
+    console.log('LNG:', params.longitude);
+    console.log('ADDR:', params.address);
+  }
+}, [params]);
   return (
     <GradientScreen>
       <View style={styles.container}>
@@ -102,7 +109,8 @@ const TermCondition = () => {
           title="Proceed"
           fullWidth
           disabled={!accepted}
-          onPress={() => router.push('/(onboarding)/onboardStep1')}
+          // onPress={() => router.push('/(onboarding)/onboardStep1')}
+          onPress={() => router.push('/addLocationMap')}
         />
       </View>
     </GradientScreen>
