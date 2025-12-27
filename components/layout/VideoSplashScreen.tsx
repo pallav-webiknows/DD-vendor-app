@@ -1,6 +1,9 @@
-import { View, StyleSheet } from 'react-native';
-import { VideoView, useVideoPlayer } from 'expo-video';
-import { useEffect } from 'react';
+import { View, StyleSheet } from "react-native";
+import { VideoView, useVideoPlayer } from "expo-video";
+import { useEffect } from "react";
+import * as SplashScreen from "expo-splash-screen";
+
+SplashScreen.preventAutoHideAsync();
 
 export default function VideoSplashScreen({
   onFinish,
@@ -8,31 +11,38 @@ export default function VideoSplashScreen({
   onFinish: () => void;
 }) {
   const player = useVideoPlayer(
-    require('../../assets/png/slash_intro_video.mp4'),
+    require("../../assets/png/slash_intro_video.mp4"),
     (player) => {
+      player.loop = false;
       player.play();
     }
   );
 
   useEffect(() => {
-    const subscription = player.addListener('statusChange', (status) => {
-      if (status.status === 'ended') {
+    const sub = player.addListener("statusChange", (status) => {
+      // ✅ video finished (works on Android & iOS)
+      if (status.status === "idle") {
         onFinish();
       }
     });
 
+    const readySub = player.addListener("readyToPlay" as any, async () => {
+      // hide native splash only when video is ready
+      await SplashScreen.hideAsync();
+    });
+
     return () => {
-      subscription.remove();
+      sub.remove();
+      readySub.remove();
     };
-  }, [player]);
+  }, [player, onFinish]);
 
   return (
     <View style={styles.container}>
       <VideoView
         style={StyleSheet.absoluteFill}
         player={player}
-        contentFit="contain"
-        allowsFullscreen={false}
+        contentFit="cover"
         allowsPictureInPicture={false}
       />
     </View>
@@ -42,6 +52,6 @@ export default function VideoSplashScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#ffffffff", // important for no flash
   },
 });

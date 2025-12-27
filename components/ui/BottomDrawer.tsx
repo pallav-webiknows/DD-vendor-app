@@ -24,35 +24,35 @@ export default function BottomDrawer({
   headerTitle,
 }: BottomDrawerProps) {
   return (
-    <KeyboardAvoidingView
-      style={styles.wrapper}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-    >
+    <View style={styles.wrapper}>
       {/* Overlay */}
       <View style={styles.overlay} />
+
+      {/* Header */}
+      {headerTitle ? (
+        <View style={styles.header}>
+          <Text style={styles.headerText}>{headerTitle}</Text>
+        </View>
+      ) : null}
+
       {/* Drawer */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
-        <Text
-          style={{
-            color: Colors.textDark,
-            fontSize: Typography.h2,
-            fontFamily: fontStyle.semiBold,
-          }}
-        >
-          {headerTitle}
-        </Text>
-      </View>
       <View style={[styles.drawer, { height: height * heightPercent }]}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+        {/* Keyboard handling ONLY for content */}
+        <KeyboardAvoidingView
+          style={styles.keyboardWrapper}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {children}
-        </ScrollView>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            contentContainerStyle={styles.content}
+          >
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -65,6 +65,17 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "transparent",
+  },
+
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+  },
+
+  headerText: {
+    color: Colors.textDark,
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
   },
 
   drawer: {
@@ -81,8 +92,12 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
 
+  keyboardWrapper: {
+    flex: 1,
+  },
+
   content: {
     paddingHorizontal: 20,
-    paddingBottom: 60, // extra space for keyboard
+    paddingBottom: Platform.OS === "ios" ? 60 : 120,
   },
 });
