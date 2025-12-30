@@ -1,6 +1,7 @@
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
+
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -38,11 +39,35 @@ const VendorType: Vendor[] = [
 ];
 
 const VendorCategories: Record<number, string[]> = {
-  1: ["Restaurant", "Fine Dining", "Cafe", "Cloud Kitchen"],
-  2: ["Home Cooked", "Railway Tiffin", "One Time Order", "Subscription"],
-  3: ["Veg Only", "Non-Veg", "Healthy Meals", "Custom Orders"],
-  4: ["Wedding Catering", "Corporate Catering", "Party Catering"],
+  1: ["Restaurant", "Dining", "Cafe", "Cloud Kitchen"],
+  2: ["Home Cooked", "Railway & Bus Stand", "One Time Order"],
+  3: ["Wedding & Corporate", "Social Events", "Outdoor & BBQ","Airline & Railway"],
+  4: ["Veg", "Non-Veg", "Jain Food", "Baking & Dessert Chef(Home baker)"],
 };
+
+const SocialMedia = [
+  {
+    id: 1,
+    icon: require("@/assets/svg/facebbok1.svg"),
+    url: "https://facebook.com",
+  },
+  {
+    id: 2,
+    icon: require("@/assets/svg/instagram.svg"),
+    url: "https://instagram.com",
+  },
+  {
+    id: 3,
+    icon: require("@/assets/svg/inklin.svg"),
+    url: "https://linkedin.com",
+  },
+  {
+    id: 4,
+    icon: require("@/assets/svg/snapshot.svg"),
+    url: "https://snapchat.com",
+  },
+];
+
 
 /* ---------------- SCREEN ---------------- */
 
@@ -105,7 +130,32 @@ const OnboardStep1 = () => {
 
           {/* BOTTOM: FOOTER URL */}
           <View style={styles.footer}>
-            <Text style={styles.brandText}>WWW.DearDabba.Com</Text>
+            <Text style={styles.brandText}>www.deardabba.com</Text>
+
+            <Text style={styles.followText}>Follow Us On</Text>
+
+              <View style={styles.socialRow}>
+              {SocialMedia.map(({ id, icon, url }) => (
+                <Pressable
+                  key={id}
+                  onPress={() => {
+                    // Linking.openURL(url)
+                  }}
+                  style={({ pressed }) => [
+                    styles.socialIconWrapper,
+                    pressed && { opacity: 0.7 },
+                  ]}
+                  accessibilityRole="link"
+                >
+                  <Image
+                    source={icon}
+                    style={{ width: 24, height: 24 }}
+                    resizeMode="contain"
+                  />
+                </Pressable>
+              ))}
+
+            </View>
           </View>
         </View>
 
@@ -208,7 +258,7 @@ const styles = StyleSheet.create({
   row: {
     justifyContent: "space-between",
     width: "100%",
-    marginBottom: 16,
+    marginBottom: 18,
   },
 
   // Equal square cards, fully responsive [web:8]
@@ -220,8 +270,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    padding: 12,
-    borderWidth: 0.6,
+    padding: 4,
+    borderWidth: 0.8,
     borderColor: Colors.gray300,
     elevation: 4,
   },
@@ -235,22 +285,12 @@ const styles = StyleSheet.create({
 
   cardTitle: {
     textAlign: "center",
-    fontSize: Typography.body,
+    fontSize: Typography.h3,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
-  /* FOOTER (URL fixed bottom) */
-  footer: {
-    paddingVertical: 10,
-    alignItems: "center",
-  },
 
-  brandText: {
-    fontSize: Typography.small,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.gray600,
-  },
 
   /* MODAL */
   modalOverlay: {
@@ -312,4 +352,40 @@ const styles = StyleSheet.create({
     marginTop: 16,
     color: Colors.gray600,
   },
+  footer: {
+    paddingTop: 8,
+    paddingBottom: 14,
+    alignItems: "center",
+  },
+
+  brandText: {
+    fontSize: Typography.h3,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.gray600,
+    marginBottom: 6,
+  },
+
+  followText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    marginBottom: 10,
+  },
+
+  socialRow: {
+    flexDirection: "row",
+    gap: 14,
+  },
+
+  socialIconWrapper: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.textLight,
+    borderWidth: 0.6,
+    borderColor: Colors.gray300,
+    elevation: 2,
+  },
+
 });

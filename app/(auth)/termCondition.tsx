@@ -33,8 +33,6 @@ useEffect(() => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          <Text style={styles.draft}>DUMMY DRAFT</Text>
-
           <Text style={styles.text}>
             <Text style={styles.sectionTitle}>1. Introduction{"\n"}</Text>
             Welcome To [Company Name]. By Joining Our Food Delivery Team, You
@@ -109,8 +107,8 @@ useEffect(() => {
           title="Proceed"
           fullWidth
           disabled={!accepted}
-          // onPress={() => router.push('/(onboarding)/onboardStep1')}
-          onPress={() => router.push('/addLocationMap')}
+           onPress={() => router.push('/(onboarding)/onboardStep1')}
+          // onPress={() => router.push('/addLocationMap')}
         />
       </View>
     </GradientScreen>

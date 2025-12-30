@@ -10,6 +10,7 @@ import { Colors, Typography, fontStyle } from "@/theme";
 import { PrimaryButton } from "../common/primaryButton";
 import { FloatingInput } from "../common/FloatingInput";
 import ImageUploadButton from "../common/ImageUploadButton";
+import TimeInput from "../common/TimeInput";
 
 /* ---------------- DATA ---------------- */
 
@@ -29,7 +30,8 @@ const HomeChefForm = () => {
         "Lunch",
         "Dinner",
     ]);
- const [image, setImage] = useState<string | null>(null);
+    const [image, setImage] = useState<string | null>(null);
+    const [openingTime,setOpeningTime] =useState <Date | null>();
 
     const [ranges, setRanges] = useState<Range[]>([
         { from: "Thane", to: "Mumbai" },
@@ -158,11 +160,19 @@ const HomeChefForm = () => {
                             </Text>
                         </Pressable>
                     </View>
-                     <ImageUploadButton
-        value={image}
-        onChange={setImage}
-        label="Profile Photo"
-      />
+                    <ImageUploadButton
+                        value={image}
+                        onChange={setImage}
+                        label="Profile Photo"
+                    />
+                    <TimeInput
+  label="Opening Time"
+  value={openingTime}
+  onChange={setOpeningTime}
+/>
+
+
+
                 </View>
 
                 {/* ---------------- CTA ---------------- */}

@@ -52,6 +52,7 @@ export default function VideoSplashScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffffff", // important for no flash
+    backgroundColor: "#ffffffff",
+    padding:20,
   },
 });

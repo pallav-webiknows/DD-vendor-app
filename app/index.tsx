@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Redirect } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as SecureStore from "expo-secure-store";
 
 import { useAuthStore } from "@/store/auth.store";
 import GradientSplash from "@/components/layout/CustomSplashScreen";
@@ -8,33 +9,51 @@ import GradientSplash from "@/components/layout/CustomSplashScreen";
 export default function Index() {
   const { token, status, hydrated } = useAuthStore();
 
+  const [languageChecked, setLanguageChecked] = useState(false);
+  const [hasLanguage, setHasLanguage] = useState(false);
+
+  // 🔹 Hide native splash after Zustand hydration
   useEffect(() => {
     if (hydrated) {
       SplashScreen.hideAsync();
     }
   }, [hydrated]);
 
-  // 🔥 Show splash until Zustand is ready
-  if (!hydrated) {
+  // 🔹 Check language ONCE
+  useEffect(() => {
+    (async () => {
+      const lang = await SecureStore.getItemAsync("LANGUAGE");
+      setHasLanguage(!!lang);
+      setLanguageChecked(true);
+    })();
+  }, []);
+
+  // 🔥 Wait until everything is ready
+  if (!hydrated || !languageChecked) {
     return <GradientSplash />;
   }
 
-  // Not logged in
+  // 🌍 Language not selected → FIRST priority
+  if (!hasLanguage) {
+    return <Redirect href="/select-language-screen" />;
+  }
+
+  // 🔐 Not logged in
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
 
-  // Logged in but onboarding not done
+  // 🧭 Logged in but onboarding not done
   if (status === "AUTHENTICATED" || status === "ONBOARDING") {
     return <Redirect href="/(onboarding)" />;
   }
 
-  // Submitted but not approved
+  // 🕵️ Under verification
   if (status === "UNDER_VERIFICATION") {
     return <Redirect href="/(verification)" />;
   }
 
-  // Approved vendor
+  // ✅ Approved
   if (status === "APPROVED") {
     return <Redirect href="/(tabs)" />;
   }

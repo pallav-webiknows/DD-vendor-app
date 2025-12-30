@@ -11,23 +11,10 @@ const OnboardStep2 = () => {
   const { vendorId } = useLocalSearchParams<{ vendorId?: string }>();
 
 
-  const renderForm = () => {
-    switch (Number(vendorId)) {
-      case 1:
-      case 2:
-      case 3:
-        return  <OnboardingFlow vendorId={Number(vendorId)} />;
-      case 4:
-        return <HomeChefForm />;
-      default:
-        return <Text>Invalid vendor type</Text>;
-    }
-  };
 
   return (
     <GradientScreen>
       <CommonHeader />
-      {/* {renderForm()} */}
         <OnboardingFlow vendorId={Number(vendorId)} />
     </GradientScreen>
   );

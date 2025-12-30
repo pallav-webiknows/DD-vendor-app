@@ -1,7 +1,7 @@
-import { Slot, SplashScreen } from 'expo-router';
-import Toast from 'react-native-toast-message';
-import { useEffect, useState, useCallback } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { Slot, SplashScreen } from "expo-router";
+import Toast from "react-native-toast-message";
+import { useEffect, useState, useCallback } from "react";
+import * as SecureStore from "expo-secure-store";
 
 import {
   useFonts,
@@ -9,16 +9,17 @@ import {
   Poppins_500Medium,
   Poppins_600SemiBold,
   Poppins_700Bold,
-} from '@expo-google-fonts/poppins';
+} from "@expo-google-fonts/poppins";
 
-import { toastConfig } from '@/components/toast/toastConfig';
-import GradientSplashScreen from '@/components/layout/gradientSplashScreen';
-import VideoSplashScreen from '@/components/layout/VideoSplashScreen';
+import { toastConfig } from "@/components/toast/toastConfig";
+import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
+import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 
+// ⛔ Prevent auto hide
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
+  const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
     Poppins_600SemiBold,
@@ -27,26 +28,24 @@ export default function RootLayout() {
 
   const [showGradientSplash, setShowGradientSplash] = useState(true);
   const [showVideoSplash, setShowVideoSplash] = useState(false);
-  const [checkedFirstLaunch, setCheckedFirstLaunch] = useState(false);
+  const [appReady, setAppReady] = useState(false);
 
-  // Hide native splash after fonts load
+  // 🔥 Hide native splash ASAP
   useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
+    SplashScreen.hideAsync();
+  }, []);
 
-  // Check first launch ONLY ONCE
+  // 🔍 First launch check
   useEffect(() => {
     (async () => {
-      const firstLaunch = await SecureStore.getItemAsync('FIRST_LAUNCH');
+      const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
 
       if (!firstLaunch) {
         setShowVideoSplash(true);
-        await SecureStore.setItemAsync('FIRST_LAUNCH', 'DONE');
+        await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
       }
 
-      setCheckedFirstLaunch(true);
+      setAppReady(true);
     })();
   }, []);
 
@@ -58,21 +57,19 @@ export default function RootLayout() {
     setShowVideoSplash(false);
   }, []);
 
-  // Wait for fonts + storage check
-  if (!loaded && !error) return null;
-  if (!checkedFirstLaunch) return null;
+  // ⛔ Never return null → always control UI
+  if (!fontsLoaded || !appReady) {
+    return <GradientSplashScreen onFinish={() => {}} />;
+  }
 
-  // 1️⃣ Gradient splash
   if (showGradientSplash) {
     return <GradientSplashScreen onFinish={hideGradientSplash} />;
   }
 
-  // 2️⃣ Video splash (ONLY FIRST INSTALL)
   if (showVideoSplash) {
     return <VideoSplashScreen onFinish={hideVideoSplash} />;
   }
 
-  // 3️⃣ Main app
   return (
     <>
       <Slot />
