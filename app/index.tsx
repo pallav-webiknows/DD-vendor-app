@@ -40,7 +40,7 @@ export default function Index() {
 
   // 🔐 Not logged in
   if (!token) {
-    return <Redirect href="/(auth)" />;
+    return <Redirect href="/(tabs)" />;
   }
 
   // 🧭 Logged in but onboarding not done

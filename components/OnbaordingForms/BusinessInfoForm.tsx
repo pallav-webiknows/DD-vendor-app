@@ -16,8 +16,10 @@ const ALL_DAYS = [
   'Saturday',
   'Sunday',
 ]
-
-const BusinessInfoForm = () => {
+type StepFormProps = {
+  onSuccess: () => void;
+};
+const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   // Basic
   const [ownerName, setOwnerName] = useState('')
   const [restaurantName, setRestaurantName] = useState('')
@@ -152,7 +154,7 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
         <TimeInput label="Closing Time" value={closingTime} onChange={setClosingTime} />
       </View>
 
-      <PrimaryButton title="Save & Proceed" fullWidth onPress={() => console.log('Submit')} />
+      <PrimaryButton title="Save & Proceed" fullWidth onPress={() =>  onSuccess()} />
     </ScrollView>
   )
 }

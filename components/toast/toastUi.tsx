@@ -1,5 +1,5 @@
 
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { BlurView } from "expo-blur";
 import { StyleSheet, Text, View } from "react-native";
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 export function ToastUI({ text1, text2, type = "info" }: Props) {
   const textColor =
     type === "success"
-      ? Colors.primary
+      ? Colors.textDark
       : type === "error"
       ? Colors.brandRed
       : Colors.background;
@@ -39,14 +39,16 @@ export function ToastUI({ text1, text2, type = "info" }: Props) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginHorizontal: 16,
+    margin: 16,
     borderRadius: 8,
     overflow: "hidden",
+    width:"100%",
+    padding:20,
   },
   container: {
     padding: 14,
     backgroundColor: Colors.glassGreen,
-    borderRadius: 8,
+    borderRadius: 12,
 
   
   },
@@ -54,12 +56,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   title: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize:Typography.h3,
     fontFamily:fontStyle.regular
   },
   message: {
-    fontSize: 13,
-    opacity: 0.95,
+    fontSize: Typography.small,
   },
 });

@@ -48,22 +48,22 @@ const VendorCategories: Record<number, string[]> = {
 const SocialMedia = [
   {
     id: 1,
-    icon: require("@/assets/svg/facebbok1.svg"),
+    icon: require("@/assets/png/facebbok1.png"),
     url: "https://facebook.com",
   },
   {
     id: 2,
-    icon: require("@/assets/svg/instagram.svg"),
+    icon: require("@/assets/png/instagram.png"),
     url: "https://instagram.com",
   },
   {
     id: 3,
-    icon: require("@/assets/svg/inklin.svg"),
+    icon: require("@/assets/png/inklin.png"),
     url: "https://linkedin.com",
   },
   {
     id: 4,
-    icon: require("@/assets/svg/snapshot.svg"),
+    icon: require("@/assets/png/snapshot.png"),
     url: "https://snapchat.com",
   },
 ];
@@ -149,7 +149,7 @@ const OnboardStep1 = () => {
                 >
                   <Image
                     source={icon}
-                    style={{ width: 24, height: 24 }}
+                    style={{ width: 28, height: 28 }}
                     resizeMode="contain"
                   />
                 </Pressable>
@@ -379,11 +379,12 @@ const styles = StyleSheet.create({
   socialIconWrapper: {
     width: 38,
     height: 38,
+    overflow:"hidden",
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: Colors.textLight,
-    borderWidth: 0.6,
+    borderWidth: 0.4,
     borderColor: Colors.gray300,
     elevation: 2,
   },

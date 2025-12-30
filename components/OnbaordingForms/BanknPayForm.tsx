@@ -1,12 +1,150 @@
-import { View, Text } from 'react-native'
-import React from 'react'
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import { Colors, fontStyle } from "@/theme";
+import { FloatingInput } from "../common/FloatingInput";
+import { PrimaryButton } from "../common/primaryButton";
+import { SelectionItem } from "../common/selections";
 
-const BanknPayForm = () => {
+/* ---------------- TYPES ---------------- */
+type PaymentPeriod = "daily" | "weekly" | "fortnightly" | "monthly";
+type StepFormProps = {
+  onSuccess: () => void;
+};
+
+/* ---------------- CONSTANTS ---------------- */
+const PAYMENT_OPTIONS: {
+  label: string;
+  value: PaymentPeriod;
+}[] = [
+  { label: "Daily", value: "daily" },
+  { label: "Weekly", value: "weekly" },
+  { label: "Fortnightly", value: "fortnightly" },
+  { label: "Monthly", value: "monthly" },
+];
+
+const BanknPayForm = ({ onSuccess }: StepFormProps) => {
+  /* ---------------- BANK STATES ---------------- */
+  const [accountHolderName, setAccountHolderName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [ifscCode, setIfscCode] = useState("");
+
+  /* ---------------- PAYMENT STATE ---------------- */
+  const [paymentPeriod, setPaymentPeriod] =
+    useState<PaymentPeriod>("daily");
+
+  /* ---------------- SUBMIT ---------------- */
+  const handleSubmit = () => {
+    const payload = {
+      bankDetails: {
+        accountHolderName,
+        accountNumber,
+        ifscCode,
+      },
+      paymentPeriod,
+    };
+ onSuccess();
+    console.log("Bank & Payment Payload:", payload);
+  };
+
   return (
-    <View>
-      <Text>BanknPayForm</Text>
-    </View>
-  )
-}
+    <ScrollView
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* -------- BANK DETAILS -------- */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>
+          Bank Account Holder Name
+        </Text>
 
-export default BanknPayForm
+        <FloatingInput
+          label=" Account holder name"
+          value={accountHolderName}
+          required
+          onChange={setAccountHolderName}
+        />
+
+        <FloatingInput
+          label="Account number"
+          value={accountNumber}
+          required
+          keyboardType="number-pad"
+          onChange={setAccountNumber}
+        />
+
+        <FloatingInput
+          label="IFSC Code"
+          value={ifscCode}
+          required
+          autoCapitalize="characters"
+          onChange={setIfscCode}
+        />
+      </View>
+
+      {/* -------- PAYMENT SETUP -------- */}
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>
+          Select Your Time- Period
+        </Text>
+
+        {PAYMENT_OPTIONS.map((item) => (
+          <SelectionItem
+            key={item.value}
+            type="radio"
+            label={item.label}
+            selected={paymentPeriod === item.value}
+            onPress={() => setPaymentPeriod(item.value)}
+          />
+        ))}
+      </View>
+
+      <Text style={styles.infoText}>
+        Your payment will be Credited by 11:59 pm
+      </Text>
+
+      {/* -------- SUBMIT -------- */}
+      <PrimaryButton
+        title="Save & Proceed"
+        fullWidth
+        onPress={handleSubmit}
+       
+      />
+    </ScrollView>
+  );
+};
+
+export default BanknPayForm;
+
+
+const styles = StyleSheet.create({
+  container: {
+    paddingBottom: 40,
+    backgroundColor: Colors.textLight,
+  },
+  card: {
+    backgroundColor: Colors.textLight,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 16,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
+    marginBottom: 12,
+  },
+  infoText: {
+    fontSize: 13,
+    color: Colors.primary,
+    textAlign: "center",
+    marginVertical: 20,
+  },
+  button: {
+    marginBottom: 24,
+  },
+});

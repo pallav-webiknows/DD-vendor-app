@@ -2,17 +2,20 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import { ToastUI } from "@/components/toast/toastUi";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { maskPhone } from "@/utils/maskPhoneNumber";
+import { showToast } from "@/utils/toast";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   StyleSheet,
   Text,
   View
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
@@ -104,6 +107,13 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const isMpinComplete = mpin.every(d => d !== "");
   const isVendorValid = vendorID.length > 3;
 
+const showMsg =()=>{
+Toast.show({
+  type: "success",   
+  text1: "Step completed 🎉",
+  text2: "You earned 20 points",
+})
+}
   return (
     <View style={styles.loginWrapper}>
       <Text style={styles.title}>Get Started</Text>

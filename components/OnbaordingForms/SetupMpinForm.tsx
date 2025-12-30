@@ -5,8 +5,10 @@ import { PrimaryButton } from "../common/primaryButton";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 const MPIN_LENGTH = 4;
-
-const SetupMpinForm = () => {
+type StepFormProps = {
+  onSuccess: () => void;
+};
+const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   const [mpin, setMpin] = useState<string[]>(Array(MPIN_LENGTH).fill(""));
   const [confirmMpin, setConfirmMpin] = useState<string[]>(
     Array(MPIN_LENGTH).fill("")
@@ -23,6 +25,7 @@ const SetupMpinForm = () => {
     }
 
     setError("");
+    onSuccess()
     // 👉 call API or onSuccess here
     console.log("MPIN SET:", mpin.join(""));
   };

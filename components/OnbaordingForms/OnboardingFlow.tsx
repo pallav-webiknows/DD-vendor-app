@@ -1,8 +1,11 @@
 import { View, ScrollView } from "react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { ONBOARDING_FLOW } from "@/config/onboarding.flow";
 import TopProgressStepper from "../ui/TopProgressStepper";
 import StepAccordion from "../ui/OnBoardStepFormAccordion";
+import { ToastUI } from "../toast/toastUi";
+import Toast from "react-native-toast-message";
 
 type OnboardingFlowProps = {
   vendorId: keyof typeof ONBOARDING_FLOW;
@@ -10,31 +13,63 @@ type OnboardingFlowProps = {
 
 export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   const flow = ONBOARDING_FLOW[vendorId];
-  const [activeStep, setActiveStep] = useState<number | null>(null);
+  const router = useRouter();
+
+  const [activeStep, setActiveStep] = useState<number | null>(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
 
   if (!flow) return null;
 
+  const totalSteps = flow.steps.length;
+
   // ✅ SINGLE STEP FLOW
-  if (flow.steps.length === 1) {
+  if (totalSteps === 1) {
     const SingleForm = flow.steps[0].Form;
-    return <SingleForm onSuccess={() => {}} />;
+    return (
+      <SingleForm
+        onSuccess={() => router.push("/(verification)/index" as any)}
+      />
+    );
   }
 
-  const handleSuccess = (index: number) => {
-    setCompletedSteps((prev) => [...new Set([...prev, index])]);
 
-    // 👉 auto-open next step or exit focused mode
-    const nextStep = index + 1;
-    setActiveStep(nextStep < flow.steps.length ? nextStep : null);
-  };
+
+ const handleSuccess = (index: number) => {
+  // 🛑 prevent duplicate reward
+  if (completedSteps.includes(index)) return;
+
+  const step = flow.steps[index];
+  const pointsEarned = step.points ?? 0;
+
+  // ✅ mark step completed
+  const updatedSteps = [...completedSteps, index];
+  setCompletedSteps(updatedSteps);
+
+  // 🎉 SHOW POINTS TOAST
+  if (pointsEarned > 0) {
+    Toast.show({
+      type: "success",
+      text1:`You have  earned ${pointsEarned} points ⭐`,
+    });
+  }
+
+  // 👉 auto-open next step
+  const nextStep = index + 1;
+  setActiveStep(nextStep < totalSteps ? nextStep : null);
+
+  // 🏁 ALL STEPS COMPLETED → VERIFY SCREEN
+  if (updatedSteps.length === totalSteps) {
+    router.replace("/verify-vendor" as any);
+  }
+};
+
 
   return (
     <View style={{ flex: 1 }}>
       {/* 🔒 FIXED HEADER */}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <TopProgressStepper
-          total={flow.steps.length}
+          total={totalSteps}
           completed={completedSteps.length}
         />
       </View>
@@ -49,7 +84,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
         showsVerticalScrollIndicator={false}
       >
         {flow.steps.map((step, index) => {
-          // 🔥 FOCUSED MODE: hide other steps
           if (activeStep !== null && activeStep !== index) {
             return null;
           }

@@ -9,6 +9,7 @@ import {
   ChipFilledTabBar,
   ChipLinedTabBar,
 } from "@/components/ui/ChipLinedTabBar";
+import { SelectionItem, SliderInput } from "@/components/common/selections";
 
 const PriceDiscountPage = () => {
   const [activeTab, setActiveTab] = useState("home");
@@ -19,7 +20,7 @@ const PriceDiscountPage = () => {
       <CommonHeader title="Pricing & Discount" />
 
       {/* Tabs */}
-      <UnderLinedTabBar
+      {/* <UnderLinedTabBar
         tabs={[
           { key: "restaurant", title: "Restaurant" },
           { key: "cantering", title: "Cantering" },
@@ -36,17 +37,27 @@ const PriceDiscountPage = () => {
           { key: "homechefs", title: "Home Chefs" },
         ]}
         onTabChange={setActiveTab}
-      />
+      /> */}
       {/* Bottom Drawer */}
       <BottomDrawer
-        heightPercent={0.2}
+        heightPercent={0.8}
         headerTitle="Add discounts or promotional prices."
       >
         <View style={styles.drawerContent}>
           <Text style={styles.title}>Quickly Mark</Text>
+{/* <SliderInput
+label="Add discount"
+min={1}
+max={100}
+value={}
+onChange={ }
+/> */}
+{/* <SelectionItem
+label="Add discount for"
+type="radio"
 
-          {/* Dynamic Tab Content */}
-          {renderTabContent(activeTab)}
+/> */}
+          
         </View>
       </BottomDrawer>
     </GradientScreen>
