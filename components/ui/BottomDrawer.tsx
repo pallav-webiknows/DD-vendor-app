@@ -1,14 +1,7 @@
 import { Colors, fontStyle, Typography } from "@/theme";
 import React from "react";
-import {
-  Dimensions,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const { height } = Dimensions.get("window");
 
@@ -37,20 +30,15 @@ export default function BottomDrawer({
 
       {/* Drawer */}
       <View style={[styles.drawer, { height: height * heightPercent }]}>
-        {/* Keyboard handling ONLY for content */}
-        <KeyboardAvoidingView
-          style={styles.keyboardWrapper}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        <KeyboardAwareScrollView
+          enableOnAndroid
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
+          contentContainerStyle={styles.content}
         >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            contentContainerStyle={styles.content}
-          >
-            {children}
-          </ScrollView>
-        </KeyboardAvoidingView>
+          {children}
+        </KeyboardAwareScrollView>
       </View>
     </View>
   );
@@ -84,7 +72,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 30,
     paddingTop: 12,
 
-    // shadows
+    // shadow
     shadowColor: Colors.textDark,
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.18,
@@ -92,12 +80,8 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
 
-  keyboardWrapper: {
-    flex: 1,
-  },
-
   content: {
     paddingHorizontal: 20,
-    paddingBottom: Platform.OS === "ios" ? 60 : 120,
+    paddingBottom: 40, // dynamic padding handled by keyboard
   },
 });

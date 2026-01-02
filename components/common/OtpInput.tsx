@@ -22,12 +22,10 @@ export const OtpInput = ({
   const inputs = useRef<TextInput[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
-  const HORIZONTAL_PADDING = 32;
-  const GAP = 10;
-
+  const HORIZONTAL_PADDING = 34;
+  const GAP = 8;
   const availableWidth = width - HORIZONTAL_PADDING - GAP * (length - 1);
-
-  const boxSize = Math.min(56, availableWidth / length);
+  const boxSize = Math.min(54, availableWidth / length);
 
   const handleChange = (text: string, index: number) => {
     const digit = text.replace(/[^0-9]/g, "");
@@ -82,6 +80,8 @@ export const OtpInput = ({
               textContentType={secure ? "oneTimeCode" : "none"}
               maxLength={1}
               textAlign="center"
+              textAlignVertical="center"
+padding={0}
               autoFocus={index === 0}
             />
           );
@@ -113,11 +113,11 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: 10,
     backgroundColor: Colors.gray100,
-    fontSize: Typography.h2,
+    fontSize: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    borderWidth: 3,
-    borderColor: Colors.gray100,
+    borderWidth: 2,
+    borderColor: Colors.gray300,
   },
 
   activeInput: {

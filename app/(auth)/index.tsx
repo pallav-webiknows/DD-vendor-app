@@ -2,11 +2,13 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import { ToastUI } from "@/components/toast/toastUi";
+
 import BottomDrawer from "@/components/ui/BottomDrawer";
+import { useField } from "@/hooks/useFields";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { maskPhone } from "@/utils/maskPhoneNumber";
-import { showToast } from "@/utils/toast";
+import { Validators } from "@/utils/validator";
+
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -15,18 +17,53 @@ import {
   Text,
   View
 } from "react-native";
-import Toast from "react-native-toast-message";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
-
+const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState(Array(6).fill(""));
+  const phone = useField();
+  const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
-
-  const isPhoneValid = phone.length >= 10;
+  const [timer, setTimer] = useState(OTP_TIMER);
+  const [canResend, setCanResend] = useState(false);
+  // const isPhoneValid = phone.length >= 10;
+  const isPhoneValid = !Validators.mobile(phone.value);
   const isOtpComplete = otp.every(d => d !== "");
+  const handleSendOTP = () => {
+    const isValid = phone.validate(Validators.mobile);
+    if (!isValid) return;
+
+    // 🔥 Call API here
+    setStep("OTP");
+    startOtpTimer();
+  };
+useEffect(() => {
+  if (step !== "OTP") return;
+
+  if (timer === 0) {
+    setCanResend(true);
+    return;
+  }
+
+  const interval = setInterval(() => {
+    setTimer(t => t - 1);
+  }, 1000);
+
+  return () => clearInterval(interval);
+}, [timer, step]);
+
+  const startOtpTimer = () => {
+  setTimer(OTP_TIMER);
+  setCanResend(false);
+};
+  const handleResendOtp = () => {
+    if (!canResend) return;
+
+    // 🔥 Call resend OTP API here
+    setOtp(Array(6).fill(""));
+    startOtpTimer();
+  };
 
   return (
     <View style={styles.loginWrapper}>
@@ -41,8 +78,12 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
           <FloatingInput
             label="Phone Number"
             keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
+            value={phone.value}
+            error={phone.error ?? undefined}
+            onChangeText={text => {
+              phone.setValue(text);
+              if (phone.error) phone.setError(null);
+            }}
             required
           />
 
@@ -51,7 +92,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
               title="Send OTP"
               fullWidth
               disabled={!isPhoneValid}
-              onPress={() => setStep("OTP")}
+              onPress={handleSendOTP}
             />
 
             <PrimaryButton
@@ -66,7 +107,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       {step === "OTP" && (
         <>
           <Text style={styles.subtitle}>
-            Enter the OTP sent to {maskPhone(phone)}
+            Enter the OTP sent to {maskPhone(phone.value)}
           </Text>
 
           <OtpInput
@@ -76,6 +117,15 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
           />
 
+          <Text style={styles.resendText}>
+            {canResend ? (
+              <Text onPress={handleResendOtp} style={styles.resendBtn}>
+                Resend OTP
+              </Text>
+            ) : (
+              `Resend OTP in ${timer}s`
+            )}
+          </Text>
           <View style={styles.buttonGroup}>
             <PrimaryButton
               title="Continue"
@@ -107,13 +157,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const isMpinComplete = mpin.every(d => d !== "");
   const isVendorValid = vendorID.length > 3;
 
-const showMsg =()=>{
-Toast.show({
-  type: "success",   
-  text1: "Step completed 🎉",
-  text2: "You earned 20 points",
-})
-}
+
   return (
     <View style={styles.loginWrapper}>
       <Text style={styles.title}>Get Started</Text>
@@ -128,6 +172,7 @@ Toast.show({
             label="Vendor ID"
             value={vendorID}
             onChangeText={setVendorID}
+            required
           />
 
           <OtpInput
@@ -175,7 +220,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.64 : 0.50}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.64 : 0.48}>
         {isMpinLogin ? (<MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />)
           : (<OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />)}
 
@@ -218,10 +263,10 @@ const styles = StyleSheet.create({
 
   subtitle: {
     fontSize: Typography.h3,
-    color: Colors.textDark,
+    color: Colors.gray600,
     marginTop: 6,
     fontFamily: fontStyle.semiBold,
-    marginBottom: 20,
+    
   },
 
   buttonGroup: {
@@ -232,16 +277,29 @@ const styles = StyleSheet.create({
 
   /* Terms */
   bottomText: {
-    marginTop: 18,
+    // marginTop: 18,
     fontSize: Typography.small,
     color: Colors.gray600,
-    fontFamily: fontStyle.semiBold,
+    fontFamily: fontStyle.regular,
     textAlign: "center",
-    lineHeight: 24,
+    textTransform: "capitalize"
   },
 
   termCondi: {
     color: Colors.primary,
     textDecorationLine: "underline",
+    fontFamily:fontStyle.semiBold
   },
+  resendText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: Colors.brandRed,
+    fontFamily: fontStyle.medium,
+  },
+
+  resendBtn: {
+    color: Colors.primary,
+    fontFamily: fontStyle.semiBold,
+  },
+
 });

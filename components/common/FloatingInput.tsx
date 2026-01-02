@@ -13,7 +13,7 @@ interface FloatingInputProps extends TextInputProps {
   label: string;
   value: string;
   error?: string;
-  required?:boolean
+  required?: boolean;
 }
 
 export function FloatingInput({
@@ -23,11 +23,12 @@ export function FloatingInput({
   required = false,
   onFocus,
   onBlur,
+  returnKeyType = "next",
+  blurOnSubmit = false,
   ...props
 }: FloatingInputProps) {
   const animated = useRef(new Animated.Value(value ? 1 : 0)).current;
-
-  const isError = error 
+  const isError = !!error;
 
   useEffect(() => {
     Animated.timing(animated, {
@@ -71,17 +72,10 @@ export function FloatingInput({
 
   return (
     <View style={styles.wrapper}>
-      <View
-        style={[
-          styles.container,
-          isError && styles.errorBorder,
-        ]}
-      >
+      <View style={[styles.container, isError && styles.errorBorder]}>
         <Animated.Text style={[styles.label, labelStyle]}>
           {label}
-          {required && (
-            <Text style={styles.required}> *</Text>
-          )}
+          {required && <Text style={styles.required}> *</Text>}
         </Animated.Text>
 
         <TextInput
@@ -91,6 +85,8 @@ export function FloatingInput({
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder=""
+          returnKeyType={returnKeyType}
+          blurOnSubmit={blurOnSubmit}
         />
       </View>
 
@@ -101,7 +97,7 @@ export function FloatingInput({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 18,
+   
     width: "100%",
   },
   container: {
@@ -110,6 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray100,
     paddingHorizontal: 14,
     justifyContent: "center",
+    marginVertical: 20,
   },
   label: {
     position: "absolute",

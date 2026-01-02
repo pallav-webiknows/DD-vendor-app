@@ -1,19 +1,37 @@
 /* ===========================
-   Common Regex
+   Indian & Common Regex
 =========================== */
 const REGEX = {
   mobile: /^[0-9]{10}$/,
   name: /^[a-zA-Z ]+$/,
   email:
     /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+\.[a-zA-Z]{2,}$/,
-  password:
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
+  password: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
   passwordStrong:
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()\-_=+{};:,<.>]).{8,}$/,
   countryCode: /^\d{1,3}$/,
+  pan: /^[A-Z]{5}[0-9]{4}[A-Z]$/,
+  aadhaar: /^\d{12}$/,
+  gst: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/,
+  drivingLicense:
+    /^[A-Z]{2}[0-9]{2}(19|20)[0-9]{2}[0-9]{7}$/,
+  voterId: /^[A-Z]{3}[0-9]{7}$/,
   ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/,
+  vehicleNumber:
+    /^[A-Z]{2}[0-9]{1,2}[A-Z]{1,2}[0-9]{4}$/,
   dateISO: /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,
 };
+
+
+export const FILE_TYPES = {
+  document: ['pdf', 'csv'],
+  image: ['png', 'jpg', 'jpeg', 'svg'],
+  audio: ['mp3', 'wav', 'm4a', 'aac'],
+  video: ['mp4', 'mov', 'mkv', 'webm'],
+};
+
+const getFileExtension = (fileName: string = '') =>
+  fileName.split('.').pop()?.toLowerCase() || '';
 
 /* ===========================
    Validators
@@ -44,6 +62,26 @@ export const Validators = {
     return null;
   },
 
+  password(value: string) {
+    if (!value) return 'Password is required';
+    if (!REGEX.password.test(value))
+      return 'Min 8 chars with uppercase, lowercase & number';
+    return null;
+  },
+
+  strongPassword(value: string) {
+    if (!value) return 'Password is required';
+    if (!REGEX.passwordStrong.test(value))
+      return 'Password must include upper, lower, number & symbol';
+    return null;
+  },
+
+  confirmPassword(password: string, confirm: string) {
+    if (!confirm) return 'Confirm password is required';
+    if (password !== confirm) return 'Passwords do not match';
+    return null;
+  },
+
   dob(date?: Date) {
     if (!date) return 'Date of birth is required';
 
@@ -60,48 +98,75 @@ export const Validators = {
     return null;
   },
 
-  password(value: string) {
-    if (!value) return 'Password is required';
-    if (!REGEX.password.test(value))
-      return 'Minimum 8 characters with uppercase, lowercase and number';
-    return null;
-  },
-
-  strongPassword(value: string) {
-    if (!value) return 'Password is required';
-    if (!REGEX.passwordStrong.test(value))
-      return 'Password must include uppercase, lowercase, number & symbol';
-    return null;
-  },
-
-  confirmPassword(password: string, confirm: string) {
-    if (!confirm) return 'Confirm password is required';
-    if (password !== confirm) return 'Passwords do not match';
-    return null;
-  },
-
-  countryCode(value: string) {
-    if (!value) return 'Country code is required';
-    if (!REGEX.countryCode.test(value))
-      return 'Invalid country code';
-    return null;
-  },
-
   date(value: string) {
     if (!value) return 'Date is required';
-    if (!REGEX.dateISO.test(value)) return 'Invalid date format (YYYY-MM-DD)';
+    if (!REGEX.dateISO.test(value))
+      return 'Invalid date format (YYYY-MM-DD)';
+    return null;
+  },
+
+  /* ===========================
+     Indian Document Validators
+  =========================== */
+
+  pan(value: string) {
+    if (!value) return 'PAN number is required';
+    if (!REGEX.pan.test(value))
+      return 'Enter a valid PAN number';
+    return null;
+  },
+
+  aadhaar(value: string) {
+    if (!value) return 'Aadhaar number is required';
+    if (!REGEX.aadhaar.test(value))
+      return 'Enter a valid 12-digit Aadhaar number';
+    return null;
+  },
+
+  gst(value: string) {
+    if (!value) return 'GST number is required';
+    if (!REGEX.gst.test(value))
+      return 'Enter a valid GST number';
+    return null;
+  },
+
+  voterId(value: string) {
+    if (!value) return 'Voter ID is required';
+    if (!REGEX.voterId.test(value))
+      return 'Enter a valid Voter ID';
+    return null;
+  },
+
+  drivingLicense(value: string) {
+    if (!value) return 'Driving license number is required';
+    if (!REGEX.drivingLicense.test(value))
+      return 'Enter a valid driving license number';
+    return null;
+  },
+
+  ifsc(value: string) {
+    if (!value) return 'IFSC code is required';
+    if (!REGEX.ifsc.test(value))
+      return 'Enter a valid IFSC code';
     return null;
   },
 
   accountNumber(value: string) {
     if (!value) return 'Account number is required';
-    if (value.length < 9) return 'Invalid account number';
+    if (value.length < 9) return 'Enter a valid account number';
     return null;
   },
 
   confirmAccountNumber(acc: string, confirm: string) {
     if (!confirm) return 'Confirm account number is required';
     if (acc !== confirm) return 'Account numbers do not match';
+    return null;
+  },
+
+  vehicleNumber(value: string) {
+    if (!value) return 'Vehicle number is required';
+    if (!REGEX.vehicleNumber.test(value))
+      return 'Enter a valid vehicle number';
     return null;
   },
 
@@ -112,46 +177,80 @@ export const Validators = {
     if (num > 10) return `Max ${label} limit is 10`;
     return null;
   },
+};
 
-  ifsc(value: string) {
-    if (!value) return 'IFSC code is required';
-    if (!REGEX.ifsc.test(value))
-      return 'Invalid IFSC code';
+
+/* ===========================
+   File Validators
+=========================== */
+
+export const FileValidators = {
+  document(fileName?: string) {
+    if (!fileName) return 'Document is required';
+
+    const ext = getFileExtension(fileName);
+    if (!FILE_TYPES.document.includes(ext))
+      return 'Only PDF or CSV files are allowed';
+
+    return null;
+  },
+
+  image(fileName?: string) {
+    if (!fileName) return 'Image is required';
+
+    const ext = getFileExtension(fileName);
+    if (!FILE_TYPES.image.includes(ext))
+      return 'Only PNG, JPG, JPEG or SVG images are allowed';
+
+    return null;
+  },
+
+  audio(fileName?: string) {
+    if (!fileName) return 'Audio file is required';
+
+    const ext = getFileExtension(fileName);
+    if (!FILE_TYPES.audio.includes(ext))
+      return 'Only MP3, WAV, M4A or AAC files are allowed';
+
+    return null;
+  },
+
+  video(fileName?: string) {
+    if (!fileName) return 'Video file is required';
+
+    const ext = getFileExtension(fileName);
+    if (!FILE_TYPES.video.includes(ext))
+      return 'Only MP4, MOV, MKV or WEBM videos are allowed';
+
+    return null;
+  },
+
+  voiceRecording(fileName?: string) {
+    if (!fileName) return 'Voice recording is required';
+
+    const ext = getFileExtension(fileName);
+    if (!['m4a', 'aac', 'wav'].includes(ext))
+      return 'Invalid voice recording format';
+
     return null;
   },
 };
 
-/* ===========================
-   Helpers (Extras)
-=========================== */
-
-// Mask digits (****1234)
-export const maskDigits = (value: string, visible = 4) => {
-  if (value.length <= visible) return value;
-  return '•'.repeat(value.length - visible) + value.slice(-visible);
-};
-
-// Capitalize first letter of every word
-export const capitalizeWords = (text: string) =>
-  text.replace(/\b\w/g, char => char.toUpperCase());
-
-// File type detector
-export const getDocumentType = (fileName: string) => {
-  const ext = fileName.split('.').pop()?.toLowerCase();
-
-  if (!ext) return '';
-  if (['pdf'].includes(ext)) return 'pdf';
-  if (['doc', 'docx'].includes(ext)) return 'doc';
-  if (['jpg', 'jpeg', 'png'].includes(ext)) return 'image';
-
-  return '';
-};
 
 
+// useage type  how to use file validator
 
-// useasge example
+// // Image upload
+// FileValidators.image(file.name);
 
-// const error = Validators.email(email);
-// if (error) {
-//   setError(error);
-// }
+// // Vendor GST document
+// FileValidators.document(file.name);
+
+// // Delivery partner voice note
+// FileValidators.voiceRecording(file.name);
+
+// // Video upload
+// FileValidators.video(file.name);
+
+// // File size check
+// validateFileSize(file.size, 10);
