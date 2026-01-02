@@ -6,9 +6,9 @@ import {
   ScrollView,
 } from "react-native";
 import { Colors, fontStyle } from "@/theme";
-import { FloatingInput } from "../common/FloatingInput";
-import { PrimaryButton } from "../common/primaryButton";
-import { SelectionItem } from "../common/selections";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
+import { SelectionItem } from "@/components/common/selections";
 
 /* ---------------- TYPES ---------------- */
 type PaymentPeriod = "daily" | "weekly" | "fortnightly" | "monthly";

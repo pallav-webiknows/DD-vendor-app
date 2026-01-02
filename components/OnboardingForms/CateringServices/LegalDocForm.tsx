@@ -11,10 +11,10 @@ import {
  
 } from "react-native";
 
-import UploadButton from "../common/UploadFile";
-import { SelectionItem } from "../common/selections";
-import { FloatingInput } from "../common/FloatingInput";
-import { PrimaryButton } from "../common/primaryButton";
+import UploadButton from "@/components/common/UploadFile";
+import { SelectionItem } from "@/components/common/selections";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
 type StepFormProps = {
   onSuccess: () => void;
 };

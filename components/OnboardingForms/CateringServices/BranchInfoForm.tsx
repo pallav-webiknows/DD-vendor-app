@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Colors, fontStyle } from "@/theme";
-import { FloatingInput } from "../common/FloatingInput";
-import { PrimaryButton } from "../common/primaryButton";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
 
 type StepFormProps = {
   onSuccess: () => void;
 };
 
-const BranchInforForm = ({ onSuccess }: StepFormProps) => {
+const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
   const [branchName, setBranchName] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
@@ -63,7 +63,7 @@ const BranchInforForm = ({ onSuccess }: StepFormProps) => {
   );
 };
 
-export default BranchInforForm;
+export default BranchInfoForm;
 const styles = StyleSheet.create({
   container: {
     paddingVertical: 8,

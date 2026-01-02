@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import React, { useState } from "react";
-import { OtpInput } from "../common/OtpInput";
-import { PrimaryButton } from "../common/primaryButton";
+import { OtpInput } from "@/components/common/OtpInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 const MPIN_LENGTH = 4;

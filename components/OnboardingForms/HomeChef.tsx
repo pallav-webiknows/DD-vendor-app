@@ -7,9 +7,10 @@ import {
 } from "react-native";
 import BottomDrawer from "../ui/BottomDrawer";
 import { Colors, Typography, fontStyle } from "@/theme";
-import { PrimaryButton } from "../common/primaryButton";
-import { FloatingInput } from "../common/FloatingInput";
-import ImageUploadButton from "../common/ImageUploadButton";
+import { PrimaryButton } from "@/components/common/primaryButton";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import ImageUploadButton from "@/components/common/ImageUploadButton";
+import TimeInput from "@/components/common/TimeInput";
 
 /* ---------------- DATA ---------------- */
 
@@ -24,12 +25,13 @@ type Range = {
     to: string;
 };
 
-const DineInForm = () => {
+const HomeChefForm = () => {
     const [selectedFood, setSelectedFood] = useState<string[]>([
         "Lunch",
         "Dinner",
     ]);
     const [image, setImage] = useState<string | null>(null);
+    const [openingTime,setOpeningTime] =useState <Date | null>();
 
     const [ranges, setRanges] = useState<Range[]>([
         { from: "Thane", to: "Mumbai" },
@@ -163,6 +165,14 @@ const DineInForm = () => {
                         onChange={setImage}
                         label="Profile Photo"
                     />
+                    <TimeInput
+  label="Opening Time"
+  value={openingTime}
+  onChange={setOpeningTime}
+/>
+
+
+
                 </View>
 
                 {/* ---------------- CTA ---------------- */}
@@ -184,7 +194,7 @@ const DineInForm = () => {
     );
 };
 
-export default DineInForm;
+export default HomeChefForm;
 
 /* ---------------- STYLES ---------------- */
 

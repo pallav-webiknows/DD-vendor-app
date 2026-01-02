@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Colors, fontStyle, Typography } from '@/theme'
-import { FloatingInput } from '../common/FloatingInput'
-import { PrimaryButton } from '../common/primaryButton'
-import Divider from '../common/Divider'
-import TimeInput from '../common/TimeInput'
-import { SelectionItem, ToggleButton } from '../common/selections'
+import { FloatingInput } from '@/components/common/FloatingInput'
+import { PrimaryButton } from '@/components/common/primaryButton'
+import Divider from '@/components/common/Divider'
+import TimeInput from '@/components/common/TimeInput'
+import { SelectionItem, ToggleButton } from '@/components/common/selections'
 
 const ALL_DAYS = [
   'Monday',

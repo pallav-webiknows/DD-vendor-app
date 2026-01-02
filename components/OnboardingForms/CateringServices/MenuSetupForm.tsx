@@ -6,9 +6,9 @@ import {
   StyleSheet,
 } from "react-native";
 import { Colors, fontStyle } from "@/theme";
-import UploadButton from "../common/UploadFile";
-import { FloatingInput } from "../common/FloatingInput";
-import { PrimaryButton } from "../common/primaryButton";
+import UploadButton from "@/components/common/UploadFile";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
 type StepFormProps = {
   onSuccess: () => void;
 };

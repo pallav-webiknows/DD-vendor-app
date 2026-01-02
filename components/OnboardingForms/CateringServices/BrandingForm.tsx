@@ -6,8 +6,8 @@ import {
   ScrollView,
 } from "react-native";
 import { Colors, fontStyle } from "@/theme";
-import UploadButton from "../common/UploadFile";
-import { PrimaryButton } from "../common/primaryButton";
+import UploadButton from "@/components/common/UploadFile";
+import { PrimaryButton } from "@/components/common/primaryButton";
 type StepFormProps = {
   onSuccess: () => void;
 };

@@ -1,11 +1,10 @@
-import {  Text } from "react-native";
+
 import { useLocalSearchParams, } from "expo-router";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
-import RestaurantForm from "@/components/OnbaordingForms/Restaurants";
-import HomeChefForm from "@/components/OnbaordingForms/HomeChef";
-import OnboardingFlow from "@/components/OnbaordingForms/OnboardingFlow";
+
+import OnboardingFlow from "@/components/OnboardingForms/OnboardingFlow";
 
 const OnboardStep2 = () => {
   const { vendorId } = useLocalSearchParams<{ vendorId?: string }>();

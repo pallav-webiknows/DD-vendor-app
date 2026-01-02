@@ -1,13 +1,11 @@
+import BanknPayForm from "@/components/OnboardingForms/Restaurants/BanknPayForm";
+import BranchInfoForm from "@/components/OnboardingForms/Restaurants/BranchInfoForm";
+import BrandingForm from "@/components/OnboardingForms/Restaurants/BrandingForm";
+import BusinessInfoForm from "@/components/OnboardingForms/Restaurants/BusinessInfoForm";
+import LegalDocForm from "@/components/OnboardingForms/Restaurants/LegalDocForm";
+import MenuSetupForm from "@/components/OnboardingForms/Restaurants/MenuSetupForm";
+import SetupMpinForm from "@/components/OnboardingForms/Restaurants/SetupMpinForm";
 import type { ComponentType } from "react";
-import RestaurantForm from "@/components/OnbaordingForms/Restaurants";
-import HomeChefForm from "@/components/OnbaordingForms/HomeChef";
-import BusinessInfoForm from "@/components/OnbaordingForms/BusinessInfoForm";
-import BranchInforForm from "@/components/OnbaordingForms/BranchInfoForm";
-import MenuSetupForm from "@/components/OnbaordingForms/MenuSetupForm";
-import LegalDocForm from "@/components/OnbaordingForms/LegalDocForm";
-import BanknPayForm from "@/components/OnbaordingForms/BanknPayForm";
-import BrandingForm from "@/components/OnbaordingForms/BrandingForm";
-import SetupMpinForm from "@/components/OnbaordingForms/SetupMpinForm";
 
 type Step = {
   id: string;
@@ -45,7 +43,145 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Branch Information",
         shortDisc: "Add your restaurant branches Details",
         points: 10,
-        Form: BranchInforForm,
+        Form: BranchInfoForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "menus",
+        header: "step 3",
+        title: "Menu Setup",
+        shortDisc: "Add your restaurant menu details",
+        points: 10,
+        Form: MenuSetupForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "legal",
+        header: "step 4",
+        title: "Legal Documentation",
+        shortDisc: "Location/ Owners details/ closing & oping hrs.",
+        points: 5,
+        Form: LegalDocForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "payment",
+        header: "step 5",
+        title: "Bank & Payment Setup",
+        shortDisc: "Add your payment details",
+        points: 5,
+        Form: BanknPayForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "branding",
+        header: "step 6",
+        title: "Branding Setup",
+        shortDisc: "Add your branding details",
+        points: 5,
+        Form: BrandingForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "mpin",
+        header: "step 7",
+        title: "M-PIN Setup",
+        shortDisc: "Add your M-PIN details",
+        points: 5,
+        Form: SetupMpinForm,
+        lockUntilPrevComplete: true,
+      },
+    ],
+  },
+  2: {
+    name: "Tiffin Services",
+    steps: [
+      {
+        id: "business",
+        header: "step 1",
+        title: "Business Information",
+        shortDisc:
+          "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
+        points: 10,
+        Form: BusinessInfoForm,
+        lockUntilPrevComplete: false,
+      },
+      {
+        id: "branches",
+        header: "step 2",
+        title: "Branch Information",
+        shortDisc: "Add your restaurant branches Details",
+        points: 10,
+        Form: BranchInfoForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "menus",
+        header: "step 3",
+        title: "Menu Setup",
+        shortDisc: "Add your restaurant menu details",
+        points: 10,
+        Form: MenuSetupForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "legal",
+        header: "step 4",
+        title: "Legal Documentation",
+        shortDisc: "Location/ Owners details/ closing & oping hrs.",
+        points: 5,
+        Form: LegalDocForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "payment",
+        header: "step 5",
+        title: "Bank & Payment Setup",
+        shortDisc: "Add your payment details",
+        points: 5,
+        Form: BanknPayForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "branding",
+        header: "step 6",
+        title: "Branding Setup",
+        shortDisc: "Add your branding details",
+        points: 5,
+        Form: BrandingForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "mpin",
+        header: "step 7",
+        title: "M-PIN Setup",
+        shortDisc: "Add your M-PIN details",
+        points: 5,
+        Form: SetupMpinForm,
+        lockUntilPrevComplete: true,
+      },
+    ],
+  },
+  3: {
+    name: "Catering Services",
+    steps: [
+      {
+        id: "business",
+        header: "step 1",
+        title: "Business Information",
+        shortDisc:
+          "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
+        points: 10,
+        Form: BusinessInfoForm,
+        lockUntilPrevComplete: false,
+      },
+      {
+        id: "branches",
+        header: "step 2",
+        title: "Branch Information",
+        shortDisc: "Add your restaurant branches Details",
+        points: 10,
+        Form: BranchInfoForm,
         lockUntilPrevComplete: true,
       },
       {
@@ -96,16 +232,85 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
     ],
   },
 
-  // future
   4: {
     name: "Home Chef",
-    singleStep: true,
     steps: [
       {
-        id: "basic",
-        title: "Basic Information",
-        Form: HomeChefForm,
+        id: "business",
+        header: "step 1",
+        title: "Business Information",
+        shortDisc:
+          "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
+        points: 10,
+        Form: BusinessInfoForm,
+        lockUntilPrevComplete: false,
+      },
+      {
+        id: "branches",
+        header: "step 2",
+        title: "Branch Information",
+        shortDisc: "Add your restaurant branches Details",
+        points: 10,
+        Form: BranchInfoForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "menus",
+        header: "step 3",
+        title: "Menu Setup",
+        shortDisc: "Add your restaurant menu details",
+        points: 10,
+        Form: MenuSetupForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "legal",
+        header: "step 4",
+        title: "Legal Documentation",
+        shortDisc: "Location/ Owners details/ closing & oping hrs.",
+        points: 5,
+        Form: LegalDocForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "payment",
+        header: "step 5",
+        title: "Bank & Payment Setup",
+        shortDisc: "Add your payment details",
+        points: 5,
+        Form: BanknPayForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "branding",
+        header: "step 6",
+        title: "Branding Setup",
+        shortDisc: "Add your branding details",
+        points: 5,
+        Form: BrandingForm,
+        lockUntilPrevComplete: true,
+      },
+      {
+        id: "mpin",
+        header: "step 7",
+        title: "M-PIN Setup",
+        shortDisc: "Add your M-PIN details",
+        points: 5,
+        Form: SetupMpinForm,
+        lockUntilPrevComplete: true,
       },
     ],
   },
+  // // future
+  // 4: {
+  //   name: "Home Chef",
+  //   singleStep: true,
+  //   steps: [
+  //     {
+  //       id: "basic",
+  //       title: "Basic Information",
+  //       Form: HomeChefForm,
+  //     },
+  //   ],
+  // },
 };
