@@ -2,6 +2,7 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
@@ -11,12 +12,7 @@ import { Validators } from "@/utils/validator";
 
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import {
-  Image,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
@@ -29,7 +25,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const [canResend, setCanResend] = useState(false);
   // const isPhoneValid = phone.length >= 10;
   const isPhoneValid = !Validators.mobile(phone.value);
-  const isOtpComplete = otp.every(d => d !== "");
+  const isOtpComplete = otp.every((d) => d !== "");
   const handleSendOTP = () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
@@ -38,25 +34,25 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
     setStep("OTP");
     startOtpTimer();
   };
-useEffect(() => {
-  if (step !== "OTP") return;
+  useEffect(() => {
+    if (step !== "OTP") return;
 
-  if (timer === 0) {
-    setCanResend(true);
-    return;
-  }
+    if (timer === 0) {
+      setCanResend(true);
+      return;
+    }
 
-  const interval = setInterval(() => {
-    setTimer(t => t - 1);
-  }, 1000);
+    const interval = setInterval(() => {
+      setTimer((t) => t - 1);
+    }, 1000);
 
-  return () => clearInterval(interval);
-}, [timer, step]);
+    return () => clearInterval(interval);
+  }, [timer, step]);
 
   const startOtpTimer = () => {
-  setTimer(OTP_TIMER);
-  setCanResend(false);
-};
+    setTimer(OTP_TIMER);
+    setCanResend(false);
+  };
   const handleResendOtp = () => {
     if (!canResend) return;
 
@@ -80,7 +76,7 @@ useEffect(() => {
             keyboardType="phone-pad"
             value={phone.value}
             error={phone.error ?? undefined}
-            onChangeText={text => {
+            onChangeText={(text) => {
               phone.setValue(text);
               if (phone.error) phone.setError(null);
             }}
@@ -89,9 +85,9 @@ useEffect(() => {
 
           <View style={styles.buttonGroup}>
             <PrimaryButton
-              title="Send OTP"
+              title="Continue"
               fullWidth
-              disabled={!isPhoneValid}
+              // disabled={!isPhoneValid}
               onPress={handleSendOTP}
             />
 
@@ -110,12 +106,7 @@ useEffect(() => {
             Enter the OTP sent to {maskPhone(phone.value)}
           </Text>
 
-          <OtpInput
-            length={6}
-            value={otp}
-            onChange={setOtp}
-
-          />
+          <OtpInput length={6} value={otp} onChange={setOtp} />
 
           <Text style={styles.resendText}>
             {canResend ? (
@@ -142,21 +133,17 @@ useEffect(() => {
           </View>
         </>
       )}
-
-
     </View>
   );
 };
-
 
 const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const [vendorID, setVendorID] = useState("");
   const [mpin, setMpin] = useState(Array(4).fill(""));
   const [step, setStep] = useState<MpinLoginStep>("MPIN");
 
-  const isMpinComplete = mpin.every(d => d !== "");
+  const isMpinComplete = mpin.every((d) => d !== "");
   const isVendorValid = vendorID.length > 3;
-
 
   return (
     <View style={styles.loginWrapper}>
@@ -164,9 +151,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
       {step === "MPIN" && (
         <>
-          <Text style={styles.subtitle}>
-            Enter your Vendor ID and MPIN
-          </Text>
+          <Text style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
 
           <FloatingInput
             label="Vendor ID"
@@ -175,12 +160,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
             required
           />
 
-          <OtpInput
-            length={4}
-            value={mpin}
-            onChange={setMpin}
-            secure
-          />
+          <OtpInput length={4} value={mpin} onChange={setMpin} secure />
 
           <View style={styles.buttonGroup}>
             <PrimaryButton
@@ -190,20 +170,13 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
               onPress={() => router.push("/(auth)/termCondition")}
             />
 
-            <PrimaryButton
-              title="Use OTP instead"
-              fullWidth
-              onPress={onBack}
-            />
+            <PrimaryButton title="Use OTP instead" fullWidth onPress={onBack} />
           </View>
         </>
       )}
-
-
     </View>
   );
 };
-
 
 const Index = () => {
   const [isMpinLogin, setIsMpinLogin] = useState(false);
@@ -221,8 +194,11 @@ const Index = () => {
 
       {/* Bottom Drawer */}
       <BottomDrawer heightPercent={isMpinLogin ? 0.64 : 0.48}>
-        {isMpinLogin ? (<MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />)
-          : (<OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />)}
+        {isMpinLogin ? (
+          <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
+        ) : (
+          <OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />
+        )}
 
         <Text style={styles.bottomText}>
           By continuing, you agree to DearDabba’s{" "}
@@ -231,9 +207,9 @@ const Index = () => {
       </BottomDrawer>
     </GradientScreen>
   );
-}
+};
 
-export default Index
+export default Index;
 
 const styles = StyleSheet.create({
   header: {
@@ -258,7 +234,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     color: Colors.textDark,
     fontFamily: fontStyle.bold,
-    textTransform: "capitalize"
+    textTransform: "capitalize",
   },
 
   subtitle: {
@@ -266,13 +242,12 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     marginTop: 6,
     fontFamily: fontStyle.semiBold,
-    
   },
 
   buttonGroup: {
     marginTop: 18,
     gap: 14,
-    width: "100%"
+    width: "100%",
   },
 
   /* Terms */
@@ -282,13 +257,13 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
     textAlign: "center",
-    textTransform: "capitalize"
+    textTransform: "capitalize",
   },
 
   termCondi: {
     color: Colors.primary,
     textDecorationLine: "underline",
-    fontFamily:fontStyle.semiBold
+    fontFamily: fontStyle.semiBold,
   },
   resendText: {
     marginTop: 12,
@@ -301,5 +276,4 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
   },
-
 });

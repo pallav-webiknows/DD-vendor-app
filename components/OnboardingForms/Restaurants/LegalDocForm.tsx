@@ -1,15 +1,8 @@
 import { Colors, fontStyle } from "@/theme";
 import { StyleSheet } from "react-native";
 
-
-
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
- 
-} from "react-native";
+import { View, Text, ScrollView } from "react-native";
 
 import UploadButton from "@/components/common/UploadFile";
 import { SelectionItem } from "@/components/common/selections";
@@ -42,7 +35,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       pan,
       gstin: noGstin ? null : gstin,
     };
-onSuccess()
+    onSuccess();
     console.log("Legal Docs Payload:", payload);
   };
 
@@ -52,15 +45,14 @@ onSuccess()
       showsVerticalScrollIndicator={false}
     >
       {/* -------- FSSAI -------- */}
-      <Text style={styles.sectionTitle}>
-        Food Safety License (FSSAI)
-      </Text>
+      <Text style={styles.sectionTitle}>Food Safety License (FSSAI)</Text>
 
       {!noFssai && (
         <UploadButton
           label="Upload here"
           bgColor={Colors.lightBackground}
-          iconName="document-outline"
+          iconName="document-text-outline"
+          textColor={Colors.primary}
           onPick={setFssaiFile}
         />
       )}
@@ -80,9 +72,7 @@ onSuccess()
       />
 
       {/* -------- PAN & GST -------- */}
-      <Text style={styles.sectionTitle}>
-        PAN & GSTIN Details
-      </Text>
+      <Text style={styles.sectionTitle}>PAN & GSTIN Details</Text>
 
       <FloatingInput
         label="Business/Owner PAN"
@@ -92,9 +82,7 @@ onSuccess()
         onChange={setPan}
       />
 
-      <Text style={styles.helperText}>
-        For e.g. (Card holder: DearDabba)
-      </Text>
+      <Text style={styles.helperText}>For e.g. (Card holder: DearDabba)</Text>
 
       {!noGstin && (
         <FloatingInput
@@ -113,26 +101,24 @@ onSuccess()
       />
 
       {/* -------- TRADE LICENSE -------- */}
-      <Text style={styles.sectionTitle}>
-        Trade License
-      </Text>
+      <Text style={styles.sectionTitle}>Trade License</Text>
 
       <UploadButton
         label="Upload here"
         bgColor={Colors.lightBackground}
-        iconName="document-outline"
+        iconName="document-text-outline"
+        textColor={Colors.primary}
         onPick={setTradeFile}
       />
 
       {/* -------- AADHAAR -------- */}
-      <Text style={styles.sectionTitle}>
-        Owner ID Proof
-      </Text>
+      <Text style={styles.sectionTitle}>Owner ID Proof</Text>
 
       <UploadButton
         label="Upload Aadhaar card here"
         bgColor={Colors.lightBackground}
-        iconName="document-outline"
+        iconName="document-text-outline"
+        textColor={Colors.primary}
         onPick={setAadhaarFile}
       />
 
@@ -149,10 +135,8 @@ onSuccess()
 
 export default LegalDocForm;
 
-
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
     paddingBottom: 40,
     backgroundColor: Colors.textLight,
   },

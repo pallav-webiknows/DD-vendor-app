@@ -1,4 +1,4 @@
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -97,7 +97,6 @@ export function FloatingInput({
 
 const styles = StyleSheet.create({
   wrapper: {
-   
     width: "100%",
   },
   container: {
@@ -130,8 +129,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.brandRed,
   },
   error: {
-    marginTop: 6,
+    textAlign: "center",
     fontSize: 12,
+    fontFamily: fontStyle.regular,
     color: Colors.brandRed,
   },
 });

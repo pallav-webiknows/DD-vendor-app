@@ -1,11 +1,6 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
-import { Colors, fontStyle } from "@/theme";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
@@ -30,7 +25,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       categoryMenuCard,
       csvFile,
     };
-onSuccess()
+    onSuccess();
     console.log("Menu Setup Payload:", payload);
   };
 
@@ -52,9 +47,7 @@ onSuccess()
         />
 
         {/* Upload Menu Card */}
-        <Text style={styles.sectionLabel}>
-          Upload menu card
-        </Text>
+        <Text style={styles.sectionLabel}>Upload menu card</Text>
         <UploadButton
           label="Upload your menu here"
           bgColor={Colors.primary}
@@ -75,9 +68,7 @@ onSuccess()
         />
 
         {/* Business Category Menu */}
-        <Text style={styles.sectionLabel}>
-          Business Category menu card
-        </Text>
+        <Text style={styles.sectionLabel}>Business Category menu card</Text>
         <UploadButton
           label="Add here"
           bgColor={Colors.primary}
@@ -129,22 +120,19 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.textLight,
     borderRadius: 16,
-    padding: 16,
     marginBottom: 24,
   },
   label: {
-    fontSize: 14,
-    fontFamily: fontStyle.medium,
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 8,
-    marginTop: 16,
+    marginTop: 10,
   },
   sectionLabel: {
     fontSize: 15,
-    fontFamily: fontStyle.medium,
+    fontFamily: fontStyle.regular,
     color: Colors.textDark,
-    marginTop: 20,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   helperText: {
     fontSize: 12,

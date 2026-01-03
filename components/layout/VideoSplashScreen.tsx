@@ -42,7 +42,7 @@ export default function VideoSplashScreen({
       <VideoView
         style={StyleSheet.absoluteFill}
         player={player}
-        contentFit="cover"
+        contentFit="contain"
         allowsPictureInPicture={false}
       />
     </View>
@@ -53,6 +53,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#ffffffff",
-    padding:20,
   },
 });

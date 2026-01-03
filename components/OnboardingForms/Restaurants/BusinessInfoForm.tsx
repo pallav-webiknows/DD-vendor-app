@@ -1,58 +1,126 @@
-import React, { useState } from 'react'
-import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { Colors, fontStyle, Typography } from '@/theme'
-import { FloatingInput } from '@/components/common/FloatingInput'
-import { PrimaryButton } from '@/components/common/primaryButton'
-import Divider from '@/components/common/Divider'
-import TimeInput from '@/components/common/TimeInput'
-import { SelectionItem, ToggleButton } from '@/components/common/selections'
+import { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { Colors, fontStyle, Typography } from "@/theme";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
+import Divider from "@/components/common/Divider";
+import TimeInput from "@/components/common/TimeInput";
+import { SelectionItem, ToggleButton } from "@/components/common/selections";
+import { useAddressStore } from "@/store/address.store";
+import AddressPickerModal from "@/components/common/AddressMapModel";
 
 const ALL_DAYS = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-]
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
 type StepFormProps = {
   onSuccess: () => void;
 };
+
 const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
+  const router = useRouter();
+  const { addressData } = useAddressStore();
+  const pathname = usePathname(); // e.g. "/(onboard)/businessInfo"
+
+  console.log("Current page:", pathname);
+
   // Basic
-  const [ownerName, setOwnerName] = useState('')
-  const [restaurantName, setRestaurantName] = useState('')
-  const [address, setAddress] = useState('')
+  const [ownerName, setOwnerName] = useState("");
+  const [restaurantName, setRestaurantName] = useState("");
+
+  // address + coords
+  const [address, setAddress] = useState("");
+  const [latitude, setLatitude] = useState<string | null>(null);
+  const [longitude, setLongitude] = useState<string | null>(null);
 
   // Contact
-  const [email, setEmail] = useState('')
-  const [mobile, setMobile] = useState('')
-  const [whatsappSame, setWhatsappSame] = useState(true)
-  const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [whatsappSame, setWhatsappSame] = useState(true);
+  const [whatsappNumber, setWhatsappNumber] = useState("");
 
   // Category
-  const [businessCategory, setBusinessCategory] = useState('')
-  const [subCategory, setSubCategory] = useState('Food Truck')
+  const [businessCategory, setBusinessCategory] = useState("");
+  const [subCategory, setSubCategory] = useState("Food Truck");
 
   // Days & Timing
-  const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS)
- const [openingTime, setOpeningTime] = useState<Date>(new Date())
-const [closingTime, setClosingTime] = useState<Date>(new Date())
+  const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
+  const [openingTime, setOpeningTime] = useState<Date>(new Date());
+  const [closingTime, setClosingTime] = useState<Date>(new Date());
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
-    setWorkingDays(prev =>
-      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
-    )
-  }
+    setWorkingDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  // when user comes back from /address with params, update local state
+  useEffect(() => {
+    if (addressData) {
+      setAddress(addressData.address);
+      setLatitude(addressData.latitude);
+      setLongitude(addressData.longitude);
+    }
+  }, [addressData]);
+  const openAddressPicker = () => {
+    router.push("/addLocationMap");
+  };
+
+  const handleSave = () => {
+    // here you have address + latitude + longitude in state
+    console.log("Address:", address);
+    console.log("Lat:", latitude);
+    console.log("Lng:", longitude);
+
+    // TODO: validate that address, latitude, longitude are present before submit
+    onSuccess();
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
       <Text style={styles.sectionTitle}>Basic Details</Text>
 
-      <FloatingInput label="Owner’s Full Name" required value={ownerName} onChange={setOwnerName} />
-      <FloatingInput label="Restaurant Name" required value={restaurantName} onChange={setRestaurantName} />
-      <FloatingInput label="Address" required value={address} onChange={setAddress} />
+      <FloatingInput
+        label="Owner’s Full Name"
+        required
+        value={ownerName}
+        onChange={setOwnerName}
+      />
+      <FloatingInput
+        label="Restaurant Name"
+        required
+        value={restaurantName}
+        onChange={setRestaurantName}
+      />
+
+      {/* Address field behaves like a picker */}
+      <TouchableOpacity
+        onPress={() => setShowAddressModal(true)}
+        activeOpacity={0.7}
+      >
+        <FloatingInput
+          label="Address"
+          required
+          value={address}
+          onChange={() => {}}
+          editable={false}
+          pointerEvents="none"
+        />
+      </TouchableOpacity>
 
       <Divider />
 
@@ -62,7 +130,12 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
-      <FloatingInput label="Email Address" required value={email} onChange={setEmail} />
+      <FloatingInput
+        label="Email Address"
+        required
+        value={email}
+        onChange={setEmail}
+      />
       <Text style={styles.successText}>
         You will receive a verification email on this ID
       </Text>
@@ -114,35 +187,43 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
 
       {/* BUSINESS CATEGORY */}
       <Text style={styles.sectionTitle}>Business Category</Text>
-      <FloatingInput label="Business Category" required value={businessCategory} onChange={setBusinessCategory} />
-      <FloatingInput label="Sub Category" required value={subCategory} onChange={setSubCategory} />
+      <FloatingInput
+        label="Business Category"
+        required
+        value={businessCategory}
+        onChange={setBusinessCategory}
+      />
+      <FloatingInput
+        label="Sub Category"
+        required
+        value={subCategory}
+        onChange={setSubCategory}
+      />
 
       <Divider />
 
       {/* WORKING DAYS */}
-      <Text style={styles.sectionTitle}>Working Days</Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <Text style={styles.sectionTitle}>Working Days</Text>
+        <ToggleButton
+          label="Select All"
+          value={workingDays.length === ALL_DAYS.length}
+          onChange={(value) => setWorkingDays(value ? ALL_DAYS : [])}
+        />
+      </View>
 
-      <ToggleButton
-        label="Select All Days"
-        value={workingDays.length === ALL_DAYS.length}
-        onChange={(value) => setWorkingDays(value ? ALL_DAYS : [])}
-      />
-<View style={{flexDirection:"row", flexWrap:"wrap"}}>
-
-      {ALL_DAYS.map(day => (
-        <View  key={day} style={{width:"50%"}}>
-
-          <SelectionItem
-           
-            type="checkbox"
-            label={day}
-            selected={workingDays.includes(day)}
-            onPress={() => toggleDay(day)}
-          />
-        </View>
-
-      ))}
-</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        {ALL_DAYS.map((day) => (
+          <View key={day} style={{ width: "50%" }}>
+            <SelectionItem
+              type="checkbox"
+              label={day}
+              selected={workingDays.includes(day)}
+              onPress={() => toggleDay(day)}
+            />
+          </View>
+        ))}
+      </View>
 
       <Divider />
 
@@ -150,16 +231,27 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
       <Text style={styles.sectionTitle}>Outlet Timing</Text>
 
       <View style={styles.row}>
-        <TimeInput label="Opening Time" value={openingTime} onChange={setOpeningTime} />
-        <TimeInput label="Closing Time" value={closingTime} onChange={setClosingTime} />
+        <TimeInput
+          label="Opening Time"
+          value={openingTime}
+          onChange={setOpeningTime}
+        />
+        <TimeInput
+          label="Closing Time"
+          value={closingTime}
+          onChange={setClosingTime}
+        />
       </View>
-
-      <PrimaryButton title="Save & Proceed" fullWidth onPress={() =>  onSuccess()} />
+      <AddressPickerModal
+        visible={showAddressModal}
+        onClose={() => setShowAddressModal(false)}
+      />
+      <PrimaryButton title="Save & Proceed" fullWidth onPress={handleSave} />
     </ScrollView>
-  )
-}
+  );
+};
 
-export default BusinessInfoForm
+export default BusinessInfoForm;
 
 const styles = StyleSheet.create({
   container: {
@@ -180,12 +272,12 @@ const styles = StyleSheet.create({
   successText: {
     fontSize: Typography.small,
     color: Colors.primary,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 12,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
-    marginBottom:20,
+    marginBottom: 20,
   },
-})
+});

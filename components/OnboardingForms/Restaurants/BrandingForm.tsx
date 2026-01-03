@@ -1,11 +1,6 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-} from "react-native";
-import { Colors, fontStyle } from "@/theme";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
 type StepFormProps = {
@@ -28,20 +23,16 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.card}>
-        <Text style={styles.title}>
-          Upload Your Brand Outlet Logo
-        </Text>
-
-        <Text style={styles.subtitle}>
-          Upload your logo for maximum reach
-        </Text>
+        <Text style={styles.title}>Upload Your Brand Outlet Logo</Text>
+        <Text style={styles.subtitle}>Upload your logo for maximum reach</Text>
 
         <UploadButton
           label="Upload here"
           bgColor={Colors.lightBackground}
-          iconName="document-outline"
+          iconName="document-text-outline"
           iconColor={Colors.primary}
           onPick={setLogo}
+          textColor={Colors.primary}
         />
       </View>
 
@@ -59,29 +50,27 @@ export default BrandingForm;
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 16,
     justifyContent: "space-between",
     backgroundColor: Colors.textLight,
   },
   card: {
     backgroundColor: Colors.textLight,
     borderRadius: 16,
-    padding: 16,
     marginTop: 16,
   },
   title: {
-    fontSize: 18,
-    fontFamily: fontStyle.medium,
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 6,
+    marginVertical: 4,
   },
   subtitle: {
     fontSize: 14,
     fontFamily: fontStyle.regular,
-    color: Colors.textLight,
+    color: Colors.gray600,
     marginBottom: 16,
   },
   button: {
-    marginBottom: 24,
+    marginTop: 30,
   },
 });

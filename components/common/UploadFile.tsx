@@ -9,6 +9,7 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
+import { fontStyle, Typography } from "@/theme";
 
 type UploadButtonProps = {
   label?: string;
@@ -83,10 +84,8 @@ const UploadButton: React.FC<UploadButtonProps> = ({
         <ActivityIndicator color={textColor} />
       ) : (
         <>
-          <Text style={[styles.text, { color: textColor }]}>
-            {label}
-          </Text>
-          <Ionicons name={iconName} size={22} color={iconColor} />
+          <Text style={[styles.text, { color: textColor }]}>{label}</Text>
+          <Ionicons name={iconName} size={24} color={iconColor} />
         </>
       )}
     </TouchableOpacity>
@@ -99,11 +98,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    gap: 20,
   },
   text: {
-    fontSize: 16,
-    fontWeight: "500",
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.h3,
   },
 });
 
