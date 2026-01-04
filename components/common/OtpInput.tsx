@@ -81,7 +81,7 @@ export const OtpInput = ({
               maxLength={1}
               textAlign="center"
               textAlignVertical="center"
-padding={0}
+              padding={0}
               autoFocus={index === 0}
             />
           );

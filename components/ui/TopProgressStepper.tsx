@@ -1,10 +1,7 @@
 import { View, StyleSheet } from "react-native";
 import { AntDesign } from "@expo/vector-icons";
 
-export default function TopProgressStepper({
-  total = 4,
-  completed = 1,
-}) {
+export default function TopProgressStepper({ total = 4, completed = 1 }) {
   return (
     <View style={styles.container}>
       {Array.from({ length: total }).map((_, index) => {
@@ -16,10 +13,7 @@ export default function TopProgressStepper({
             {/* Left Line */}
             {index !== 0 && (
               <View
-                style={[
-                  styles.line,
-                  isCompleted && styles.lineCompleted,
-                ]}
+                style={[styles.line, isCompleted && styles.lineCompleted]}
               />
             )}
 
@@ -68,7 +62,7 @@ const styles = StyleSheet.create({
   line: {
     flex: 1,
     height: 3,
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#4fab36ff",
   },
 
   lineCompleted: {
@@ -79,7 +73,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#43b449ff",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,

@@ -15,8 +15,7 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   );
   const [error, setError] = useState("");
 
-  const isComplete = (pin: string[]) =>
-    pin.every((digit) => digit !== "");
+  const isComplete = (pin: string[]) => pin.every((digit) => digit !== "");
 
   const handleSubmit = () => {
     if (mpin.join("") !== confirmMpin.join("")) {
@@ -25,7 +24,7 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
     }
 
     setError("");
-    onSuccess()
+    onSuccess();
     // 👉 call API or onSuccess here
     console.log("MPIN SET:", mpin.join(""));
   };
@@ -63,7 +62,6 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
 
 export default SetupMpinForm;
 
-
 const styles = StyleSheet.create({
   container: {
     gap: 16,
@@ -73,14 +71,12 @@ const styles = StyleSheet.create({
     fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 8,
   },
 
   label: {
-    fontSize: Typography.h3,
+    fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    textAlign:"center"
   },
 
   error: {
