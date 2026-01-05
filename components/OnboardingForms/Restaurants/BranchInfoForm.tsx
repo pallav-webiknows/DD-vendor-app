@@ -12,13 +12,12 @@ type StepFormProps = {
 type Branch = {
   branchName: string;
   address: string;
-  city: string;
+ 
 };
 
 const emptyBranch: Branch = {
   branchName: "",
   address: "",
-  city: "",
 };
 
 const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
@@ -40,7 +39,7 @@ const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
   };
 
   const handleSubmit = () => {
-    const isValid = branches.every((b) => b.branchName && b.address && b.city);
+    const isValid = branches.every((b) => b.branchName && b.address);
     if (!isValid) return;
 
     console.log("Branches:", branches);

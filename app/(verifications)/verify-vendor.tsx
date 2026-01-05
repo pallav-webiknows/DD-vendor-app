@@ -90,8 +90,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   logo: {
-    width: 48,
-    height: 48,
+    width: 90,
+    height: 90,
     resizeMode: "contain",
   },
   message: {

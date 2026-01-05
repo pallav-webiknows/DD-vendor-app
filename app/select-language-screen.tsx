@@ -12,8 +12,8 @@ type Option = {
 };
 
 export const LANGUAGES: Option[] = [
-  { label: "English", value: "en" },
   { label: "Marathi", value: "mr" },
+  { label: "English", value: "en" },
   { label: "Assamese", value: "as" },
   { label: "Bengali", value: "bn" },
   { label: "Gujarati", value: "gu" },

@@ -17,6 +17,10 @@ import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { useAddressStore } from "@/store/address.store";
+import Constants from "expo-constants";
+import { Colors } from "@/theme";
+
+const isExpoGo = Constants.appOwnership === "expo";
 
 interface AddressPickerModalProps {
   visible: boolean;
@@ -170,7 +174,7 @@ export default function AddressPickerModal({
         />
 
         {/* Map Full Screen */}
-        <View style={styles.mapSection}>
+        {/* <View style={styles.mapSection}>
           <MapView
             style={StyleSheet.absoluteFillObject}
             region={region}
@@ -187,11 +191,47 @@ export default function AddressPickerModal({
             />
           </View>
 
-          {/* Close Button - Top Right */}
+        
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
             <Text style={styles.closeText}>✕</Text>
           </TouchableOpacity>
-        </View>
+        </View> */}
+        <View style={styles.mapSection}>
+  {isExpoGo ? (
+    <MapView
+      style={StyleSheet.absoluteFillObject}
+      region={region}
+      onRegionChangeComplete={onRegionChangeComplete}
+      showsUserLocation
+      showsMyLocationButton={false}
+      zoomEnabled={!showManualForm}
+      scrollEnabled={!showManualForm}
+    />
+  ) : (
+    <View style={styles.mapDisabledContainer}>
+      <Text style={styles.mapDisabledTitle}>
+        Map service not available
+      </Text>
+      <Text style={styles.mapDisabledText}>
+        You can add your address manually for now.
+      </Text>
+    </View>
+  )}
+
+  {/* Keep pin ONLY if map exists */}
+  {isExpoGo && (
+    <View style={styles.locationPin}>
+      <Image
+        source={require("@/assets/png/location-pin.png")}
+        style={styles.pinIcon}
+      />
+    </View>
+  )}
+
+  <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+    <Text style={styles.closeText}>✕</Text>
+  </TouchableOpacity>
+</View>
 
         {/* Bottom Content - Exactly like screenshot */}
         <View style={styles.bottomContent}>
@@ -245,6 +285,7 @@ export default function AddressPickerModal({
                       placeholder="Shop/Plot No."
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.shop}
+                      placeholderTextColor={Colors.gray600}
                       onChangeText={(t) =>
                         setManualAddress({ ...manualAddress, shop: t })
                       }
@@ -253,6 +294,7 @@ export default function AddressPickerModal({
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
+                        placeholderTextColor={Colors.gray600}
                       onChangeText={(t) =>
                         setManualAddress({ ...manualAddress, floor: t })
                       }
@@ -263,6 +305,7 @@ export default function AddressPickerModal({
                     placeholder="Building / Mall / Complex name *"
                     style={styles.input}
                     value={manualAddress.building}
+                      placeholderTextColor={Colors.gray600}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, building: t })
                     }
@@ -273,6 +316,7 @@ export default function AddressPickerModal({
                     keyboardType="number-pad"
                     maxLength={6}
                     style={styles.input}
+                      placeholderTextColor={Colors.gray600}
                     value={manualAddress.pincode}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, pincode: t })
@@ -283,6 +327,7 @@ export default function AddressPickerModal({
                     placeholder="Landmark *"
                     style={styles.input}
                     value={manualAddress.landmark}
+                      placeholderTextColor={Colors.gray600}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, landmark: t })
                     }
@@ -351,7 +396,7 @@ const styles = StyleSheet.create({
   bottomContent: {
     paddingTop: 16,
     paddingHorizontal: 16,
-    paddingBottom: 12, // ✅ Minimal like screenshot
+    paddingBottom: 40, // ✅ Minimal like screenshot
     backgroundColor: "#FFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -494,4 +539,35 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "500",
   },
+  mapDisabledContainer: {
+  flex: 1,
+  backgroundColor: "#111",
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: 24,
+},
+mapDisabledTitle: {
+  fontSize: 20,
+  fontWeight: "700",
+  color: "#FFF",
+  marginBottom: 8,
+},
+mapDisabledText: {
+  fontSize: 14,
+  color: "#CBD5E1",
+  textAlign: "center",
+  marginBottom: 20,
+},
+mapDisabledBtn: {
+  backgroundColor: "#63B82F",
+  paddingVertical: 14,
+  paddingHorizontal: 24,
+  borderRadius: 12,
+},
+mapDisabledBtnText: {
+  color: "#FFF",
+  fontSize: 16,
+  fontWeight: "700",
+},
+
 });

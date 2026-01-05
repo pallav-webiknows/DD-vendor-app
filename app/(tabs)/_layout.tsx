@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle } from "@/theme";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -70,10 +70,6 @@ export default function TabsLayout() {
         ],
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ href: null, tabBarItemStyle: { display: "none" } }}
-      />
       {renderTab("home", "home-outline", "home", "Home", tabWidth)}
       {renderTab(
         "insights",

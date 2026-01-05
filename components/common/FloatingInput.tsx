@@ -1,4 +1,4 @@
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle } from "@/theme";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -9,18 +9,31 @@ import {
   View,
 } from "react-native";
 
+/* ---------------- TYPES ---------------- */
+
+type FloatingInputType =
+  | "text"
+  | "number"
+  | "email"
+  | "password"
+  | "message";
+
 interface FloatingInputProps extends TextInputProps {
   label: string;
   value: string;
   error?: string;
   required?: boolean;
+  type?: FloatingInputType;
 }
+
+/* ---------------- COMPONENT ---------------- */
 
 export function FloatingInput({
   label,
   value,
   error,
   required = false,
+  type = "text",
   onFocus,
   onBlur,
   returnKeyType = "next",
@@ -29,7 +42,9 @@ export function FloatingInput({
 }: FloatingInputProps) {
   const animated = useRef(new Animated.Value(value ? 1 : 0)).current;
   const isError = !!error;
+  const isMessage = type === "message";
 
+  /* -------- Animate label on value change -------- */
   useEffect(() => {
     Animated.timing(animated, {
       toValue: value ? 1 : 0,
@@ -38,6 +53,40 @@ export function FloatingInput({
     }).start();
   }, [value]);
 
+  /* -------- Input type config -------- */
+  const inputConfig = (() => {
+    switch (type) {
+      case "number":
+        return {
+          keyboardType: "numeric" as const,
+        };
+
+      case "email":
+        return {
+          keyboardType: "email-address" as const,
+          autoCapitalize: "none" as const,
+        };
+
+      case "password":
+        return {
+          secureTextEntry: true,
+          autoCapitalize: "none" as const,
+        };
+
+      case "message":
+        return {
+          multiline: true,
+          numberOfLines: 4,
+          textAlignVertical: "top" as const,
+          returnKeyType: "default" as const,
+        };
+
+      default:
+        return {};
+    }
+  })();
+
+  /* -------- Handlers -------- */
   const handleFocus = (e: any) => {
     Animated.timing(animated, {
       toValue: 1,
@@ -58,6 +107,7 @@ export function FloatingInput({
     onBlur?.(e);
   };
 
+  /* -------- Animated Label -------- */
   const labelStyle = {
     top: animated.interpolate({
       inputRange: [0, 1],
@@ -72,7 +122,13 @@ export function FloatingInput({
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.container, isError && styles.errorBorder]}>
+      <View
+        style={[
+          styles.container,
+          isMessage && styles.messageContainer,
+          isError && styles.errorBorder,
+        ]}
+      >
         <Animated.Text style={[styles.label, labelStyle]}>
           {label}
           {required && <Text style={styles.required}> *</Text>}
@@ -80,12 +136,12 @@ export function FloatingInput({
 
         <TextInput
           {...props}
+          {...inputConfig}
           value={value}
-          style={styles.input}
+          style={[styles.input, isMessage && styles.messageInput]}
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder=""
-          returnKeyType={returnKeyType}
           blurOnSubmit={blurOnSubmit}
         />
       </View>
@@ -94,6 +150,8 @@ export function FloatingInput({
     </View>
   );
 }
+
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   wrapper: {
@@ -105,7 +163,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray100,
     paddingHorizontal: 14,
     justifyContent: "center",
-    marginVertical: 20,
+    marginVertical: 12,
+  },
+  messageContainer: {
+    height: 120,
+    justifyContent: "flex-start",
+    paddingTop: 18,
   },
   label: {
     position: "absolute",
@@ -119,17 +182,21 @@ const styles = StyleSheet.create({
     color: Colors.brandRed,
   },
   input: {
-    fontSize: 18,
+    fontSize: 16,
     color: Colors.textDark,
     height: "100%",
     fontWeight: "600",
+  },
+  messageInput: {
+    lineHeight: 22,
+    fontSize: 16,
   },
   errorBorder: {
     borderWidth: 1,
     borderColor: Colors.brandRed,
   },
   error: {
-    textAlign: "center",
+    marginTop: 4,
     fontSize: 12,
     fontFamily: fontStyle.regular,
     color: Colors.brandRed,

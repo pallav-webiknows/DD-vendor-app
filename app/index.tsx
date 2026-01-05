@@ -5,9 +5,14 @@ import * as SecureStore from "expo-secure-store";
 
 import { useAuthStore } from "@/store/auth.store";
 import GradientSplash from "@/components/layout/CustomSplashScreen";
+const SKIP_AUTH = process.env.EXPO_PUBLIC_DEV_SKIP_AUTH === "true";
 
 export default function Index() {
+
+
   const { token, status, hydrated } = useAuthStore();
+
+  
 
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
@@ -19,6 +24,7 @@ export default function Index() {
     }
   }, [hydrated]);
 
+
   // 🔹 Check language ONCE
   useEffect(() => {
     (async () => {
@@ -27,6 +33,10 @@ export default function Index() {
       setLanguageChecked(true);
     })();
   }, []);
+
+    if (SKIP_AUTH) {
+    return <Redirect href="/(branch)" />;
+  }
 
   // 🔥 Wait until everything is ready
   if (!hydrated || !languageChecked) {

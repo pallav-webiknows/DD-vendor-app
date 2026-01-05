@@ -250,6 +250,7 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: "center",
     marginBottom: 20,
+    marginTop:10,
   },
 
   brandText: {

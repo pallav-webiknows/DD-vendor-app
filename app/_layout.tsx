@@ -17,7 +17,6 @@ import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
 import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 import OfflineScreen from "@/components/layout/OfflineScreen";
 
-
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -28,58 +27,63 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
-  const [showGradientSplash, setShowGradientSplash] = useState(true);
-  const [showVideoSplash, setShowVideoSplash] = useState(false);
-  const [appReady, setAppReady] = useState(false);
-   const [isConnected, setIsConnected] = useState(true);
+  const [isConnected, setIsConnected] = useState(true);
+  const [phase, setPhase] = useState<
+    "loading" | "gradient" | "video" | "app"
+  >("loading");
 
-
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
-
+  /* ---------------- Network ---------------- */
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
-      return setIsConnected(Boolean(state.isConnected));
+      setIsConnected(Boolean(state.isConnected));
     });
 
-    return () => unsubscribe();
+    return unsubscribe;
   }, []);
- 
+
+  /* ---------------- App bootstrap ---------------- */
   useEffect(() => {
     (async () => {
+      if (!fontsLoaded) return;
+
       const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
 
+      await SplashScreen.hideAsync(); // ✅ hide ONLY when ready
+
       if (!firstLaunch) {
-        setShowVideoSplash(true);
+        setPhase("gradient"); // gradient → video
         await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
+      } else {
+        setPhase("gradient"); // gradient → app
       }
-
-      setAppReady(true);
     })();
+  }, [fontsLoaded]);
+
+  /* ---------------- Phase transitions ---------------- */
+  const onGradientFinish = useCallback(() => {
+    setPhase((prev) => (prev === "gradient" ? "video" : "app"));
   }, []);
 
-  const hideGradientSplash = useCallback(() => {
-    setShowGradientSplash(false);
+  const onVideoFinish = useCallback(() => {
+    setPhase("app");
   }, []);
 
-  const hideVideoSplash = useCallback(() => {
-    setShowVideoSplash(false);
-  }, []);
-
-  if (!fontsLoaded || !appReady) {
-    return <GradientSplashScreen onFinish={() => {}} />;
+  /* ---------------- Renders ---------------- */
+  if (phase === "loading") {
+    return null; // native splash is visible
   }
 
-  if (showGradientSplash) {
-    return <GradientSplashScreen onFinish={hideGradientSplash} />;
+  if (phase === "gradient") {
+    return <GradientSplashScreen onFinish={onGradientFinish} />;
   }
 
-  if (showVideoSplash) {
-    return <VideoSplashScreen onFinish={hideVideoSplash} />;
+  if (phase === "video") {
+    return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
 
-    if (!isConnected) return <OfflineScreen />;
+  if (!isConnected) {
+    return <OfflineScreen />;
+  }
 
   return (
     <>

@@ -1,49 +1,38 @@
-import { View, StyleSheet } from "react-native";
-import { VideoView, useVideoPlayer } from "expo-video";
-import { useEffect } from "react";
-import * as SplashScreen from "expo-splash-screen";
+import React, { useEffect } from "react";
+import { View, StyleSheet, StatusBar } from "react-native";
+import Video from "react-native-video";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Colors } from "@/theme";
 
-SplashScreen.preventAutoHideAsync();
-
-export default function VideoSplashScreen({
-  onFinish,
-}: {
+type Props = {
   onFinish: () => void;
-}) {
-  const player = useVideoPlayer(
-    require("../../assets/png/slash_intro_video.mp4"),
-    (player) => {
-      player.loop = false;
-      player.play();
-    }
-  );
+};
 
-  useEffect(() => {
-    const sub = player.addListener("statusChange", (status) => {
-      // ✅ video finished (works on Android & iOS)
-      if (status.status === "idle") {
-        onFinish();
-      }
-    });
-
-    const readySub = player.addListener("readyToPlay" as any, async () => {
-      // hide native splash only when video is ready
-      await SplashScreen.hideAsync();
-    });
-
-    return () => {
-      sub.remove();
-      readySub.remove();
-    };
-  }, [player, onFinish]);
+export default function VideoSplashScreen({ onFinish }: Props) {
+  const handleEnd = async () => {
+    await AsyncStorage.setItem("promoPlayed", "true");
+    onFinish();
+  };
 
   return (
     <View style={styles.container}>
-      <VideoView
+      <StatusBar animated={true}
+        backgroundColor="#ffffffff"
+        barStyle="dark-content"
+        hidden={false} />
+      <Video
+        source={require("../../assets/png/slash_intro_video.mp4")}
         style={StyleSheet.absoluteFill}
-        player={player}
-        contentFit="contain"
-        allowsPictureInPicture={false}
+        resizeMode="contain"
+        muted={true}              // ✅ autoplay-safe
+        repeat={false}
+        paused={false}
+        controls={false}
+        ignoreSilentSwitch="obey"
+        playInBackground={false}
+        playWhenInactive={false}
+        onEnd={handleEnd}         // ✅ reliable end callback
+        onError={() => handleEnd()} // fallback safety
       />
     </View>
   );
@@ -52,6 +41,6 @@ export default function VideoSplashScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffffff",
+    backgroundColor: "#ffffffff", 
   },
 });

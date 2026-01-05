@@ -12,15 +12,16 @@ const branchData = [
   { id: 3, name: "Branch 3", address: "789 Broadway, City" },
   { id: 4, name: "Branch 4", address: "101 First Ave, City" },
   { id: 5, name: "Branch 5", address: "202 Second St, City" },
-  // { id: 6, name: "Branch 6", address: "303 Third Blvd, City" },
-  // { id: 7, name: "Branch 7", address: "404 Fourth Rd, City" },
-  // { id: 8, name: "Branch 8", address: "505 Fifth Ln, City" },
-  // { id: 9, name: "Branch 9", address: "606 Sixth Pl, City" },
-  // { id: 10, name: "Branch 10", address: "707 Seventh Ct, City" },
-  // ...
-  // add n number of branches — button stays fixed
+  { id: 6, name: "Branch 6", address: "303 Third Blvd, City" },
+  { id: 7, name: "Branch 7", address: "404 Fourth Rd, City" },
+  { id: 8, name: "Branch 8", address: "505 Fifth Ln, City" },
+  { id: 9, name: "Branch 9", address: "606 Sixth Pl, City" },
+  { id: 10, name: "Branch 10", address: "707 Seventh Ct, City" },
 ];
 
+export const unstable_settings = {
+  tabBarStyle: { display: "none" },
+};
 const Index = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -28,7 +29,7 @@ const Index = () => {
     <GradientScreen>
       <View style={{ flex: 1 }}>
         {/* Bottom Drawer */}
-        <BottomDrawer heightPercent={0.75} headerTitle="Select Branch">
+        <BottomDrawer heightPercent={0.85} headerTitle="Select Branch">
           <View style={{ flex: 1, position: "relative" }}>
             <ScrollView
               showsVerticalScrollIndicator={false}
@@ -70,13 +71,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 16,
+    padding: 20,
     zIndex: 1,
     backgroundColor: Colors.textLight,
   },
 
   scrollContent: {
-    paddingBottom: 80, // To ensure content is not hidden behind the button
+    paddingBottom: 80,
+    paddingTop:20, 
   },
   /* Card styles */
   card: {
