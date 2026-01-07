@@ -140,13 +140,9 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: Colors.glassGreen,
-    borderTopWidth: 0,
     elevation: 0,
-    borderTopRightRadius: 20,
-    borderTopLeftRadius: 20,
     marginVertical: 10,
   },
-
   tabButton: {
     flex: 1,
     alignItems: "center",

@@ -1,10 +1,4 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Switch,
-} from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Switch } from "react-native";
 import React, { useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
@@ -14,30 +8,32 @@ import Divider from "@/components/common/Divider";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import SearchBar from "@/components/common/SearchBar";
 
-
 const AddNewItem = () => {
   const [availability, setAvailability] = useState<"in" | "out">("in");
   const [nonVeg, setNonVeg] = useState(true);
-const [search, setSearch] = useState("");
-
+  const [search, setSearch] = useState("");
 
   return (
     <GradientScreen>
       <CommonHeader title="Add new item" />
-        {/* <SearchBar
+      {/* <SearchBar
   value={search}
   onChangeText={setSearch}
   onSearchPress={() => console.log("Searching:", search)}
   onMicPress={() => console.log("Voice search")}
  /> */}
-      <BottomDrawer heightPercent={0.9}>
-
+      <BottomDrawer heightPercent={0.8}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
         >
           {/* BASIC DETAILS */}
-          <FloatingInput label="Dish Name" required value="" onChange={() => ""} />
+          <FloatingInput
+            label="Dish Name"
+            required
+            value=""
+            onChange={() => ""}
+          />
           <FloatingInput
             label="Description"
             required
@@ -45,7 +41,13 @@ const [search, setSearch] = useState("");
             value=""
             onChange={() => ""}
           />
-          <FloatingInput label="Price" type="number" required value="" onChange={() => ""} />
+          <FloatingInput
+            label="Price"
+            type="number"
+            required
+            value=""
+            onChange={() => ""}
+          />
           <FloatingInput
             label="Sale Price"
             required
@@ -64,13 +66,9 @@ const [search, setSearch] = useState("");
               marginVertical: 12,
             }}
           >
-            <Text style={{ fontSize: 16, fontWeight: "700" }}>
-              Category
-            </Text>
+            <Text style={{ fontSize: 16, fontWeight: "700" }}>Category</Text>
             <TouchableOpacity>
-              <Text style={{ color: "#63B82F", fontWeight: "700" }}>
-                Add
-              </Text>
+              <Text style={{ color: "#63B82F", fontWeight: "700" }}>Add</Text>
             </TouchableOpacity>
           </View>
 
@@ -80,7 +78,12 @@ const [search, setSearch] = useState("");
             type="message"
             onChange={() => ""}
           />
-          <FloatingInput label="Ingredients"  type="message" value="" onChange={() => ""} />
+          <FloatingInput
+            label="Ingredients"
+            type="message"
+            value=""
+            onChange={() => ""}
+          />
           <FloatingInput label="Tags" value="" onChange={() => ""} />
 
           <Divider />
@@ -104,17 +107,14 @@ const [search, setSearch] = useState("");
                 paddingVertical: 14,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor:
-                  availability === "out" ? "#E11D48" : "#CBD5E1",
-                backgroundColor:
-                  availability === "out" ? "#FEE2E2" : "#FFF",
+                borderColor: availability === "out" ? "#E11D48" : "#CBD5E1",
+                backgroundColor: availability === "out" ? "#FEE2E2" : "#FFF",
                 alignItems: "center",
               }}
             >
               <Text
                 style={{
-                  color:
-                    availability === "out" ? "#E11D48" : "#64748B",
+                  color: availability === "out" ? "#E11D48" : "#64748B",
                   fontWeight: "700",
                 }}
               >
@@ -154,9 +154,7 @@ const [search, setSearch] = useState("");
               marginBottom: 20,
             }}
           >
-            <Text style={{ fontSize: 16, fontWeight: "700" }}>
-              Non-Veg
-            </Text>
+            <Text style={{ fontSize: 16, fontWeight: "700" }}>Non-Veg</Text>
             <Switch
               value={nonVeg}
               onValueChange={setNonVeg}
@@ -164,11 +162,7 @@ const [search, setSearch] = useState("");
             />
           </View>
 
-          <PrimaryButton
-            title="Save & Proceed"
-            fullWidth
-            onPress={() => {}}
-          />
+          <PrimaryButton title="Save & Proceed" fullWidth onPress={() => {}} />
         </ScrollView>
       </BottomDrawer>
     </GradientScreen>
@@ -176,4 +170,3 @@ const [search, setSearch] = useState("");
 };
 
 export default AddNewItem;
-

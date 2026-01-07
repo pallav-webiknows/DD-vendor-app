@@ -33,7 +33,7 @@ export default function AddressPickerModal({
 }: AddressPickerModalProps) {
   const { height } = useWindowDimensions();
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-
+  const { setAddressData } = useAddressStore();
   const [region, setRegion] = useState<Region | null>(null);
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(true);
@@ -197,41 +197,41 @@ export default function AddressPickerModal({
           </TouchableOpacity>
         </View> */}
         <View style={styles.mapSection}>
-  {isExpoGo ? (
-    <MapView
-      style={StyleSheet.absoluteFillObject}
-      region={region}
-      onRegionChangeComplete={onRegionChangeComplete}
-      showsUserLocation
-      showsMyLocationButton={false}
-      zoomEnabled={!showManualForm}
-      scrollEnabled={!showManualForm}
-    />
-  ) : (
-    <View style={styles.mapDisabledContainer}>
-      <Text style={styles.mapDisabledTitle}>
-        Map service not available
-      </Text>
-      <Text style={styles.mapDisabledText}>
-        You can add your address manually for now.
-      </Text>
-    </View>
-  )}
+          {isExpoGo ? (
+            <MapView
+              style={StyleSheet.absoluteFillObject}
+              region={region}
+              onRegionChangeComplete={onRegionChangeComplete}
+              showsUserLocation
+              showsMyLocationButton={false}
+              zoomEnabled={!showManualForm}
+              scrollEnabled={!showManualForm}
+            />
+          ) : (
+            <View style={styles.mapDisabledContainer}>
+              <Text style={styles.mapDisabledTitle}>
+                Map service not available
+              </Text>
+              <Text style={styles.mapDisabledText}>
+                You can add your address manually for now.
+              </Text>
+            </View>
+          )}
 
-  {/* Keep pin ONLY if map exists */}
-  {isExpoGo && (
-    <View style={styles.locationPin}>
-      <Image
-        source={require("@/assets/png/location-pin.png")}
-        style={styles.pinIcon}
-      />
-    </View>
-  )}
+          {/* Keep pin ONLY if map exists */}
+          {isExpoGo && (
+            <View style={styles.locationPin}>
+              <Image
+                source={require("@/assets/png/location-pin.png")}
+                style={styles.pinIcon}
+              />
+            </View>
+          )}
 
-  <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-    <Text style={styles.closeText}>✕</Text>
-  </TouchableOpacity>
-</View>
+          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+            <Text style={styles.closeText}>✕</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Bottom Content - Exactly like screenshot */}
         <View style={styles.bottomContent}>
@@ -294,7 +294,7 @@ export default function AddressPickerModal({
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
-                        placeholderTextColor={Colors.gray600}
+                      placeholderTextColor={Colors.gray600}
                       onChangeText={(t) =>
                         setManualAddress({ ...manualAddress, floor: t })
                       }
@@ -305,7 +305,7 @@ export default function AddressPickerModal({
                     placeholder="Building / Mall / Complex name *"
                     style={styles.input}
                     value={manualAddress.building}
-                      placeholderTextColor={Colors.gray600}
+                    placeholderTextColor={Colors.gray600}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, building: t })
                     }
@@ -316,7 +316,7 @@ export default function AddressPickerModal({
                     keyboardType="number-pad"
                     maxLength={6}
                     style={styles.input}
-                      placeholderTextColor={Colors.gray600}
+                    placeholderTextColor={Colors.gray600}
                     value={manualAddress.pincode}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, pincode: t })
@@ -327,7 +327,7 @@ export default function AddressPickerModal({
                     placeholder="Landmark *"
                     style={styles.input}
                     value={manualAddress.landmark}
-                      placeholderTextColor={Colors.gray600}
+                    placeholderTextColor={Colors.gray600}
                     onChangeText={(t) =>
                       setManualAddress({ ...manualAddress, landmark: t })
                     }
@@ -540,34 +540,33 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   mapDisabledContainer: {
-  flex: 1,
-  backgroundColor: "#111",
-  justifyContent: "center",
-  alignItems: "center",
-  paddingHorizontal: 24,
-},
-mapDisabledTitle: {
-  fontSize: 20,
-  fontWeight: "700",
-  color: "#FFF",
-  marginBottom: 8,
-},
-mapDisabledText: {
-  fontSize: 14,
-  color: "#CBD5E1",
-  textAlign: "center",
-  marginBottom: 20,
-},
-mapDisabledBtn: {
-  backgroundColor: "#63B82F",
-  paddingVertical: 14,
-  paddingHorizontal: 24,
-  borderRadius: 12,
-},
-mapDisabledBtnText: {
-  color: "#FFF",
-  fontSize: 16,
-  fontWeight: "700",
-},
-
+    flex: 1,
+    backgroundColor: "#111",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+  mapDisabledTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#FFF",
+    marginBottom: 8,
+  },
+  mapDisabledText: {
+    fontSize: 14,
+    color: "#CBD5E1",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  mapDisabledBtn: {
+    backgroundColor: "#63B82F",
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+  },
+  mapDisabledBtnText: {
+    color: "#FFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   View,
@@ -7,17 +7,17 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  TextInput
-} from 'react-native'
-import { Colors } from '@/theme'
+  TextInput,
+} from "react-native";
+import { Colors } from "@/theme";
 
 interface Props {
-  visible: boolean
-  title: string
-  label?: string
-  placeholder: string
-  onClose: () => void
-  onSubmit: (value: string) => void
+  visible: boolean;
+  title: string;
+  label?: string;
+  placeholder: string;
+  onClose: () => void;
+  onSubmit: (value: string) => void;
 }
 
 const AddItemModal: React.FC<Props> = ({
@@ -28,18 +28,18 @@ const AddItemModal: React.FC<Props> = ({
   onClose,
   onSubmit,
 }) => {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState("");
 
   useEffect(() => {
-    if (!visible) setValue('')
-  }, [visible])
+    if (!visible) setValue("");
+  }, [visible]);
 
   const handleAdd = () => {
-    const trimmed = value.trim()
-    if (!trimmed) return
-    onSubmit(trimmed)
-    onClose()
-  }
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    onSubmit(trimmed);
+    onClose();
+  };
 
   return (
     <Modal
@@ -49,7 +49,7 @@ const AddItemModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.overlay}
       >
         <View style={styles.container}>
@@ -75,10 +75,7 @@ const AddItemModal: React.FC<Props> = ({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.addBtn,
-                !value.trim() && styles.disabled,
-              ]}
+              style={[styles.addBtn, !value.trim() && styles.disabled]}
               disabled={!value.trim()}
               onPress={handleAdd}
             >
@@ -88,26 +85,27 @@ const AddItemModal: React.FC<Props> = ({
         </View>
       </KeyboardAvoidingView>
     </Modal>
-  )
-}
+  );
+};
 
-export default AddItemModal
+export default AddItemModal;
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.4)",
   },
 
   container: {
-    backgroundColor: '#F1F5F4',
+    backgroundColor: "#F1F5F4",
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    paddingBottom: 60,
   },
 
   chip: {
-    alignSelf: 'center',
+    alignSelf: "center",
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 6,
@@ -116,37 +114,37 @@ const styles = StyleSheet.create({
   },
 
   chipText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: "#fff",
+    fontWeight: "600",
     fontSize: 13,
   },
 
   title: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: 16,
   },
 
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: "#ccc",
     borderRadius: 12,
     padding: 14,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
 
   actions: {
     marginTop: 28,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   cancel: {
     color: Colors.primary,
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: "500",
   },
 
   addBtn: {
@@ -157,12 +155,12 @@ const styles = StyleSheet.create({
   },
 
   addText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: "#fff",
+    fontWeight: "600",
     fontSize: 15,
   },
 
   disabled: {
     opacity: 0.4,
   },
-})
+});
