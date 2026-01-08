@@ -2,12 +2,17 @@ import { api } from "./client";
 import { ENDPOINTS } from "./endpoints";
 
 export const authApi = {
-  login: (payload: { email: string; password: string }) =>
-    api.post(ENDPOINTS.AUTH.LOGIN, payload),
+  login_register: (payload: { mobile_number: string }) =>
+    api.post(ENDPOINTS.AUTH.LOGIN_REGISTER, payload),
+  verifyOtp: (payload: {
+    mobile_number: string;
+    otp: string;
+    fcm_token: string;
+    sessionId: string;
+    isRegistered: boolean;
+  }) => api.post(ENDPOINTS.AUTH.VERIFY_OTP, payload),
 
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-  }) => api.post(ENDPOINTS.AUTH.REGISTER, payload),
+  accept_term_condition: (payload:{vendor_id:number,terms_accepted:boolean})=>
+    api.post(ENDPOINTS.AUTH.TERM_CONDITION,payload),
+  get_term_status:(id:number)=>api.get(ENDPOINTS.AUTH.GET_TERM_CONDITION(id))
 };

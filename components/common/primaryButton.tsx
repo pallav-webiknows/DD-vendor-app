@@ -1,4 +1,3 @@
-import { Colors, fontStyle } from "@/theme";
 import React from "react";
 import {
   ActivityIndicator,
@@ -8,23 +7,28 @@ import {
   TextStyle,
   ViewStyle,
 } from "react-native";
+import * as Haptics from "expo-haptics";
+import { Colors, fontStyle } from "@/theme";
 
 interface PrimaryButtonProps {
   title: string;
-  onPress: () => void;
+  onPress: () => void | Promise<void>;
 
-  /** Layout ***/
-  fullWidth?: boolean; // true = 100% width
+  /** Layout */
+  fullWidth?: boolean;
   style?: ViewStyle;
   textStyle?: TextStyle;
 
-  /** States */
+  /** State */
   loading?: boolean;
   disabled?: boolean;
 
   /** Colors */
   backgroundColor?: string;
   textColor?: string;
+
+  /** Haptics */
+  haptic?: "light" | "medium" | "heavy" | "none";
 }
 
 export function PrimaryButton({
@@ -35,14 +39,36 @@ export function PrimaryButton({
   disabled = false,
   backgroundColor = Colors.primary,
   textColor = Colors.textLight,
+  haptic = "light",
   style,
   textStyle,
 }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
 
+  const handlePress = async () => {
+    if (isDisabled) return;
+
+    // 🔔 Haptic feedback
+    if (haptic !== "none") {
+      const hapticMap = {
+        light: Haptics.ImpactFeedbackStyle.Light,
+        medium: Haptics.ImpactFeedbackStyle.Medium,
+        heavy: Haptics.ImpactFeedbackStyle.Heavy,
+      };
+
+      try {
+        await Haptics.impactAsync(hapticMap[haptic]);
+      } catch {
+        // ignore haptic failures
+      }
+    }
+
+    await onPress();
+  };
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       disabled={isDisabled}
       android_ripple={{ color: "#ffffff33" }}
       style={({ pressed }) => [
@@ -65,6 +91,7 @@ export function PrimaryButton({
     </Pressable>
   );
 }
+
 const styles = StyleSheet.create({
   button: {
     paddingHorizontal: 20,
@@ -72,13 +99,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "flex-start", 
+    alignSelf: "flex-start",
   },
   fullWidth: {
     alignSelf: "stretch",
   },
   text: {
     fontSize: 18,
-    fontFamily:fontStyle.regular,
+    fontFamily: fontStyle.regular,
   },
 });

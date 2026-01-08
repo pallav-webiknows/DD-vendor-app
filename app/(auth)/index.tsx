@@ -2,17 +2,17 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
-
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
+import { useAuthStore } from "@/store/auth.store";
+import { useComplianceStore } from "@/store/compliance.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
 
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
@@ -24,16 +24,44 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
   // const isPhoneValid = phone.length >= 10;
-  const isPhoneValid = !Validators.mobile(phone.value);
+  const { sendOtp, loading,verifyOtp } = useAuthStore();
+  const { fetchTermStatus} = useComplianceStore()
+
   const isOtpComplete = otp.every((d) => d !== "");
-  const handleSendOTP = () => {
+  const handleSendOTP =  async() => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
 
     // 🔥 Call API here
-    setStep("OTP");
+  try {
+    await sendOtp(phone.value);
+    setStep('OTP');
+  } catch (e) {
+    console.log(e)
+    alert('Failed to send OTP');
+  }
+   
     startOtpTimer();
   };
+
+
+  const handleVerifyOtp = async () => {
+  if (!isOtpComplete) return;
+
+  try {
+    await verifyOtp({
+      phone: phone.value,
+      otp: otp.join(""),
+    });
+await fetchTermStatus();
+    // ✅ JWT saved → user logged in
+    router.replace("/(auth)/termCondition"); // or home screen
+  } catch (e) {
+    console.log(e);
+    alert("Invalid OTP");
+  }
+};
+
   useEffect(() => {
     if (step !== "OTP") return;
 
@@ -53,13 +81,18 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
     setTimer(OTP_TIMER);
     setCanResend(false);
   };
-  const handleResendOtp = () => {
-    if (!canResend) return;
+ const handleResendOtp = async () => {
+  if (!canResend) return;
 
-    // 🔥 Call resend OTP API here
+  try {
+    await sendOtp(phone.value);
     setOtp(Array(6).fill(""));
     startOtpTimer();
-  };
+  } catch (e) {
+    alert("Failed to resend OTP");
+  }
+};
+
 
   return (
     <View style={styles.loginWrapper}>
@@ -87,6 +120,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             <PrimaryButton
               title="Continue"
               fullWidth
+              loading={loading}
               // disabled={!isPhoneValid}
               onPress={handleSendOTP}
             />
@@ -122,7 +156,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
               title="Continue"
               fullWidth
               disabled={!isOtpComplete}
-              onPress={() => router.push("/(auth)/termCondition")}
+              onPress={handleVerifyOtp}
             />
 
             <PrimaryButton
@@ -202,7 +236,9 @@ const Index = () => {
 
         <Text style={styles.bottomText}>
           By continuing, you agree to DearDabba’s{" "}
-          <Text style={styles.termCondi}>Terms & Conditions</Text>
+          <TouchableOpacity onPress={()=>router.push('/(auth)/termCondition')}>
+          <Text  style={styles.termCondi}>Terms & Conditions</Text>
+          </TouchableOpacity>
         </Text>
       </BottomDrawer>
     </GradientScreen>
@@ -264,6 +300,8 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
+    fontSize:Typography.h3,
+    paddingVertical:10,
   },
   resendText: {
     marginTop: 12,

@@ -4,28 +4,24 @@ import * as SplashScreen from "expo-splash-screen";
 import * as SecureStore from "expo-secure-store";
 
 import { useAuthStore } from "@/store/auth.store";
+import { useComplianceStore } from "@/store/compliance.store";
 import GradientSplash from "@/components/layout/CustomSplashScreen";
-const SKIP_AUTH = process.env.EXPO_PUBLIC_DEV_SKIP_AUTH === "true";
 
 export default function Index() {
-
-
-  const { token, status, hydrated } = useAuthStore();
-
-  
+ 
+  const { termsAccepted, fetchTermStatus, loading } = useComplianceStore();
 
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
+const { token, hydrated, hydrate,user } = useAuthStore();
 
-  // 🔹 Hide native splash after Zustand hydration
-  useEffect(() => {
-    if (hydrated) {
-      SplashScreen.hideAsync();
-    }
-  }, [hydrated]);
+useEffect(() => {
+  hydrate(); // 🔑 REQUIRED
+}, []);
+  // Hide native splash
 
-
-  // 🔹 Check language ONCE
+console.log(token);
+  // Check language once
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
@@ -34,39 +30,38 @@ export default function Index() {
     })();
   }, []);
 
-    if (SKIP_AUTH) {
-    return <Redirect href="/(branch)" />;
+  // 🔑 Fetch terms status once token exists
+ useEffect(() => {
+  if (token && user) {
+    fetchTermStatus();
   }
-
-  // 🔥 Wait until everything is ready
+}, [token, user]);
+console.log(token)
+  // ⏳ Wait until app is ready
   if (!hydrated || !languageChecked) {
     return <GradientSplash />;
   }
 
-  // 🌍 Language not selected → FIRST priority
+  // 🌍 Language gate
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
   }
 
-  // 🔐 Not logged in
+  // 🔐 Auth gate
   if (!token) {
-    return <Redirect href="/(tabs)" />;
+    return <Redirect href="/(auth)" />;
   }
 
-  // 🧭 Logged in but onboarding not done
-  if (status === "AUTHENTICATED" || status === "ONBOARDING") {
-    return <Redirect href="/(onboarding)" />;
+  // ⏳ Compliance not resolved yet
+  if (termsAccepted === null || loading) {
+    return <GradientSplash />;
   }
 
-  // 🕵️ Under verification
-  if (status === "UNDER_VERIFICATION") {
-    return <Redirect href="/(verification)" />;
+  // 📜 Terms not accepted
+  if (termsAccepted === false) {
+    return <Redirect href="/(auth)/termCondition" />;
   }
 
-  // ✅ Approved
-  if (status === "APPROVED") {
-    return <Redirect href="/(tabs)" />;
-  }
-
-  return null;
+  // 🚀 Terms accepted → onboarding flow decides next
+  return <Redirect href="/(onboarding)/onboardStep1" />;
 }

@@ -1,9 +1,11 @@
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import { useAuthStore } from "@/store/auth.store";
+import { useComplianceStore } from "@/store/compliance.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { router } from "expo-router";
+import React, {  useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -14,14 +16,22 @@ import {
 
 const TermCondition = () => {
   const [accepted, setAccepted] = useState(false);
-const params = useLocalSearchParams();
-useEffect(() => {
-  if (params.latitude) {
-    console.log('LAT:', params.latitude);
-    console.log('LNG:', params.longitude);
-    console.log('ADDR:', params.address);
+  const {fetchTermStatus}= useComplianceStore();
+  const auth = useComplianceStore();
+  const acceptTermCondition = (auth as any).acceptTermCondition;
+  const { loading } = auth;
+const handleProceed = async () => {
+  if (!accepted) return;
+  try {
+    await acceptTermCondition();
+    await fetchTermStatus();
+
+    router.replace("/(onboarding)/onboardStep1");
+  } catch (e) {
+    console.log(e);
+    alert("Failed to accept terms. Please try again.");
   }
-}, [params]);
+};
   return (
     <GradientScreen>
       <View style={styles.container}>
@@ -107,8 +117,8 @@ useEffect(() => {
           title="Proceed"
           fullWidth
           disabled={!accepted}
-           onPress={() => router.push('/(onboarding)/onboardStep1')}
-          // onPress={() => router.push('/addLocationMap')}
+          loading={loading}
+           onPress={handleProceed}
         />
       </View>
     </GradientScreen>
