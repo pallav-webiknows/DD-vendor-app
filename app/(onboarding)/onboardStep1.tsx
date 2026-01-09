@@ -41,12 +41,19 @@ const IMAGE_BASE_URL = "http://192.168.0.123:3001/";
 /* ---------------- SCREEN ---------------- */
 
 const OnboardStep1 = () => {
-  const [selectedVendor, setSelectedVendor] = useState<WorkingMode | null>(null);
+  const [selectedVendor, setSelectedVendor] = useState<WorkingMode | null>(
+    null
+  );
   const [selectedOptionIds, setSelectedOptionIds] = useState<number[]>([]);
   const { width, height } = useWindowDimensions();
 
-  const { fetchAllWorkingModes, workingModes, loading, addVendorWorking } =
-    useOnboardingStore();
+  const {
+    fetchAllWorkingModes,
+    workingModes,
+    loading,
+    addVendorWorking,
+    getSelectedWorkingMode,
+  } = useOnboardingStore();
 
   const logoSize = Math.min(width * 0.8, 260);
   const isSmallScreen = height < 700;
@@ -78,7 +85,6 @@ const OnboardStep1 = () => {
     }
   };
 
-
   const toggleCategory = (optionId: number) => {
     setSelectedOptionIds((prev) =>
       prev.includes(optionId)
@@ -86,7 +92,6 @@ const OnboardStep1 = () => {
         : [...prev, optionId]
     );
   };
-
 
   const getImageUrl = (path: string) =>
     path.startsWith("http") ? path : IMAGE_BASE_URL + path;
@@ -144,7 +149,6 @@ const OnboardStep1 = () => {
             <Text style={styles.cardTitle}>{item.name}</Text>
           </Pressable>
         )}
-
         ListFooterComponent={
           <View style={styles.footer}>
             <Text style={styles.brandText}>www.deardabba.com</Text>
@@ -161,6 +165,10 @@ const OnboardStep1 = () => {
                 </View>
               ))}
             </View>
+            <PrimaryButton
+              title="text"
+              onPress={() => getSelectedWorkingMode()}
+            />
           </View>
         }
       />
@@ -174,12 +182,8 @@ const OnboardStep1 = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {selectedVendor?.name}
-            </Text>
-            <Text style={styles.modalText}>
-              Please select your category
-            </Text>
+            <Text style={styles.modalTitle}>{selectedVendor?.name}</Text>
+            <Text style={styles.modalText}>Please select your category</Text>
 
             <View style={styles.categoryGrid}>
               {selectedVendor?.options.map((opt) => {
@@ -206,7 +210,6 @@ const OnboardStep1 = () => {
                 );
               })}
             </View>
-
 
             <PrimaryButton
               title="Save & Continue"

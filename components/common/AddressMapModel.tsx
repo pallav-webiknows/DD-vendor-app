@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   bottomContent: {
     paddingTop: 16,
     paddingHorizontal: 16,
-    paddingBottom: 40, // ✅ Minimal like screenshot
+    paddingBottom: 80, // ✅ Minimal like screenshot
     backgroundColor: "#FFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

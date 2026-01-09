@@ -22,7 +22,6 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
       set({ loading: true });
 
       const res = await authApi.get_term_status(user.id);
-      console.log("console at 25", res.data);
       const accepted = res.data?.termsAccepted === 1 ? 1 : 0;
 
       set({
@@ -30,7 +29,6 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
         loading: false,
       });
     } catch (e) {
-      console.log("fetchTermStatus failed", e);
       set({ loading: false });
     }
   },
@@ -53,7 +51,6 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
         loading: false,
       });
     } catch (e) {
-      console.log("acceptTermCondition failed", e);
       set({ loading: false });
     }
   },

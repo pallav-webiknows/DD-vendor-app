@@ -36,13 +36,16 @@ interface OnboardingState {
   totalSteps: number;
   stepsCompleted: number;
   onboardingCompleted: boolean;
+
   // working modes
   workingModes: WorkingMode[];
-  loading: boolean;
   selectedWorkingMode: any[] | null;
+
+  loading: boolean;
+
   fetchOnboardStatus: () => Promise<void>;
   fetchAllWorkingModes: () => Promise<void>;
-  getSelectedWorkingMode: () => void;
+  getSelectedWorkingMode: () => Promise<void>;
   addVendorWorking: (payload: AddVendorWorkingPayload) => Promise<void>;
   reset: () => void;
 }
@@ -54,11 +57,13 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   totalSteps: 0,
   stepsCompleted: 0,
   onboardingCompleted: false,
-  workingModes: [],
-  loading: false,
-  selectedWorkingMode: [],
 
-  // 🔎 Fetch onboarding progress
+  workingModes: [],
+  selectedWorkingMode: null, // ✅ IMPORTANT
+
+  loading: false,
+
+  /* 🔎 Fetch onboarding progress */
   fetchOnboardStatus: async () => {
     try {
       set({ loading: true });
@@ -78,7 +83,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     }
   },
 
-  // ⚙️ Fetch working modes
+  /* ⚙️ Fetch working modes */
   fetchAllWorkingModes: async () => {
     try {
       set({ loading: true });
@@ -95,7 +100,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     }
   },
 
-  // ➕ Add vendor working mode + option
+  /* ➕ Add vendor working mode */
   addVendorWorking: async ({ mode_id, option_id }) => {
     try {
       set({ loading: true });
@@ -111,9 +116,12 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       throw e;
     }
   },
+
+  /* 📥 Fetch selected working mode */
   getSelectedWorkingMode: async () => {
     try {
       set({ loading: true });
+
       const res = await onboardApi.getSelectedWorkingMode();
 
       set({
@@ -125,7 +133,8 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       throw e;
     }
   },
-  // 🔄 Reset on logout
+
+  /* 🔄 Reset on logout */
   reset: () =>
     set({
       steps: [],
@@ -133,6 +142,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       stepsCompleted: 0,
       onboardingCompleted: false,
       workingModes: [],
+      selectedWorkingMode: null, // ✅ RESET
       loading: false,
     }),
 }));

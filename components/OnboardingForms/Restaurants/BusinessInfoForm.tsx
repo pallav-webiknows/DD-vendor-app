@@ -6,7 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
-import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
@@ -33,15 +33,9 @@ type StepFormProps = {
 const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const router = useRouter();
   const { addressData } = useAddressStore();
-  const pathname = usePathname(); // e.g. "/(onboard)/businessInfo"
 
-  console.log("Current page:", pathname);
-
-  // Basic
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
-
-  // address + coords
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState<string | null>(null);
   const [longitude, setLongitude] = useState<string | null>(null);
@@ -75,9 +69,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       setLongitude(addressData.longitude);
     }
   }, [addressData]);
-  const openAddressPicker = () => {
-    router.push("/addLocationMap");
-  };
 
   const handleSave = () => {
     // here you have address + latitude + longitude in state

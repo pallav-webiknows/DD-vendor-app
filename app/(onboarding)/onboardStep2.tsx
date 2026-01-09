@@ -10,12 +10,9 @@ const OnboardStep2 = () => {
   const { selectedWorkingMode, loading, getSelectedWorkingMode } =
     useOnboardingStore();
 
-  // Fetch once
   useEffect(() => {
     getSelectedWorkingMode();
   }, []);
-  console.log(selectedWorkingMode);
-  // ⏳ Loading or not ready
   if (loading || !selectedWorkingMode) {
     return (
       <GradientScreen>
@@ -36,7 +33,7 @@ const OnboardStep2 = () => {
   return (
     <GradientScreen>
       <CommonHeader />
-      <OnboardingFlow vendorId={Number(selectedWorkingMode.data.mode_id)} />
+      <OnboardingFlow vendorId={Number(selectedWorkingMode[0].mode_id)} />
     </GradientScreen>
   );
 };

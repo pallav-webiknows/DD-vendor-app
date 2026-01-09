@@ -39,11 +39,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   /* -------------------------------------------------- */
   hydrate: async () => {
     try {
-      console.log("🧠 Auth hydrate started");
-
       const token = await getToken();
-      console.log("🔑 Stored token:", token);
-
       if (!token) {
         set({ token: null, hydrated: true });
         return;
@@ -55,9 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().fetchVendorProfile();
 
       set({ hydrated: true });
-      console.log("🧠 Auth hydrate completed");
     } catch (e) {
-      console.log("❌ Auth hydrate failed:", e);
       await removeToken();
       set({ token: null, user: null, hydrated: true });
     }

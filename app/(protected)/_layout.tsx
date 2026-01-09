@@ -10,63 +10,81 @@ export default function ProtectedLayout() {
   const redirected = useRef(false);
 
   const { token, user, hydrated } = useAuthStore();
-  console.log(token);
   const { termsAccepted, fetchTermStatus } = useComplianceStore();
   const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
-  console.log(selectedWorkingMode);
+
+  /* ---------- Fetch terms ---------- */
   useEffect(() => {
-    if (!hydrated) return;
-    if (!token) return;
-    if (!user?.id) return;
+    if (!hydrated || !token || !user?.id) return;
     if (termsAccepted !== null) return;
 
     fetchTermStatus();
   }, [hydrated, token, user?.id, termsAccepted]);
 
+  /* ---------- Fetch onboarding ---------- */
   useEffect(() => {
-    if (!hydrated) return;
-    if (!token) return;
-    if (!user?.id) return;
-    if (selectedWorkingMode !== null) return;
-
-    getSelectedWorkingMode();
+    if (!hydrated || !token || !user?.id) return;
+    if (selectedWorkingMode === null) {
+      getSelectedWorkingMode();
+    }
   }, [hydrated, token, user?.id, selectedWorkingMode]);
 
+  /* ---------- Gatekeeper ---------- */
   useEffect(() => {
-    if (!hydrated) return;
-    if (redirected.current) return;
+    if (!hydrated || redirected.current) return;
+
+    // 1️⃣ Auth
     if (!token) {
       redirected.current = true;
       router.replace("/(auth)");
       return;
     }
-    if (!user) return;
-    if (termsAccepted === null) return;
 
+    if (!user) return;
+
+    // 2️⃣ Terms
+    if (termsAccepted === null) return;
     if (termsAccepted !== 1) {
       redirected.current = true;
       router.replace("/(auth)/termCondition");
       return;
     }
 
+    // 3️⃣ Verification
+    if (user.isVerified !== 1) {
+      redirected.current = true;
+      router.replace("/(verifications)/verify-vendor");
+      return;
+    }
+
+    // 4️⃣ Admin approval
+    if (user.isAdminVerified !== 1) {
+      redirected.current = true;
+      router.replace("/(verifications)/verify-vendor");
+      return;
+    }
+
+    // 5️⃣ Onboarding
     if (selectedWorkingMode === null) return;
 
-    // onboarding not done
     if (selectedWorkingMode.length === 0) {
       redirected.current = true;
       router.replace("/(onboarding)/onboardStep1");
       return;
     }
-    if (selectedWorkingMode.length > 0) {
+
+    if (!user.onboarding_completed) {
       redirected.current = true;
       router.replace("/(onboarding)/onboardStep2");
       return;
     }
+
+    // 6️⃣ Branch (ONLY AFTER onboarding fully done)
+    redirected.current = true;
+    router.replace("/(branch)");
   }, [hydrated, token, user, termsAccepted, selectedWorkingMode]);
 
-  if (!hydrated) return null;
-  if (!token) return null;
-  if (!user) return null;
+  if (!hydrated || !token || !user) return null;
 
   return <Slot />;
 }
