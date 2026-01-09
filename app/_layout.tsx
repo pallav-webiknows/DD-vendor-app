@@ -1,4 +1,9 @@
-import { Slot, SplashScreen } from "expo-router";
+import {
+  Slot,
+  SplashScreen,
+  Redirect,
+  usePathname,
+} from "expo-router";
 import Toast from "react-native-toast-message";
 import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
@@ -20,6 +25,8 @@ import OfflineScreen from "@/components/layout/OfflineScreen";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const pathname = usePathname();
+
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -28,16 +35,19 @@ export default function RootLayout() {
   });
 
   const [isConnected, setIsConnected] = useState(true);
+
   const [phase, setPhase] = useState<
     "loading" | "gradient" | "video" | "app"
   >("loading");
+
+  const [langChecked, setLangChecked] = useState(false);
+  const [hasLanguage, setHasLanguage] = useState(false);
 
   /* ---------------- Network ---------------- */
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
       setIsConnected(Boolean(state.isConnected));
     });
-
     return unsubscribe;
   }, []);
 
@@ -48,10 +58,10 @@ export default function RootLayout() {
 
       const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
 
-      await SplashScreen.hideAsync(); // ✅ hide ONLY when ready
+      await SplashScreen.hideAsync();
 
       if (!firstLaunch) {
-        setPhase("gradient"); // gradient → video
+        setPhase("gradient"); // gradient → video → app
         await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
       } else {
         setPhase("gradient"); // gradient → app
@@ -68,21 +78,37 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
+  /* ---------------- Language check ---------------- */
+  useEffect(() => {
+    if (phase !== "app") return;
+
+    (async () => {
+      const lang = await SecureStore.getItemAsync("LANGUAGE");
+      setHasLanguage(!!lang);
+      setLangChecked(true);
+    })();
+  }, [phase]);
+
   /* ---------------- Renders ---------------- */
-  if (phase === "loading") {
-    return null; // native splash is visible
-  }
+  if (phase === "loading") return null;
 
   if (phase === "gradient") {
     return <GradientSplashScreen onFinish={onGradientFinish} />;
   }
 
-  // if (phase === "video") {
-  //   return <VideoSplashScreen onFinish={onVideoFinish} />;
-  // }
+  if (phase === "video") {
+    return <VideoSplashScreen onFinish={onVideoFinish} />;
+  }
 
   if (!isConnected) {
     return <OfflineScreen />;
+  }
+
+  if (!langChecked) return null;
+
+  // 🔑 Language screen once only
+  if (!hasLanguage && !pathname.startsWith("/(selectLanguage)")) {
+    return <Redirect href="/(selectLanguage)/select-language-screen" />;
   }
 
   return (

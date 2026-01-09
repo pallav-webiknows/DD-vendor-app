@@ -1,8 +1,8 @@
 import { View, StyleSheet, Image } from "react-native";
 import React, { useEffect, useState } from "react";
-import GradientScreen from "../components/layout/ScreenLayout";
-import CommonDropdown from "../components/common/CommonDropDown";
-import { PrimaryButton } from "../components/common/primaryButton";
+import GradientScreen from "@/components/layout/ScreenLayout";
+import CommonDropdown from "@/components/common/CommonDropDown";
+import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
