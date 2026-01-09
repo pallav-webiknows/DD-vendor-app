@@ -7,17 +7,14 @@ import { ActivityIndicator, View } from "react-native";
 import { Colors } from "@/theme";
 
 const OnboardStep2 = () => {
-  const {
-    selectedWorkingMode,
-    loading,
-    getSelectedWorkingMode,
-  } = useOnboardingStore();
+  const { selectedWorkingMode, loading, getSelectedWorkingMode } =
+    useOnboardingStore();
 
   // Fetch once
   useEffect(() => {
     getSelectedWorkingMode();
   }, []);
-
+  console.log(selectedWorkingMode);
   // ⏳ Loading or not ready
   if (loading || !selectedWorkingMode) {
     return (

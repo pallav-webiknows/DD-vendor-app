@@ -4,7 +4,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SecureStore from "expo-secure-store";
 
 type Option = {
   label: string;
@@ -25,31 +25,13 @@ export const LANGUAGES: Option[] = [
   { label: "Telugu", value: "te" },
 ];
 
-
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState<Option | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  // 🔁 Skip screen if language already selected
-  useEffect(() => {
-    const checkLanguage = async () => {
-      const savedLang = await AsyncStorage.getItem("LANGUAGE");
-      if (savedLang) {
-        router.replace("/(auth)");
-        return;
-      }
-      setLoading(false);
-    };
-
-    checkLanguage();
-  }, []);
-
-  if (loading) return null;
 
   const handleProceed = async () => {
     if (!language) return;
 
-    await AsyncStorage.setItem("LANGUAGE", language.value);
+    await SecureStore.setItemAsync("LANGUAGE", language.value);
     router.replace("/(auth)");
   };
 

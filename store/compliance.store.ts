@@ -3,7 +3,7 @@ import { authApi } from "@/api";
 import { useAuthStore } from "@/store/auth.store";
 
 interface ComplianceState {
-  termsAccepted: boolean | null;
+  termsAccepted: 0 | 1 | null;
   loading: boolean;
 
   fetchTermStatus: () => Promise<void>;
@@ -15,39 +15,29 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
   termsAccepted: null,
   loading: false,
 
-  // 🔎 Fetch terms acceptance status
   fetchTermStatus: async () => {
     const user = useAuthStore.getState().user;
-
-    // ✅ NOT an error — user just not ready yet
-    if (!user?.id) {
-      console.log("Compliance: user not ready, skipping term status");
-      return;
-    }
-
+    if (!user?.id) return;
     try {
       set({ loading: true });
 
-      const res = await authApi.get_term_status(Number(user.id));
+      const res = await authApi.get_term_status(user.id);
+      console.log("console at 25", res.data);
+      const accepted = res.data?.termsAccepted === 1 ? 1 : 0;
 
       set({
-        termsAccepted: Boolean(res.data.terms_accepted),
+        termsAccepted: accepted,
         loading: false,
       });
     } catch (e) {
-      console.log("Failed to fetch term status", e);
+      console.log("fetchTermStatus failed", e);
       set({ loading: false });
     }
   },
 
-  // ✅ Accept terms
   acceptTermCondition: async () => {
     const user = useAuthStore.getState().user;
-
-    if (!user?.id) {
-      console.log("Cannot accept terms: user not ready");
-      return;
-    }
+    if (!user?.id) return;
 
     try {
       set({ loading: true });
@@ -57,12 +47,13 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
         terms_accepted: true,
       });
 
+      // 🔥 Optimistic + authoritative
       set({
-        termsAccepted: true,
+        termsAccepted: 1,
         loading: false,
       });
     } catch (e) {
-      console.log("Failed to accept terms", e);
+      console.log("acceptTermCondition failed", e);
       set({ loading: false });
     }
   },

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { authApi, vendorApi } from "@/api";
 import { saveToken, getToken, removeToken } from "@/utils/storage";
-import { setAuthToken } from "@/utils/authToken";
+
 interface User {
   id: number;
   name: string | null;
@@ -34,31 +34,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hydrated: false,
   isRegistered: null,
 
-  // 🔑 Restore session on app start
+  /* -------------------------------------------------- */
+  /* 🔑 Restore session on app start (CRITICAL)         */
+  /* -------------------------------------------------- */
   hydrate: async () => {
     try {
+      console.log("🧠 Auth hydrate started");
+
       const token = await getToken();
+      console.log("🔑 Stored token:", token);
 
       if (!token) {
         set({ token: null, hydrated: true });
         return;
       }
-      setAuthToken(token);
+
       set({ token });
 
-      // 🔥 fetch vendor profile using token
+      // Fetch user profile using stored token
       await get().fetchVendorProfile();
 
       set({ hydrated: true });
+      console.log("🧠 Auth hydrate completed");
     } catch (e) {
-      console.log("Auth hydrate failed:", e);
-      setAuthToken(null);
+      console.log("❌ Auth hydrate failed:", e);
       await removeToken();
       set({ token: null, user: null, hydrated: true });
     }
   },
 
-  // 📲 SEND OTP
+  /* -------------------------------------------------- */
+  /* 📲 SEND OTP                                       */
+  /* -------------------------------------------------- */
   sendOtp: async (phone) => {
     try {
       set({ loading: true });
@@ -77,7 +84,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  // 🔐 VERIFY OTP
+  /* -------------------------------------------------- */
+  /* 🔐 VERIFY OTP                                     */
+  /* -------------------------------------------------- */
   verifyOtp: async ({ phone, otp }) => {
     const { isRegistered } = get();
 
@@ -92,8 +101,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isRegistered: !!isRegistered,
       });
 
+      // Persist token (ONLY SOURCE OF TRUTH)
       await saveToken(res.data.token);
-      setAuthToken(res.data.token);
 
       set({
         token: res.data.token,
@@ -107,7 +116,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  // 👤 Fetch vendor profile (used on hydrate)
+  /* -------------------------------------------------- */
+  /* 👤 Fetch vendor profile                            */
+  /* -------------------------------------------------- */
   fetchVendorProfile: async () => {
     try {
       set({ loading: true });
@@ -115,14 +126,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const res = await vendorApi.get_vendor_data();
 
       set({
-        user: res.data.data, // 👈 YOUR RESPONSE STRUCTURE
+        user: res.data.data,
         loading: false,
       });
-    } catch (e) {
-      console.log("Failed to fetch vendor profile", e);
-      if (e.response?.status === 401) {
+    } catch (e: any) {
+      console.log("❌ Failed to fetch vendor profile", e);
+
+      if (e?.response?.status === 401) {
+        // Token invalid / expired
         await removeToken();
-        setAuthToken(null);
         set({ token: null, user: null });
       }
 
@@ -131,6 +143,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  /* -------------------------------------------------- */
+  /* 🚪 Logout                                         */
+  /* -------------------------------------------------- */
   logout: async () => {
     await removeToken();
     set({

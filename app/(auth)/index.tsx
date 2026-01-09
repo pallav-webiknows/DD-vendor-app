@@ -6,6 +6,7 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
 import { useAuthStore } from "@/store/auth.store";
 import { useComplianceStore } from "@/store/compliance.store";
+import { useOnboardingStore } from "@/store/onboarding.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
@@ -24,43 +25,40 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
   // const isPhoneValid = phone.length >= 10;
-  const { sendOtp, loading,verifyOtp } = useAuthStore();
-  const { fetchTermStatus} = useComplianceStore()
-
+  const { sendOtp, loading, verifyOtp } = useAuthStore();
   const isOtpComplete = otp.every((d) => d !== "");
-  const handleSendOTP =  async() => {
+  const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
 
     // 🔥 Call API here
-  try {
-    await sendOtp(phone.value);
-    setStep('OTP');
-  } catch (e) {
-    console.log(e)
-    alert('Failed to send OTP');
-  }
-   
+    try {
+      await sendOtp(phone.value);
+      setStep("OTP");
+    } catch (e) {
+      console.log(e);
+      alert("Failed to send OTP");
+    }
+
     startOtpTimer();
   };
 
-
   const handleVerifyOtp = async () => {
-  if (!isOtpComplete) return;
+    if (!isOtpComplete) return;
 
-  try {
-    await verifyOtp({
-      phone: phone.value,
-      otp: otp.join(""),
-    });
-await fetchTermStatus();
-    // ✅ JWT saved → user logged in
-    router.replace("/(auth)/termCondition"); // or home screen
-  } catch (e) {
-    console.log(e);
-    alert("Invalid OTP");
-  }
-};
+    try {
+      await verifyOtp({
+        phone: phone.value,
+        otp: otp.join(""),
+      });
+      // await fetchTermStatus();
+      // ✅ JWT saved → user logged in
+      router.replace("/(protected)"); // or home screen
+    } catch (e) {
+      console.log(e);
+      alert("Invalid OTP");
+    }
+  };
 
   useEffect(() => {
     if (step !== "OTP") return;
@@ -81,18 +79,17 @@ await fetchTermStatus();
     setTimer(OTP_TIMER);
     setCanResend(false);
   };
- const handleResendOtp = async () => {
-  if (!canResend) return;
+  const handleResendOtp = async () => {
+    if (!canResend) return;
 
-  try {
-    await sendOtp(phone.value);
-    setOtp(Array(6).fill(""));
-    startOtpTimer();
-  } catch (e) {
-    alert("Failed to resend OTP");
-  }
-};
-
+    try {
+      await sendOtp(phone.value);
+      setOtp(Array(6).fill(""));
+      startOtpTimer();
+    } catch (e) {
+      alert("Failed to resend OTP");
+    }
+  };
 
   return (
     <View style={styles.loginWrapper}>
@@ -155,6 +152,7 @@ await fetchTermStatus();
             <PrimaryButton
               title="Continue"
               fullWidth
+              loading={loading}
               disabled={!isOtpComplete}
               onPress={handleVerifyOtp}
             />
@@ -236,8 +234,10 @@ const Index = () => {
 
         <Text style={styles.bottomText}>
           By continuing, you agree to DearDabba’s{" "}
-          <TouchableOpacity onPress={()=>router.push('/(auth)/termCondition')}>
-          <Text  style={styles.termCondi}>Terms & Conditions</Text>
+          <TouchableOpacity
+            onPress={() => router.push("/(auth)/termCondition")}
+          >
+            <Text style={styles.termCondi}>Terms & Conditions</Text>
           </TouchableOpacity>
         </Text>
       </BottomDrawer>
@@ -300,8 +300,8 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
-    fontSize:Typography.h3,
-    paddingVertical:10,
+    fontSize: Typography.h3,
+    paddingVertical: 10,
   },
   resendText: {
     marginTop: 12,

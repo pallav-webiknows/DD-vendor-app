@@ -1,11 +1,6 @@
-import {
-  Slot,
-  SplashScreen,
-  Redirect,
-  usePathname,
-} from "expo-router";
+import { Slot, SplashScreen } from "expo-router";
 import Toast from "react-native-toast-message";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 
@@ -22,11 +17,34 @@ import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
 import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 import OfflineScreen from "@/components/layout/OfflineScreen";
 
+import { useAuthStore } from "@/store/auth.store";
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const pathname = usePathname();
+  /* ------------------------------------------------------------------ */
+  /* ------------------------- STORE HYDRATION ------------------------- */
+  /* ------------------------------------------------------------------ */
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
+  const didHydrate = useRef(false);
+  const [storeReady, setStoreReady] = useState(false);
 
+  useEffect(() => {
+    if (didHydrate.current) return;
+    didHydrate.current = true;
+
+    (async () => {
+      try {
+        await hydrateAuth();
+      } finally {
+        setStoreReady(true);
+      }
+    })();
+  }, []);
+
+  /* ------------------------------------------------------------------ */
+  /* ------------------------------ FONTS ------------------------------ */
+  /* ------------------------------------------------------------------ */
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -34,62 +52,77 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
+  /* ------------------------------------------------------------------ */
+  /* --------------------------- NETWORK ------------------------------- */
+  /* ------------------------------------------------------------------ */
   const [isConnected, setIsConnected] = useState(true);
 
-  const [phase, setPhase] = useState<
-    "loading" | "gradient" | "video" | "app"
-  >("loading");
-
-  const [langChecked, setLangChecked] = useState(false);
-  const [hasLanguage, setHasLanguage] = useState(false);
-
-  /* ---------------- Network ---------------- */
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener((state) => {
+    const unsub = NetInfo.addEventListener((state) => {
       setIsConnected(Boolean(state.isConnected));
     });
-    return unsubscribe;
+    return unsub;
   }, []);
 
-  /* ---------------- App bootstrap ---------------- */
+  /* ------------------------------------------------------------------ */
+  /* ------------------------ FIRST LAUNCH LOGIC ------------------------ */
+  /* ------------------------------------------------------------------ */
+  const [showVideoSplash, setShowVideoSplash] = useState<boolean | null>(null);
+
   useEffect(() => {
     (async () => {
-      if (!fontsLoaded) return;
+      const hasLanguage = await SecureStore.getItemAsync("LANGUAGE");
+      const hasSeenVideo = await SecureStore.getItemAsync("VIDEO_SEEN");
 
-      const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
-
-      await SplashScreen.hideAsync();
-
-      if (!firstLaunch) {
-        setPhase("gradient"); // gradient → video → app
-        await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
-      } else {
-        setPhase("gradient"); // gradient → app
-      }
+      setShowVideoSplash(!hasLanguage || !hasSeenVideo);
     })();
-  }, [fontsLoaded]);
+  }, []);
 
-  /* ---------------- Phase transitions ---------------- */
+  /* ------------------------------------------------------------------ */
+  /* --------------------------- SPLASH FLOW ---------------------------- */
+  /* ------------------------------------------------------------------ */
+  const [phase, setPhase] = useState<"loading" | "gradient" | "video" | "app">(
+    "loading"
+  );
+
+  const [appReady, setAppReady] = useState(false);
+
+  useEffect(() => {
+    if (!fontsLoaded) return;
+    if (!storeReady) return;
+    if (showVideoSplash === null) return;
+
+    setPhase("gradient");
+  }, [fontsLoaded, storeReady, showVideoSplash]);
+
   const onGradientFinish = useCallback(() => {
-    setPhase((prev) => (prev === "gradient" ? "video" : "app"));
-  }, []);
+    if (showVideoSplash) {
+      setPhase("video");
+    } else {
+      setPhase("app");
+      setAppReady(true);
+    }
+  }, [showVideoSplash]);
 
-  const onVideoFinish = useCallback(() => {
+  const onVideoFinish = useCallback(async () => {
+    await SecureStore.setItemAsync("VIDEO_SEEN", "true");
     setPhase("app");
+    setAppReady(true);
   }, []);
 
-  /* ---------------- Language check ---------------- */
+  /* ------------------------------------------------------------------ */
+  /* ---------------------- HIDE NATIVE SPLASH -------------------------- */
+  /* ------------------------------------------------------------------ */
   useEffect(() => {
-    if (phase !== "app") return;
+    if (appReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [appReady]);
 
-    (async () => {
-      const lang = await SecureStore.getItemAsync("LANGUAGE");
-      setHasLanguage(!!lang);
-      setLangChecked(true);
-    })();
-  }, [phase]);
+  /* ------------------------------------------------------------------ */
+  /* ------------------------------ RENDER ------------------------------ */
+  /* ------------------------------------------------------------------ */
 
-  /* ---------------- Renders ---------------- */
   if (phase === "loading") return null;
 
   if (phase === "gradient") {
@@ -104,12 +137,7 @@ export default function RootLayout() {
     return <OfflineScreen />;
   }
 
-  if (!langChecked) return null;
-
-  // 🔑 Language screen once only
-  if (!hasLanguage && !pathname.startsWith("/(selectLanguage)")) {
-    return <Redirect href="/(selectLanguage)/select-language-screen" />;
-  }
+  if (!appReady) return null;
 
   return (
     <>

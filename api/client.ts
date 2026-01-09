@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getAuthToken } from "@/utils/authToken";
+import * as SecureStore from "expo-secure-store";
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL || "https://default.api.url";
@@ -12,8 +12,8 @@ export const api = axios.create({
   },
 });
 
-api.interceptors.request.use((config) => {
-  const token = getAuthToken();
+api.interceptors.request.use(async (config) => {
+  const token = await SecureStore.getItemAsync("auth_token");
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

@@ -12,7 +12,10 @@ export const authApi = {
     isRegistered: boolean;
   }) => api.post(ENDPOINTS.AUTH.VERIFY_OTP, payload),
 
-  accept_term_condition: (payload:{vendor_id:number,terms_accepted:boolean})=>
-    api.post(ENDPOINTS.AUTH.TERM_CONDITION,payload),
-  get_term_status:(id:number)=>api.get(ENDPOINTS.AUTH.GET_TERM_CONDITION(id))
+  accept_term_condition: (payload: {
+    vendor_id: number;
+    terms_accepted: boolean;
+  }) => api.post(ENDPOINTS.AUTH.TERM_CONDITION, payload),
+  get_term_status: (id: number) =>
+    api.get(ENDPOINTS.AUTH.GET_TERM_CONDITION(id)),
 };

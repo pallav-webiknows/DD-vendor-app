@@ -1,17 +1,5 @@
-import { Redirect, Slot } from "expo-router";
-import { useAuthStore } from "@/store/auth.store";
+import { Stack } from "expo-router";
 
-export default function AuthLayout() {
-  const { token, hydrated } = useAuthStore();
-
-  // ⏳ wait for hydration
-  if (!hydrated) return null;
-
-  // 🔐 already logged in → leave auth flow
-  if (token) {
-    return <Redirect href="/(onboarding)/onboardStep1" />;
-  }
-
-  // 🚪 allow login / otp / terms screens
-  return <Slot />;
+export default function OnboardingLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
