@@ -1,52 +1,76 @@
 import { StyleSheet, Text, View, Pressable, ScrollView } from "react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
+import { vendorApi } from "@/api";
+import AppLoader from "@/components/common/AppLoader";
 
-const branchData = [
-  { id: 1, name: "Branch 1", address: "123 Main St, City" },
-  { id: 2, name: "Branch 2", address: "456 Market St, City" },
-  { id: 3, name: "Branch 3", address: "789 Broadway, City" },
-  { id: 4, name: "Branch 4", address: "101 First Ave, City" },
-  { id: 5, name: "Branch 5", address: "202 Second St, City" },
-  { id: 6, name: "Branch 6", address: "303 Third Blvd, City" },
-  { id: 7, name: "Branch 7", address: "404 Fourth Rd, City" },
-  { id: 8, name: "Branch 8", address: "505 Fifth Ln, City" },
-  { id: 9, name: "Branch 9", address: "606 Sixth Pl, City" },
-  { id: 10, name: "Branch 10", address: "707 Seventh Ct, City" },
+/* ================= DUMMY FALLBACK ================= */
+
+const dummyBranches = [
+  { id: 1, name: "Main Branch", address: "123 Main St, City" },
 ];
 
-export const unstable_settings = {
-  tabBarStyle: { display: "none" },
-};
+/* ================= SCREEN ================= */
+
 const Index = () => {
+  const [branches, setBranches] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const res = await vendorApi.get_vendor_branches();
+
+        const apiBranches = res?.data?.data ?? [];
+
+        // normalize API data
+        const formatted = apiBranches.map((b: any) => ({
+          id: b.id,
+          name: b.branch_name,
+          address: b.address,
+        }));
+
+        setBranches(formatted.length ? formatted : dummyBranches);
+      } catch (e) {
+        setBranches(dummyBranches);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBranches();
+  }, []);
+
+  /* ================= LOADING STATE ================= */
+
+  if (loading) {
+    return <AppLoader label="Branch's Loading..." />;
+  }
 
   return (
     <GradientScreen>
       <View style={{ flex: 1 }}>
-        {/* Bottom Drawer */}
-        <BottomDrawer heightPercent={0.85} headerTitle="Select Branch">
-          <View style={{ flex: 1, position: "relative" }}>
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.scrollContent}
-            >
-              {branchData.map((item) => (
-                <BranchCard
-                  key={item.id}
-                  item={item}
-                  selected={item.id === selectedId}
-                  onPress={() => setSelectedId(item.id)}
-                />
-              ))}
-            </ScrollView>
+        <BottomDrawer heightPercent={0.65} headerTitle="Select Branch">
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {branches.map((item) => (
+              <BranchCard
+                key={item.id}
+                item={item}
+                selected={item.id === selectedId}
+                onPress={() => setSelectedId(item.id)}
+              />
+            ))}
+          </ScrollView>
 
-            {/* Fixed bottom button */}
-          </View>
+          {/* Fixed bottom button */}
           <View style={styles.fixedButton}>
             <PrimaryButton
               fullWidth
@@ -78,7 +102,7 @@ const styles = StyleSheet.create({
 
   scrollContent: {
     paddingBottom: 80,
-    paddingTop:20, 
+    paddingTop: 20,
   },
   /* Card styles */
   card: {

@@ -18,4 +18,6 @@ export const authApi = {
   }) => api.post(ENDPOINTS.AUTH.TERM_CONDITION, payload),
   get_term_status: (id: number) =>
     api.get(ENDPOINTS.AUTH.GET_TERM_CONDITION(id)),
+  login_with_mpin: (payload: { id: string; mpin: number }) =>
+    api.post(ENDPOINTS.AUTH.LOGIN_WITH_MPIN, payload),
 };

@@ -5,8 +5,6 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
 import { useAuthStore } from "@/store/auth.store";
-import { useComplianceStore } from "@/store/compliance.store";
-import { useOnboardingStore } from "@/store/onboarding.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
@@ -51,9 +49,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
         phone: phone.value,
         otp: otp.join(""),
       });
-      // await fetchTermStatus();
-      // ✅ JWT saved → user logged in
-      router.replace("/(protected)"); // or home screen
+      router.replace("/");
     } catch (e) {
       console.log(e);
       alert("Invalid OTP");
@@ -171,41 +167,80 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
 const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const [vendorID, setVendorID] = useState("");
-  const [mpin, setMpin] = useState(Array(4).fill(""));
-  const [step, setStep] = useState<MpinLoginStep>("MPIN");
+  const [mpin, setMpin] = useState<string[]>(Array(4).fill(""));
+  const [error, setError] = useState<string | null>(null);
 
+  const { loginWithMpin, loading } = useAuthStore();
+
+  const isVendorValid = vendorID.trim().length >= 1;
   const isMpinComplete = mpin.every((d) => d !== "");
-  const isVendorValid = vendorID.length > 3;
 
+  const handleMpinLogin = async () => {
+    setError(null);
+
+    if (!isVendorValid) {
+      setError("Invalid Vendor ID");
+      return;
+    }
+
+    if (!isMpinComplete) {
+      setError("Please enter 4-digit MPIN");
+      return;
+    }
+
+    try {
+      await loginWithMpin({
+        id: vendorID.trim(),
+        mpin: Number(mpin.join("")),
+      });
+      await useAuthStore.getState().fetchVendorProfile();
+      router.replace("/");
+    } catch (e: any) {
+      setError(e?.response?.data?.message || "Invalid Vendor ID or MPIN");
+    }
+  };
   return (
     <View style={styles.loginWrapper}>
       <Text style={styles.title}>Get Started</Text>
 
-      {step === "MPIN" && (
-        <>
-          <Text style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
+      <Text style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
 
-          <FloatingInput
-            label="Vendor ID"
-            value={vendorID}
-            onChangeText={setVendorID}
-            required
-          />
+      <FloatingInput
+        label="Vendor ID"
+        value={vendorID}
+        required
+        error={!isVendorValid && vendorID ? "Invalid Vendor ID" : undefined}
+        onChangeText={(text) => {
+          setVendorID(text);
+          if (error) setError(null);
+        }}
+      />
 
-          <OtpInput length={4} value={mpin} onChange={setMpin} secure />
+      <OtpInput
+        length={4}
+        value={mpin}
+        secure
+        onChange={(val) => {
+          setMpin(val);
+          if (error) setError(null);
+        }}
+      />
 
-          <View style={styles.buttonGroup}>
-            <PrimaryButton
-              title="Continue"
-              fullWidth
-              disabled={!isVendorValid || !isMpinComplete}
-              onPress={() => router.push("/(auth)/termCondition")}
-            />
-
-            <PrimaryButton title="Use OTP instead" fullWidth onPress={onBack} />
-          </View>
-        </>
+      {error && (
+        <Text style={{ color: Colors.brandRed, marginTop: 8 }}>{error}</Text>
       )}
+
+      <View style={styles.buttonGroup}>
+        <PrimaryButton
+          title="Continue"
+          fullWidth
+          loading={loading}
+          disabled={!isVendorValid || !isMpinComplete}
+          onPress={handleMpinLogin}
+        />
+
+        <PrimaryButton title="Use OTP instead" fullWidth onPress={onBack} />
+      </View>
     </View>
   );
 };
@@ -225,7 +260,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.64 : 0.48}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.55 : 0.48}>
         {isMpinLogin ? (
           <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
         ) : (

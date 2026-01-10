@@ -1,5 +1,5 @@
 import { Colors, Typography, fontStyle } from "@/theme";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Dimensions, StyleSheet, Text, TextInput, View } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -10,6 +10,7 @@ interface OtpInputProps {
   onChange: (val: string[]) => void;
   inputLabel?: string;
   secure?: boolean;
+  autoFocus?: boolean;
 }
 
 export const OtpInput = ({
@@ -18,9 +19,19 @@ export const OtpInput = ({
   onChange,
   inputLabel,
   secure,
+  autoFocus = false,
 }: OtpInputProps) => {
   const inputs = useRef<TextInput[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (autoFocus) {
+      // small delay avoids layout issues (BottomSheet, Drawer)
+      setTimeout(() => {
+        inputs.current[0]?.focus();
+      }, 300);
+    }
+  }, [autoFocus]);
 
   const HORIZONTAL_PADDING = 34;
   const GAP = 8;
@@ -81,8 +92,6 @@ export const OtpInput = ({
               maxLength={1}
               textAlign="center"
               textAlignVertical="center"
-              padding={0}
-              autoFocus={index === 0}
             />
           );
         })}
@@ -107,16 +116,16 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     justifyContent: "center",
-    marginVertical: 16,
+    marginVertical: 10,
   },
 
   input: {
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: Colors.gray100,
     fontSize: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: Colors.gray300,
   },
 

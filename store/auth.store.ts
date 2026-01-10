@@ -23,6 +23,7 @@ interface AuthState {
   hydrate: () => Promise<void>;
   sendOtp: (phone: string) => Promise<void>;
   verifyOtp: (payload: { phone: string; otp: string }) => Promise<void>;
+  loginWithMpin: (payload: { id: string; mpin: number }) => Promise<any>;
   fetchVendorProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -34,32 +35,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hydrated: false,
   isRegistered: null,
 
-  /* -------------------------------------------------- */
-  /* 🔑 Restore session on app start (CRITICAL)         */
-  /* -------------------------------------------------- */
   hydrate: async () => {
+    const token = await getToken();
+    if (!token) {
+      set({ token: null, hydrated: true });
+      return;
+    }
+    set({ token, hydrated: true });
     try {
-      const token = await getToken();
-      if (!token) {
-        set({ token: null, hydrated: true });
-        return;
-      }
-
-      set({ token });
-
-      // Fetch user profile using stored token
       await get().fetchVendorProfile();
-
-      set({ hydrated: true });
-    } catch (e) {
+    } catch {
       await removeToken();
-      set({ token: null, user: null, hydrated: true });
+      set({ token: null, user: null });
     }
   },
 
-  /* -------------------------------------------------- */
-  /* 📲 SEND OTP                                       */
-  /* -------------------------------------------------- */
   sendOtp: async (phone) => {
     try {
       set({ loading: true });
@@ -78,9 +68,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /* -------------------------------------------------- */
-  /* 🔐 VERIFY OTP                                     */
-  /* -------------------------------------------------- */
   verifyOtp: async ({ phone, otp }) => {
     const { isRegistered } = get();
 
@@ -110,15 +97,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  /* -------------------------------------------------- */
-  /* 👤 Fetch vendor profile                            */
-  /* -------------------------------------------------- */
   fetchVendorProfile: async () => {
     try {
       set({ loading: true });
-
       const res = await vendorApi.get_vendor_data();
-
       set({
         user: res.data.data,
         loading: false,
@@ -136,10 +118,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw e;
     }
   },
+  loginWithMpin: async (payload: { id: string; mpin: number }) => {
+    try {
+      set({ loading: true });
+      const res = await authApi.login_with_mpin(payload);
+      await saveToken(res.data.token);
+      set({
+        token: res.data.token,
+        loading: false,
+      });
 
-  /* -------------------------------------------------- */
-  /* 🚪 Logout                                         */
-  /* -------------------------------------------------- */
+      return res.data;
+    } catch (e) {
+      set({ loading: false });
+      throw e;
+    }
+  },
+
   logout: async () => {
     await removeToken();
     set({

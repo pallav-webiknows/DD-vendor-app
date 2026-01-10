@@ -1,7 +1,10 @@
 import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import LogoutConfirmModal from "@/components/ui/LogoutConfirmModel";
+import { useAuthStore } from "@/store/auth.store";
 import { Ionicons, MaterialIcons, Feather, Entypo } from "@expo/vector-icons";
-import React from "react";
+import { router } from "expo-router";
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -14,6 +17,14 @@ const { width } = Dimensions.get("window");
 const CARD_SIZE = width / 5;
 
 const ProfileScreen = () => {
+  const [showLogout, setShowLogout] = useState(false);
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleLogout = async () => {
+    setShowLogout(false);
+    await logout();
+    router.replace("/");
+  };
   return (
     <GradientScreen>
       <CommonHeader title="My Profile" />
@@ -75,10 +86,18 @@ const ProfileScreen = () => {
       </View>
 
       {/* Logout */}
-      <TouchableOpacity style={styles.logout}>
+      <TouchableOpacity
+        onPress={() => setShowLogout(true)}
+        style={styles.logout}
+      >
         <Ionicons name="log-out-outline" size={22} color="#374151" />
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
+      <LogoutConfirmModal
+        visible={showLogout}
+        onConfirm={handleLogout}
+        onCancel={() => setShowLogout(false)}
+      />
     </GradientScreen>
   );
 };

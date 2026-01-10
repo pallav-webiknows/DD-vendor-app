@@ -1,5 +1,5 @@
 import { View, StyleSheet, Image } from "react-native";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import { PrimaryButton } from "@/components/common/primaryButton";
@@ -31,14 +31,24 @@ const SelectLanguageScreen = () => {
   const handleProceed = async () => {
     if (!language) return;
 
-    await SecureStore.setItemAsync("LANGUAGE", language.value);
-    router.replace("/(auth)");
+    try {
+      // ✅ Save language
+      await SecureStore.setItemAsync("LANGUAGE", language.value);
+
+      // ✅ Mark first install completed (CRITICAL)
+      await SecureStore.setItemAsync("APP_INSTALLED", "true");
+
+      // ✅ Always go through index.tsx
+      router.replace("/");
+    } catch (e) {
+      console.error("Failed to save language", e);
+    }
   };
 
   return (
     <GradientScreen>
       <View style={styles.container}>
-        {/* Top Content Group: Logo + Dropdown */}
+        {/* Top Content Group */}
         <View style={styles.topContent}>
           {/* Logo */}
           <View style={styles.logoContainer}>
@@ -49,7 +59,7 @@ const SelectLanguageScreen = () => {
             />
           </View>
 
-          {/* Dropdown */}
+          {/* Language Dropdown */}
           <View style={styles.dropdownContainer}>
             <CommonDropdown
               label="Select Language"
@@ -60,7 +70,7 @@ const SelectLanguageScreen = () => {
           </View>
         </View>
 
-        {/* Bottom Fixed Button */}
+        {/* Bottom Button */}
         <View style={styles.bottomButton}>
           <PrimaryButton
             title="Continue"

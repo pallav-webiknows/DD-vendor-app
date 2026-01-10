@@ -22,25 +22,12 @@ import { useAuthStore } from "@/store/auth.store";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  /* -------------------- AUTH HYDRATION -------------------- */
   const hydrateAuth = useAuthStore((s) => s.hydrate);
+  const [isReady, setIsReady] = useState(false); // Single ready state
+  const [showVideoSplash, setShowVideoSplash] = useState<boolean | null>(null);
   const didHydrate = useRef(false);
-  const [storeReady, setStoreReady] = useState(false);
 
-  useEffect(() => {
-    if (didHydrate.current) return;
-    didHydrate.current = true;
-
-    (async () => {
-      try {
-        await hydrateAuth();
-      } finally {
-        setStoreReady(true);
-      }
-    })();
-  }, []);
-
-  /* -------------------- FONTS -------------------- */
+  // load fonts at top-level (hooks must be called at top level)
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -48,9 +35,33 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
-  /* -------------------- NETWORK -------------------- */
-  const [isConnected, setIsConnected] = useState(true);
+  const [baseLoaded, setBaseLoaded] = useState(false);
 
+  // Parallel loading: auth + first install check (fonts handled by fontsLoaded)
+  useEffect(() => {
+    if (didHydrate.current) return;
+    didHydrate.current = true;
+
+    (async () => {
+      await Promise.all([
+        hydrateAuth(),
+        (async () => {
+          const installed = await SecureStore.getItemAsync("APP_INSTALLED");
+          setShowVideoSplash(installed ? false : true);
+        })(),
+      ]);
+      setBaseLoaded(true);
+    })();
+  }, []);
+
+  // when both base tasks and fonts are loaded, mark ready
+  useEffect(() => {
+    if (baseLoaded && fontsLoaded) {
+      setIsReady(true);
+    }
+  }, [baseLoaded, fontsLoaded]);
+
+  const [isConnected, setIsConnected] = useState(true);
   useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
       setIsConnected(Boolean(state.isConnected));
@@ -58,76 +69,52 @@ export default function RootLayout() {
     return unsub;
   }, []);
 
-  /* -------------------- SPLASH FLOW -------------------- */
-  const [showVideoSplash, setShowVideoSplash] = useState<boolean | null>(null);
+  // Sequential splash phases after ready
+  const [phase, setPhase] = useState<"gradient" | "video" | "app">("gradient");
 
-  // Decide if video splash should show (FIRST INSTALL ONLY)
   useEffect(() => {
-    (async () => {
-      const appInstalled = await SecureStore.getItemAsync("APP_INSTALLED");
-
-      if (!appInstalled) {
-        await SecureStore.setItemAsync("APP_INSTALLED", "true");
-        setShowVideoSplash(true);
+    if (!isReady || showVideoSplash === null) return;
+    // Gradient always first (2-3s), then video if first install
+    const timer = setTimeout(() => {
+      if (showVideoSplash) {
+        setPhase("video");
       } else {
-        setShowVideoSplash(false);
+        setPhase("app");
       }
-    })();
+    }, 2500); // Adjust gradient duration
+    return () => clearTimeout(timer);
+  }, [isReady, showVideoSplash]);
+
+  const onVideoFinish = useCallback(() => {
+    // Mark as installed on video end
+    SecureStore.setItemAsync("APP_INSTALLED", "true");
+    setPhase("app");
   }, []);
 
-  const [phase, setPhase] = useState<"loading" | "gradient" | "video" | "app">(
-    "loading"
-  );
-
-  const [appReady, setAppReady] = useState(false);
-
-  // Move to gradient when everything is ready
-  useEffect(() => {
-    if (!fontsLoaded) return;
-    if (!storeReady) return;
-    if (showVideoSplash === null) return;
-
-    setPhase("gradient");
-  }, [fontsLoaded, storeReady, showVideoSplash]);
-
-  /* -------------------- SPLASH HANDLERS -------------------- */
   const onGradientFinish = useCallback(() => {
+    // Advance from gradient to video or app depending on first install
     if (showVideoSplash) {
       setPhase("video");
     } else {
       setPhase("app");
-      setAppReady(true);
     }
   }, [showVideoSplash]);
 
-  const onVideoFinish = useCallback(() => {
-    setPhase("app");
-    setAppReady(true);
-  }, []);
-
-  /* -------------------- HIDE NATIVE SPLASH -------------------- */
   useEffect(() => {
-    if (appReady) {
+    if (phase === "app") {
       SplashScreen.hideAsync();
     }
-  }, [appReady]);
+  }, [phase]);
 
-  /* -------------------- RENDER -------------------- */
-  if (phase === "loading") return null;
+  if (!isConnected) return <OfflineScreen />;
 
   if (phase === "gradient") {
-    return <GradientSplashScreen onFinish={onGradientFinish} />;
+    return <GradientSplashScreen onFinish={onGradientFinish} />; // Auto-advance or pass onFinish
   }
 
   if (phase === "video") {
     return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
-
-  if (!isConnected) {
-    return <OfflineScreen />;
-  }
-
-  if (!appReady) return null;
 
   return (
     <>

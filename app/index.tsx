@@ -1,37 +1,47 @@
 import { Redirect } from "expo-router";
-import { useAuthStore } from "@/store/auth.store";
-import AppLoader from "@/components/common/AppLoader";
 import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
+
+import { useAuthStore } from "@/store/auth.store";
+import AppLoader from "@/components/common/AppLoader";
+
 export default function Index() {
   const { hydrated, token, user } = useAuthStore();
-  const [language, setLanguage] = useState<string | null>(null);
+  const [language, setLanguage] = useState<string | null | undefined>(
+    undefined
+  );
 
   useEffect(() => {
-    SecureStore.getItemAsync("LANGUAGE").then(setLanguage);
+    SecureStore.getItemAsync("LANGUAGE").then((lang) => {
+      setLanguage(lang ?? null);
+    });
   }, []);
-  // 1️⃣ Zustand not hydrated yet
-  if (!hydrated || language === null) {
+
+  /* --------- LOADING STATES --------- */
+  if (!hydrated || language === undefined) {
     return <AppLoader label="Preparing your app..." />;
   }
-  if (!language) {
+
+  /* --------- FIRST INSTALL → LANGUAGE --------- */
+  if (language === null) {
     return <Redirect href="/(selectLanguage)/select-language-screen" />;
   }
+
+  /* --------- AUTH LOADING --------- */
   if (token && !user) {
     return <AppLoader label="Fetching your profile..." />;
   }
-  // 2️⃣ No token → auth flow
+
+  /* --------- NOT LOGGED IN --------- */
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
 
-  // 3️⃣ Token exists but user not fetched yet
   if (!user) {
     return <AppLoader label="Fetching your profile..." />;
   }
 
-  // 4️⃣ Step-based routing (backend flags)
-
+  /* --------- STEP-BASED ROUTING --------- */
   if (user.terms_accepted === 0) {
     return <Redirect href="/(auth)/termCondition" />;
   }
@@ -48,6 +58,6 @@ export default function Index() {
     return <Redirect href="/(verifications)/verify-vendor" />;
   }
 
-  // 5️⃣ Everything completed
+  /* --------- APP READY --------- */
   return <Redirect href="/(branch)" />;
 }
