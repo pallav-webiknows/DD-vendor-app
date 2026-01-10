@@ -1,8 +1,9 @@
 import { Slot, SplashScreen } from "expo-router";
-import Toast from "react-native-toast-message";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { InteractionManager, View } from "react-native";
+import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
+import Toast from "react-native-toast-message";
 
 import {
   useFonts,
@@ -12,22 +13,16 @@ import {
   Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
 
-import { toastConfig } from "@/components/toast/toastConfig";
 import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
 import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 import OfflineScreen from "@/components/layout/OfflineScreen";
-
+import { toastConfig } from "@/components/toast/toastConfig";
 import { useAuthStore } from "@/store/auth.store";
+import { Colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const hydrateAuth = useAuthStore((s) => s.hydrate);
-  const [isReady, setIsReady] = useState(false); // Single ready state
-  const [showVideoSplash, setShowVideoSplash] = useState<boolean | null>(null);
-  const didHydrate = useRef(false);
-
-  // load fonts at top-level (hooks must be called at top level)
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -35,33 +30,24 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
-  const [baseLoaded, setBaseLoaded] = useState(false);
-
-  // Parallel loading: auth + first install check (fonts handled by fontsLoaded)
-  useEffect(() => {
-    if (didHydrate.current) return;
-    didHydrate.current = true;
-
-    (async () => {
-      await Promise.all([
-        hydrateAuth(),
-        (async () => {
-          const installed = await SecureStore.getItemAsync("APP_INSTALLED");
-          setShowVideoSplash(installed ? false : true);
-        })(),
-      ]);
-      setBaseLoaded(true);
-    })();
-  }, []);
-
-  // when both base tasks and fonts are loaded, mark ready
-  useEffect(() => {
-    if (baseLoaded && fontsLoaded) {
-      setIsReady(true);
-    }
-  }, [baseLoaded, fontsLoaded]);
-
   const [isConnected, setIsConnected] = useState(true);
+  const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
+    "boot"
+  );
+  const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
+
+  useEffect(() => {
+    hydrateAuth();
+  }, []);
+  useEffect(() => {
+    if (phase === "gradient" || phase === "video" || phase === "app") {
+      InteractionManager.runAfterInteractions(() => {
+        SplashScreen.hideAsync();
+      });
+    }
+  }, [phase]);
+  /* ---------------- NETWORK ---------------- */
   useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
       setIsConnected(Boolean(state.isConnected));
@@ -69,47 +55,46 @@ export default function RootLayout() {
     return unsub;
   }, []);
 
-  // Sequential splash phases after ready
-  const [phase, setPhase] = useState<"gradient" | "video" | "app">("gradient");
-
+  /* ---------------- BOOTSTRAP ---------------- */
   useEffect(() => {
-    if (!isReady || showVideoSplash === null) return;
-    // Gradient always first (2-3s), then video if first install
-    const timer = setTimeout(() => {
-      if (showVideoSplash) {
-        setPhase("video");
-      } else {
-        setPhase("app");
+    if (!fontsLoaded) return;
+
+    (async () => {
+      const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
+
+      setShouldPlayVideo(!firstLaunch);
+
+      if (!firstLaunch) {
+        await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
       }
-    }, 2500); // Adjust gradient duration
-    return () => clearTimeout(timer);
-  }, [isReady, showVideoSplash]);
 
-  const onVideoFinish = useCallback(() => {
-    // Mark as installed on video end
-    SecureStore.setItemAsync("APP_INSTALLED", "true");
-    setPhase("app");
-  }, []);
+      setPhase("gradient");
+    })();
+  }, [fontsLoaded]);
 
+  /* ---------------- SPLASH FLOW ---------------- */
   const onGradientFinish = useCallback(() => {
-    // Advance from gradient to video or app depending on first install
-    if (showVideoSplash) {
+    if (shouldPlayVideo) {
       setPhase("video");
     } else {
       setPhase("app");
     }
-  }, [showVideoSplash]);
+  }, [shouldPlayVideo]);
 
-  useEffect(() => {
-    if (phase === "app") {
-      SplashScreen.hideAsync();
-    }
-  }, [phase]);
+  const onVideoFinish = useCallback(() => {
+    setPhase("app");
+  }, []);
 
+  /* ---------------- RENDER (ALWAYS VISIBLE) ---------------- */
   if (!isConnected) return <OfflineScreen />;
 
+  if (phase === "boot") {
+    // 👇 ALWAYS render something
+    return <GradientSplashScreen />;
+  }
+
   if (phase === "gradient") {
-    return <GradientSplashScreen onFinish={onGradientFinish} />; // Auto-advance or pass onFinish
+    return <GradientSplashScreen onFinish={onGradientFinish} />;
   }
 
   if (phase === "video") {
@@ -117,9 +102,9 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: Colors.primary }}>
       <Slot />
       <Toast config={toastConfig} />
-    </>
+    </View>
   );
 }

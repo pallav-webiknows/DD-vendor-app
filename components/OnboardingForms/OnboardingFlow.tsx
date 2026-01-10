@@ -1,93 +1,99 @@
 import { View, ScrollView } from "react-native";
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
+import Toast from "react-native-toast-message";
+
 import { ONBOARDING_FLOW } from "@/config/onboarding.flow";
 import TopProgressStepper from "../ui/TopProgressStepper";
 import StepAccordion from "../ui/OnBoardStepFormAccordion";
-import { ToastUI } from "../toast/toastUi";
-import Toast from "react-native-toast-message";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 type OnboardingFlowProps = {
   vendorId: keyof typeof ONBOARDING_FLOW;
 };
 
 export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
-  const flow = ONBOARDING_FLOW[vendorId];
   const router = useRouter();
+  const flow = ONBOARDING_FLOW[vendorId];
 
-  const [activeStep, setActiveStep] = useState<number | null>(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const { steps, onboardingCompleted, fetchOnboardStatus } =
+    useOnboardingStore();
+
+  const [expandedSteps, setExpandedSteps] = useState<number[]>([]);
+
+  useEffect(() => {
+    fetchOnboardStatus();
+  }, []);
+
+  useEffect(() => {
+    if (onboardingCompleted) {
+      router.replace("/verify-vendor" as any);
+    }
+  }, [onboardingCompleted]);
 
   if (!flow) return null;
 
   const totalSteps = flow.steps.length;
 
-  // ✅ SINGLE STEP FLOW
-  if (totalSteps === 1) {
-    const SingleForm = flow.steps[0].Form;
-    return (
-      <SingleForm
-        onSuccess={() => router.push("/(verification)/index" as any)}
-      />
+  /* ---------------- BACKEND COMPLETED ---------------- */
+
+  const completedStepNames = steps
+    .filter((s) => s.is_completed === 1)
+    .map((s) => s.step_name);
+
+  const completedIndexes = flow.steps
+    .map((step, index) => (completedStepNames.includes(step.id) ? index : null))
+    .filter((i): i is number => i !== null);
+
+  /* ---------------- AUTO OPEN FIRST INCOMPLETE ---------------- */
+
+  useEffect(() => {
+    const firstIncomplete = flow.steps.findIndex(
+      (step) => !completedStepNames.includes(step.id)
     );
-  }
 
+    if (firstIncomplete !== -1) {
+      setExpandedSteps([firstIncomplete]);
+    }
+  }, [steps]);
 
+  /* ---------------- STEP SUCCESS ---------------- */
 
- const handleSuccess = (index: number) => {
-  // 🛑 prevent duplicate reward
-  if (completedSteps.includes(index)) return;
+  const handleSuccess = async (index: number) => {
+    const step = flow.steps[index];
+    const pointsEarned = step.points ?? 0;
 
-  const step = flow.steps[index];
-  const pointsEarned = step.points ?? 0;
+    if (pointsEarned > 0) {
+      Toast.show({
+        type: "success",
+        text1: `You earned ${pointsEarned} points ⭐`,
+      });
+    }
 
-  // ✅ mark step completed
-  const updatedSteps = [...completedSteps, index];
-  setCompletedSteps(updatedSteps);
+    await fetchOnboardStatus();
+  };
 
-  // 🎉 SHOW POINTS TOAST
-  if (pointsEarned > 0) {
-    Toast.show({
-      type: "success",
-      text1:`You have  earned ${pointsEarned} points ⭐`,
-    });
-  }
-
-  // 👉 auto-open next step
-  const nextStep = index + 1;
-  setActiveStep(nextStep < totalSteps ? nextStep : null);
-
-  // 🏁 ALL STEPS COMPLETED → VERIFY SCREEN
-  if (updatedSteps.length === totalSteps) {
-    router.replace("/verify-vendor" as any);
-  }
-};
-
+  /* ---------------- RENDER ---------------- */
 
   return (
     <View style={{ flex: 1 }}>
-      {/* 🔒 FIXED HEADER */}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <TopProgressStepper
           total={totalSteps}
-          completed={completedSteps.length}
+          completed={completedIndexes.length}
         />
       </View>
 
-      {/* 📜 CONTENT */}
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingBottom: 40,
-          flexGrow: activeStep !== null ? 1 : undefined,
         }}
         showsVerticalScrollIndicator={false}
       >
         {flow.steps.map((step, index) => {
-          if (activeStep !== null && activeStep !== index) {
-            return null;
-          }
-
+          const isExpanded = expandedSteps.includes(index);
+          const isCompleted = completedIndexes.includes(index);
           const Form = step.Form;
 
           return (
@@ -97,21 +103,21 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
               title={step.title}
               shortDisc={step.shortDisc}
               points={step.points}
-              isActive={activeStep === index}
-              isCompleted={completedSteps.includes(index)}
-              onPress={() =>
-                setActiveStep((prev) =>
-                  prev === index ? null : index
-                )
-              }
+              isActive={isExpanded}
+              isCompleted={isCompleted}
+              onPress={() => toggleStep(index)}
             >
-              {activeStep === index && (
-                <Form onSuccess={() => handleSuccess(index)} />
-              )}
+              {isExpanded && <Form onSuccess={() => handleSuccess(index)} />}
             </StepAccordion>
           );
         })}
       </ScrollView>
     </View>
   );
+
+  function toggleStep(index: number) {
+    setExpandedSteps((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+    );
+  }
 }

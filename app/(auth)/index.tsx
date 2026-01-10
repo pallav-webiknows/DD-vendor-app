@@ -193,8 +193,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         id: vendorID.trim(),
         mpin: Number(mpin.join("")),
       });
-      await useAuthStore.getState().fetchVendorProfile();
-      router.replace("/");
+      router.replace("/(branch)");
     } catch (e: any) {
       setError(e?.response?.data?.message || "Invalid Vendor ID or MPIN");
     }

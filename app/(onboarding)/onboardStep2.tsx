@@ -2,27 +2,39 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import OnboardingFlow from "@/components/OnboardingForms/OnboardingFlow";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Colors } from "@/theme";
+import { router } from "expo-router";
 
-const OnboardStep2 = () => {
-  const { selectedWorkingMode, loading, getSelectedWorkingMode } =
-    useOnboardingStore();
+export default function OnboardStep2() {
+  const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
+
+  /* ---------------- ENSURE WORKING MODE ---------------- */
 
   useEffect(() => {
-    getSelectedWorkingMode();
-  }, []);
-  if (loading || !selectedWorkingMode) {
+    if (!selectedWorkingMode) {
+      getSelectedWorkingMode();
+    }
+  }, [selectedWorkingMode]);
+
+  /* ---------------- DERIVED STATE ---------------- */
+
+  const modeId = useMemo(() => {
+    if (!selectedWorkingMode || selectedWorkingMode.length === 0) {
+      return null;
+    }
+    return Number(selectedWorkingMode[0].mode_id);
+  }, [selectedWorkingMode]);
+
+  /* ---------------- LOADING ---------------- */
+
+  if (!modeId) {
     return (
       <GradientScreen>
         <CommonHeader />
         <View
-          style={{
-            flex: 1,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
         >
           <ActivityIndicator size="large" color={Colors.primary} />
         </View>
@@ -30,12 +42,12 @@ const OnboardStep2 = () => {
     );
   }
 
+  /* ---------------- READY ---------------- */
+
   return (
     <GradientScreen>
       <CommonHeader />
-      <OnboardingFlow vendorId={Number(selectedWorkingMode[0].mode_id)} />
+      <OnboardingFlow vendorId={modeId} />
     </GradientScreen>
   );
-};
-
-export default OnboardStep2;
+}

@@ -8,83 +8,50 @@ import React, { useEffect, useState } from "react";
 import {
   FlatList,
   Image,
-  InteractionManager,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
-  ActivityIndicator,
 } from "react-native";
-
-/* ---------------- TYPES ---------------- */
-const SocialMedia = [
-  { id: 1, icon: require("@/assets/png/facebbok1.png") },
-  { id: 2, icon: require("@/assets/png/instagram.png") },
-  { id: 3, icon: require("@/assets/png/inklin.png") },
-  { id: 4, icon: require("@/assets/png/snapshot.png") },
-];
-type WorkingMode = {
-  id: number;
-  name: string;
-  image: string;
-  options: {
-    id: number;
-    option: string;
-  }[];
-};
 
 /* ---------------- CONSTANTS ---------------- */
 
 const IMAGE_BASE_URL = "http://72.62.199.53:3001/";
 
+type WorkingMode = {
+  id: number;
+  name: string;
+  image: string;
+  options: { id: number; option: string }[];
+};
+
 /* ---------------- SCREEN ---------------- */
 
-const OnboardStep1 = () => {
+export default function OnboardStep1() {
   const [selectedVendor, setSelectedVendor] = useState<WorkingMode | null>(
     null
   );
   const [selectedOptionIds, setSelectedOptionIds] = useState<number[]>([]);
+
   const { width, height } = useWindowDimensions();
+  const isSmallScreen = height < 700;
 
   const {
     fetchAllWorkingModes,
     workingModes,
-    loading,
     addVendorWorking,
-    getSelectedWorkingMode,
+    workingModeLoading,
   } = useOnboardingStore();
 
-  const logoSize = Math.min(width * 0.8, 260);
-  const isSmallScreen = height < 700;
-
-  /* ---------------- EFFECTS ---------------- */
+  /* ---------------- FETCH MODES ---------------- */
 
   useEffect(() => {
     fetchAllWorkingModes();
   }, []);
-  const handleSaveWorkingModes = async () => {
-    if (!selectedVendor) return;
 
-    try {
-      for (const optionId of selectedOptionIds) {
-        await addVendorWorking({
-          mode_id: selectedVendor.id,
-          option_id: optionId,
-        });
-      }
-
-      setSelectedVendor(null);
-      setSelectedOptionIds([]);
-
-      InteractionManager.runAfterInteractions(() => {
-        router.replace("/onboardStep2");
-      });
-    } catch (e) {
-      console.log("Failed to save working modes", e);
-    }
-  };
+  /* ---------------- HANDLERS ---------------- */
 
   const toggleCategory = (optionId: number) => {
     setSelectedOptionIds((prev) =>
@@ -94,16 +61,34 @@ const OnboardStep1 = () => {
     );
   };
 
+  const handleSave = async () => {
+    if (!selectedVendor || selectedOptionIds.length === 0) return;
+
+    try {
+      for (const optionId of selectedOptionIds) {
+        await addVendorWorking({
+          mode_id: selectedVendor.id,
+          option_id: optionId,
+        });
+      }
+
+      // ✅ Go DIRECTLY to Step-2
+      router.replace("/(onboarding)/onboardStep2");
+    } catch (e) {
+      console.error("Failed to save working mode", e);
+    }
+  };
+
   const getImageUrl = (path: string) =>
     path.startsWith("http") ? path : IMAGE_BASE_URL + path;
 
   /* ---------------- LOADING ---------------- */
 
-  if (loading && workingModes.length === 0) {
-    return <AppLoader label="Working Mode Loading..." />;
+  if (workingModeLoading && !workingModes?.data?.length) {
+    return <AppLoader label="Loading working modes..." />;
   }
 
-  /* ---------------- RENDER ---------------- */
+  /* ---------------- UI ---------------- */
 
   return (
     <GradientScreen>
@@ -111,26 +96,21 @@ const OnboardStep1 = () => {
       <View style={styles.header}>
         <Image
           source={require("@/assets/png/AppLogo.png")}
-          style={{ width: logoSize, height: logoSize }}
+          style={{ width: Math.min(width * 0.8, 260), height: 260 }}
           resizeMode="contain"
         />
       </View>
 
-      {/* VENDOR GRID */}
+      {/* GRID */}
       <FlatList
-        data={workingModes?.data}
+        data={workingModes?.data ?? []}
         numColumns={2}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.gridContainer}
         columnWrapperStyle={styles.row}
-        showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <Pressable
-            style={({ pressed }) => [
-              styles.card,
-              isSmallScreen && styles.cardSmall,
-              pressed && { opacity: 0.85 },
-            ]}
+            style={[styles.card, isSmallScreen && styles.cardSmall]}
             onPress={() => {
               setSelectedVendor(item);
               setSelectedOptionIds([]);
@@ -143,42 +123,18 @@ const OnboardStep1 = () => {
             <Text style={styles.cardTitle}>{item.name}</Text>
           </Pressable>
         )}
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <Text style={styles.brandText}>www.deardabba.com</Text>
-            <Text style={styles.followText}>Follow Us On</Text>
-
-            <View style={styles.socialRow}>
-              {SocialMedia.map(({ id, icon }) => (
-                <View key={id} style={styles.socialIconWrapper}>
-                  <Image
-                    source={icon}
-                    style={{ width: 28, height: 28 }}
-                    resizeMode="contain"
-                  />
-                </View>
-              ))}
-            </View>
-          </View>
-        }
       />
 
       {/* CATEGORY MODAL */}
-      <Modal
-        visible={!!selectedVendor}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setSelectedVendor(null)}
-      >
+      <Modal visible={!!selectedVendor} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{selectedVendor?.name}</Text>
-            <Text style={styles.modalText}>Please select your category</Text>
+            <Text style={styles.modalText}>Select your category</Text>
 
             <View style={styles.categoryGrid}>
               {selectedVendor?.options.map((opt) => {
                 const active = selectedOptionIds.includes(opt.id);
-
                 return (
                   <Pressable
                     key={opt.id}
@@ -204,9 +160,9 @@ const OnboardStep1 = () => {
             <PrimaryButton
               title="Save & Continue"
               fullWidth
-              loading={loading}
+              loading={workingModeLoading}
               disabled={selectedOptionIds.length === 0}
-              onPress={handleSaveWorkingModes}
+              onPress={handleSave}
             />
 
             <Pressable onPress={() => setSelectedVendor(null)}>
@@ -217,27 +173,14 @@ const OnboardStep1 = () => {
       </Modal>
     </GradientScreen>
   );
-};
-
-export default OnboardStep1;
+}
 
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-
-  gridContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-  },
-
-  row: {
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
+  header: { alignItems: "center", paddingVertical: 20 },
+  gridContainer: { paddingHorizontal: 16, paddingBottom: 24 },
+  row: { justifyContent: "space-between", marginBottom: 18 },
 
   card: {
     flex: 1,
@@ -250,20 +193,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 0.8,
     borderColor: Colors.gray300,
-    elevation: 4,
   },
+  cardSmall: { aspectRatio: 1.1 },
 
-  cardSmall: {
-    aspectRatio: 1.1,
-  },
-
-  cardIcon: {
-    width: "60%",
-    height: "60%",
-    resizeMode: "contain",
-    marginBottom: 8,
-  },
-
+  cardIcon: { width: "60%", height: "60%", resizeMode: "contain" },
   cardTitle: {
     textAlign: "center",
     fontSize: Typography.h3,
@@ -271,52 +204,30 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
   },
 
-  loaderContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  loaderText: {
-    marginTop: 12,
-    fontSize: Typography.small,
-    color: Colors.gray600,
-  },
-
-  /* MODAL */
-
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
-
   modalCard: {
     backgroundColor: Colors.textLight,
     padding: 20,
-    paddingBottom: 80,
+    paddingBottom: 60,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
   },
-
   modalTitle: {
     fontSize: Typography.h2,
     fontFamily: fontStyle.bold,
-    color: Colors.textDark,
   },
-
-  modalText: {
-    marginVertical: 12,
-    color: Colors.gray600,
-  },
+  modalText: { marginVertical: 12, color: Colors.gray600 },
 
   categoryGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 20,
+    gap: 8,
+    paddingVertical: 10,
   },
-
   categoryChip: {
     paddingVertical: 8,
     paddingHorizontal: 14,
@@ -324,61 +235,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.gray300,
   },
-
   categoryChipActive: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
   },
+  categoryText: { fontSize: Typography.small },
+  categoryTextActive: { color: Colors.textLight },
 
-  categoryText: {
-    fontSize: Typography.small,
-    color: Colors.textDark,
-  },
-
-  categoryTextActive: {
-    color: Colors.textLight,
-  },
-
-  cancel: {
-    textAlign: "center",
-    marginTop: 16,
-    fontSize: Typography.h3,
-    color: Colors.gray600,
-  },
-
-  footer: {
-    alignItems: "center",
-    marginBottom: 20,
-    marginTop: 10,
-  },
-
-  brandText: {
-    fontSize: Typography.h3,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.gray600,
-    marginBottom: 6,
-  },
-
-  followText: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    marginBottom: 10,
-  },
-
-  socialRow: {
-    flexDirection: "row",
-    gap: 14,
-  },
-
-  socialIconWrapper: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.textLight,
-    borderWidth: 0.4,
-    borderColor: Colors.gray300,
-    elevation: 2,
-  },
+  cancel: { textAlign: "center", marginTop: 16, color: Colors.gray600 },
 });

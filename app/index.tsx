@@ -1,38 +1,44 @@
 import { Redirect } from "expo-router";
-import { useEffect, useState } from "react";
-import * as SecureStore from "expo-secure-store";
-
 import { useAuthStore } from "@/store/auth.store";
+import { useOnboardingStore } from "@/store/onboarding.store";
 import AppLoader from "@/components/common/AppLoader";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from "react";
 
 export default function Index() {
   const { hydrated, token, user } = useAuthStore();
-  const [language, setLanguage] = useState<string | null | undefined>(
-    undefined
-  );
+  const { selectedWorkingMode, getSelectedWorkingMode, workingModeLoading } =
+    useOnboardingStore();
 
+  const [languageChecked, setLanguageChecked] = useState(false);
+  const [hasLanguage, setHasLanguage] = useState(false);
+
+  /* ---------------- LANGUAGE BOOTSTRAP ---------------- */
   useEffect(() => {
-    SecureStore.getItemAsync("LANGUAGE").then((lang) => {
-      setLanguage(lang ?? null);
-    });
+    (async () => {
+      const lang = await SecureStore.getItemAsync("LANGUAGE");
+      setHasLanguage(!!lang);
+      setLanguageChecked(true);
+    })();
   }, []);
 
-  /* --------- LOADING STATES --------- */
-  if (!hydrated || language === undefined) {
+  /* ---------------- PREFETCH STEP-1 (NON BLOCKING) ---------------- */
+  useEffect(() => {
+    if (token && user?.onboarding_completed === 0) {
+      getSelectedWorkingMode();
+    }
+  }, [token, user?.id]);
+  /* ---------------- WAIT FOR CORE BOOTSTRAP ---------------- */
+  if (!languageChecked || !hydrated) {
     return <AppLoader label="Preparing your app..." />;
   }
 
-  /* --------- FIRST INSTALL → LANGUAGE --------- */
-  if (language === null) {
-    return <Redirect href="/(selectLanguage)/select-language-screen" />;
+  /* ---------------- LANGUAGE ---------------- */
+  if (!hasLanguage) {
+    return <Redirect href="/select-language-screen" />;
   }
 
-  /* --------- AUTH LOADING --------- */
-  if (token && !user) {
-    return <AppLoader label="Fetching your profile..." />;
-  }
-
-  /* --------- NOT LOGGED IN --------- */
+  /* ---------------- AUTH ---------------- */
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
@@ -41,23 +47,25 @@ export default function Index() {
     return <AppLoader label="Fetching your profile..." />;
   }
 
-  /* --------- STEP-BASED ROUTING --------- */
+  /* ---------------- TERMS ---------------- */
   if (user.terms_accepted === 0) {
     return <Redirect href="/(auth)/termCondition" />;
   }
 
-  if (user.onboarding_completed === 0) {
+  /* ---------------- ONBOARDING DONE ---------------- */
+  if (user.onboarding_completed === 1) {
+    if (user.isVerified === 0 || user.isAdminVerified === 0) {
+      return <Redirect href="/(verifications)/verify-vendor" />;
+    }
+    return <Redirect href="/(branch)" />;
+  }
+  if (user?.onboarding_completed === 0 && workingModeLoading) {
+    return <AppLoader label="Preparing onboarding..." />;
+  }
+  /* ---------------- ONBOARDING IN PROGRESS ---------------- */
+  if (!selectedWorkingMode || selectedWorkingMode.length === 0) {
     return <Redirect href="/(onboarding)/onboardStep1" />;
   }
 
-  if (user.isVerified === 0) {
-    return <Redirect href="/(verifications)/verify-vendor" />;
-  }
-
-  if (user.isAdminVerified === 0) {
-    return <Redirect href="/(verifications)/verify-vendor" />;
-  }
-
-  /* --------- APP READY --------- */
-  return <Redirect href="/(branch)" />;
+  return <Redirect href="/(onboarding)/onboardStep2" />;
 }

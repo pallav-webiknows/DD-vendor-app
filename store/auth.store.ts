@@ -36,17 +36,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isRegistered: null,
 
   hydrate: async () => {
-    const token = await getToken();
-    if (!token) {
-      set({ token: null, hydrated: true });
-      return;
-    }
-    set({ token, hydrated: true });
     try {
+      const token = await getToken();
+
+      if (!token) {
+        set({ token: null, user: null, hydrated: true });
+        return;
+      }
+
+      set({ token, hydrated: true });
+
       await get().fetchVendorProfile();
-    } catch {
+    } catch (e) {
       await removeToken();
-      set({ token: null, user: null });
+      set({
+        token: null,
+        user: null,
+        hydrated: true, // ✅ CRITICAL
+      });
     }
   },
 
@@ -82,15 +89,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isRegistered: !!isRegistered,
       });
 
-      // Persist token (ONLY SOURCE OF TRUTH)
       await saveToken(res.data.token);
+      set({ token: res.data.token, isRegistered: null });
 
-      set({
-        token: res.data.token,
-        // user: res.data.vendor,
-        loading: false,
-        isRegistered: null,
-      });
+      // 🔥 IMPORTANT
+      await get().fetchVendorProfile();
+
+      set({ loading: false });
     } catch (e) {
       set({ loading: false });
       throw e;
@@ -125,9 +130,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await saveToken(res.data.token);
       set({
         token: res.data.token,
+      });
+      const profileRes = await vendorApi.get_vendor_data();
+
+      set({
+        user: profileRes.data.data,
         loading: false,
       });
-
       return res.data;
     } catch (e) {
       set({ loading: false });

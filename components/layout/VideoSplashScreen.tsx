@@ -1,38 +1,49 @@
-import React, { useEffect } from "react";
-import { View, StyleSheet, StatusBar } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet } from "react-native";
 import Video from "react-native-video";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Colors } from "@/theme";
+import * as SecureStore from "expo-secure-store";
 
 type Props = {
   onFinish: () => void;
 };
 
 export default function VideoSplashScreen({ onFinish }: Props) {
-  const handleEnd = async () => {
-    await AsyncStorage.setItem("promoPlayed", "true");
+  const finishedRef = useRef(false);
+
+  const finishOnce = async () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+
+    // mark app as installed (SAME KEY as _layout.tsx)
+    await SecureStore.setItemAsync("APP_INSTALLED", "true");
+
     onFinish();
   };
 
+  useEffect(() => {
+    // SAFETY FALLBACK — same as Flutter (15s)
+    const timeout = setTimeout(() => {
+      finishOnce();
+    }, 15000);
+
+    return () => clearTimeout(timeout);
+  }, []);
+
   return (
     <View style={styles.container}>
-      <StatusBar animated={true}
-        backgroundColor="#ffffffff"
-        barStyle="dark-content"
-        hidden={false} />
       <Video
         source={require("../../assets/png/slash_intro_video.mp4")}
         style={StyleSheet.absoluteFill}
         resizeMode="contain"
-        muted={true}              // ✅ autoplay-safe
+        muted
         repeat={false}
         paused={false}
         controls={false}
-        ignoreSilentSwitch="obey"
         playInBackground={false}
         playWhenInactive={false}
-        onEnd={handleEnd}         // ✅ reliable end callback
-        onError={() => handleEnd()} // fallback safety
+        ignoreSilentSwitch="obey"
+        onEnd={finishOnce}
+        onError={finishOnce}
       />
     </View>
   );
@@ -41,6 +52,6 @@ export default function VideoSplashScreen({ onFinish }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffffff", 
+    backgroundColor: "#ffffff",
   },
 });

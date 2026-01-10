@@ -35,9 +35,6 @@ const SelectLanguageScreen = () => {
       // ✅ Save language
       await SecureStore.setItemAsync("LANGUAGE", language.value);
 
-      // ✅ Mark first install completed (CRITICAL)
-      await SecureStore.setItemAsync("APP_INSTALLED", "true");
-
       // ✅ Always go through index.tsx
       router.replace("/");
     } catch (e) {
@@ -101,8 +98,8 @@ const styles = StyleSheet.create({
     marginBottom: 64,
   },
   logo: {
-    width: 300,
-    height: 300,
+    width: 240,
+    height: 240,
   },
   dropdownContainer: {
     width: "100%",

@@ -31,18 +31,20 @@ interface AddVendorWorkingPayload {
 /* ---------------- STATE ---------------- */
 
 interface OnboardingState {
-  // onboarding progress
+  // backend truth
   steps: OnboardingStep[];
-  totalSteps: number;
-  stepsCompleted: number;
   onboardingCompleted: boolean;
 
-  // working modes
+  // step-1
   workingModes: WorkingMode[];
-  selectedWorkingMode: any[] | null;
+  selectedWorkingMode: any[];
 
-  loading: boolean;
+  // loaders (VERY IMPORTANT)
+  statusLoading: boolean;
+  workingModeLoading: boolean;
+  actionLoading: boolean;
 
+  // actions
   fetchOnboardStatus: () => Promise<void>;
   fetchAllWorkingModes: () => Promise<void>;
   getSelectedWorkingMode: () => Promise<void>;
@@ -53,96 +55,97 @@ interface OnboardingState {
 /* ---------------- STORE ---------------- */
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({
+  /* -------- DATA -------- */
   steps: [],
-  totalSteps: 0,
-  stepsCompleted: 0,
   onboardingCompleted: false,
 
   workingModes: [],
-  selectedWorkingMode: null, // ✅ IMPORTANT
+  selectedWorkingMode: [],
 
-  loading: false,
+  /* -------- LOADERS -------- */
+  statusLoading: false,
+  workingModeLoading: false,
+  actionLoading: false,
 
-  /* 🔎 Fetch onboarding progress */
+  /* -------- API CALLS -------- */
+
   fetchOnboardStatus: async () => {
     try {
-      set({ loading: true });
+      set({ statusLoading: true });
 
       const res = await onboardApi.getOnboardStatus();
 
       set({
-        steps: res.data.steps,
-        totalSteps: res.data.totalSteps,
-        stepsCompleted: res.data.stepsCompleted,
+        steps: res.data.steps ?? [],
         onboardingCompleted: !!res.data.onboardingCompleted,
-        loading: false,
+        statusLoading: false,
       });
     } catch (e) {
-      set({ loading: false });
+      set({ statusLoading: false });
       throw e;
     }
   },
 
-  /* ⚙️ Fetch working modes */
   fetchAllWorkingModes: async () => {
     try {
-      set({ loading: true });
+      set({ workingModeLoading: true });
 
       const res = await onboardApi.getAllWorkingModes();
 
       set({
-        workingModes: res.data,
-        loading: false,
+        workingModes: res.data ?? [],
+        workingModeLoading: false,
       });
     } catch (e) {
-      set({ loading: false });
+      set({ workingModeLoading: false });
       throw e;
     }
   },
 
-  /* ➕ Add vendor working mode */
+  getSelectedWorkingMode: async () => {
+    try {
+      set({ workingModeLoading: true });
+
+      const res = await onboardApi.getSelectedWorkingMode();
+      set({
+        selectedWorkingMode: Array.isArray(res.data?.data) ? res.data.data : [],
+        workingModeLoading: false,
+      });
+    } catch (e) {
+      set({
+        selectedWorkingMode: [],
+        workingModeLoading: false,
+      });
+      throw e;
+    }
+  },
+
   addVendorWorking: async ({ mode_id, option_id }) => {
     try {
-      set({ loading: true });
+      set({ actionLoading: true });
 
       await onboardApi.add_vendor_working_mode({
         mode_id,
         option_id,
       });
 
-      set({ loading: false });
+      set({ actionLoading: false });
     } catch (e) {
-      set({ loading: false });
+      set({ actionLoading: false });
       throw e;
     }
   },
 
-  /* 📥 Fetch selected working mode */
-  getSelectedWorkingMode: async () => {
-    try {
-      set({ loading: true });
+  /* -------- RESET -------- */
 
-      const res = await onboardApi.getSelectedWorkingMode();
-
-      set({
-        selectedWorkingMode: Array.isArray(res.data?.data) ? res.data.data : [],
-        loading: false,
-      });
-    } catch (e) {
-      set({ loading: false });
-      throw e;
-    }
-  },
-
-  /* 🔄 Reset on logout */
   reset: () =>
     set({
       steps: [],
-      totalSteps: 0,
-      stepsCompleted: 0,
       onboardingCompleted: false,
       workingModes: [],
-      selectedWorkingMode: null, // ✅ RESET
-      loading: false,
+      selectedWorkingMode: [],
+      statusLoading: false,
+      workingModeLoading: false,
+      actionLoading: false,
     }),
 }));
