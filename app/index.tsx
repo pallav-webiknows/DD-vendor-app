@@ -32,7 +32,6 @@ export default function Index() {
   if (!languageChecked || !hydrated) {
     return <AppLoader label="Preparing your app..." />;
   }
-
   /* ---------------- LANGUAGE ---------------- */
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;

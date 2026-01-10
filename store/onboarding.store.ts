@@ -34,7 +34,7 @@ interface OnboardingState {
   // backend truth
   steps: OnboardingStep[];
   onboardingCompleted: boolean;
-
+  mpinSet: boolean | null;
   // step-1
   workingModes: WorkingMode[];
   selectedWorkingMode: any[];
@@ -49,6 +49,8 @@ interface OnboardingState {
   fetchAllWorkingModes: () => Promise<void>;
   getSelectedWorkingMode: () => Promise<void>;
   addVendorWorking: (payload: AddVendorWorkingPayload) => Promise<void>;
+  addVendorMpin: (mpin: number) => Promise<void>;
+  getVendorMpinStatus: () => Promise<void>;
   reset: () => void;
 }
 
@@ -58,7 +60,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   /* -------- DATA -------- */
   steps: [],
   onboardingCompleted: false,
-
+  mpinSet: null,
   workingModes: [],
   selectedWorkingMode: [],
 
@@ -135,7 +137,36 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       throw e;
     }
   },
+  getVendorMpinStatus: async () => {
+    try {
+      set({ statusLoading: true });
+      const res = await onboardApi.get_vendor_mpin_satus();
 
+      set({
+        mpinSet: !!res.data?.is_mpin_set,
+        statusLoading: false,
+      });
+    } catch (e) {
+      set({ mpinSet: false, statusLoading: false });
+      throw e;
+    }
+  },
+
+  addVendorMpin: async (mpin: number) => {
+    try {
+      set({ actionLoading: true });
+
+      await onboardApi.add_vendor_MPIN({ mpin });
+
+      set({
+        mpinSet: true,
+        actionLoading: false,
+      });
+    } catch (e) {
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
   /* -------- RESET -------- */
 
   reset: () =>
@@ -147,5 +178,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       statusLoading: false,
       workingModeLoading: false,
       actionLoading: false,
+      mpinSet: null,
     }),
 }));

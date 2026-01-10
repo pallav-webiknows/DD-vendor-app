@@ -31,7 +31,7 @@ export const ENDPOINTS = {
     GET_LEGAL_DOC: ``,
     GET_PAYMENT_DETAILS: ``,
     GET_BRANDING_DETAILS: ``,
-    GET_MPIN_DETAILS: ``,
+    GET_MPIN_DETAILS: `${vendorApi}/mpin-status`,
     GET_ONBOARD_STATUS: `${vendorApi}/onboarding-status`,
   },
 

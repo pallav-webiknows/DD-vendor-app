@@ -7,6 +7,7 @@ import { ONBOARDING_FLOW } from "@/config/onboarding.flow";
 import TopProgressStepper from "../ui/TopProgressStepper";
 import StepAccordion from "../ui/OnBoardStepFormAccordion";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import { BACKEND_TO_UI_STEP_MAP } from "@/constants/onboardingStepMap";
 
 type OnboardingFlowProps = {
   vendorId: keyof typeof ONBOARDING_FLOW;
@@ -37,25 +38,22 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
 
   /* ---------------- BACKEND COMPLETED ---------------- */
 
-  const completedStepNames = steps
+  const completedUiStepIds = steps
     .filter((s) => s.is_completed === 1)
-    .map((s) => s.step_name);
+    .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
+    .filter(Boolean);
 
   const completedIndexes = flow.steps
-    .map((step, index) => (completedStepNames.includes(step.id) ? index : null))
+    .map((step, index) => (completedUiStepIds.includes(step.id) ? index : null))
     .filter((i): i is number => i !== null);
 
   /* ---------------- AUTO OPEN FIRST INCOMPLETE ---------------- */
 
-  useEffect(() => {
-    const firstIncomplete = flow.steps.findIndex(
-      (step) => !completedStepNames.includes(step.id)
-    );
+  const firstIncompleteIndex = flow.steps.findIndex(
+    (step) => !completedUiStepIds.includes(step.id)
+  );
 
-    if (firstIncomplete !== -1) {
-      setExpandedSteps([firstIncomplete]);
-    }
-  }, [steps]);
+  const activeStep = firstIncompleteIndex === -1 ? null : firstIncompleteIndex;
 
   /* ---------------- STEP SUCCESS ---------------- */
 
@@ -93,7 +91,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
       >
         {flow.steps.map((step, index) => {
           const isExpanded = expandedSteps.includes(index);
-          const isCompleted = completedIndexes.includes(index);
+          const isCompleted = completedUiStepIds.includes(step.id);
           const Form = step.Form;
 
           return (
@@ -105,9 +103,14 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
               points={step.points}
               isActive={isExpanded}
               isCompleted={isCompleted}
-              onPress={() => toggleStep(index)}
+              onPress={() => toggleStep(index)} // ✅ always allowed
             >
-              {isExpanded && <Form onSuccess={() => handleSuccess(index)} />}
+              {isExpanded && (
+                <Form
+                  onSuccess={() => handleSuccess(index)}
+                  readOnly={isCompleted} // 🔥 IMPORTANT
+                />
+              )}
             </StepAccordion>
           );
         })}
