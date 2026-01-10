@@ -100,7 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({
         token: res.data.token,
-        user: res.data.vendor,
+        // user: res.data.vendor,
         loading: false,
         isRegistered: null,
       });

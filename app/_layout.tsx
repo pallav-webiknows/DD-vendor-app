@@ -22,9 +22,7 @@ import { useAuthStore } from "@/store/auth.store";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  /* ------------------------------------------------------------------ */
-  /* ------------------------- STORE HYDRATION ------------------------- */
-  /* ------------------------------------------------------------------ */
+  /* -------------------- AUTH HYDRATION -------------------- */
   const hydrateAuth = useAuthStore((s) => s.hydrate);
   const didHydrate = useRef(false);
   const [storeReady, setStoreReady] = useState(false);
@@ -42,9 +40,7 @@ export default function RootLayout() {
     })();
   }, []);
 
-  /* ------------------------------------------------------------------ */
-  /* ------------------------------ FONTS ------------------------------ */
-  /* ------------------------------------------------------------------ */
+  /* -------------------- FONTS -------------------- */
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
@@ -52,9 +48,7 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
-  /* ------------------------------------------------------------------ */
-  /* --------------------------- NETWORK ------------------------------- */
-  /* ------------------------------------------------------------------ */
+  /* -------------------- NETWORK -------------------- */
   const [isConnected, setIsConnected] = useState(true);
 
   useEffect(() => {
@@ -64,29 +58,30 @@ export default function RootLayout() {
     return unsub;
   }, []);
 
-  /* ------------------------------------------------------------------ */
-  /* ------------------------ FIRST LAUNCH LOGIC ------------------------ */
-  /* ------------------------------------------------------------------ */
+  /* -------------------- SPLASH FLOW -------------------- */
   const [showVideoSplash, setShowVideoSplash] = useState<boolean | null>(null);
 
+  // Decide if video splash should show (FIRST INSTALL ONLY)
   useEffect(() => {
     (async () => {
-      const hasLanguage = await SecureStore.getItemAsync("LANGUAGE");
-      const hasSeenVideo = await SecureStore.getItemAsync("VIDEO_SEEN");
+      const appInstalled = await SecureStore.getItemAsync("APP_INSTALLED");
 
-      setShowVideoSplash(!hasLanguage || !hasSeenVideo);
+      if (!appInstalled) {
+        await SecureStore.setItemAsync("APP_INSTALLED", "true");
+        setShowVideoSplash(true);
+      } else {
+        setShowVideoSplash(false);
+      }
     })();
   }, []);
 
-  /* ------------------------------------------------------------------ */
-  /* --------------------------- SPLASH FLOW ---------------------------- */
-  /* ------------------------------------------------------------------ */
   const [phase, setPhase] = useState<"loading" | "gradient" | "video" | "app">(
     "loading"
   );
 
   const [appReady, setAppReady] = useState(false);
 
+  // Move to gradient when everything is ready
   useEffect(() => {
     if (!fontsLoaded) return;
     if (!storeReady) return;
@@ -95,6 +90,7 @@ export default function RootLayout() {
     setPhase("gradient");
   }, [fontsLoaded, storeReady, showVideoSplash]);
 
+  /* -------------------- SPLASH HANDLERS -------------------- */
   const onGradientFinish = useCallback(() => {
     if (showVideoSplash) {
       setPhase("video");
@@ -104,25 +100,19 @@ export default function RootLayout() {
     }
   }, [showVideoSplash]);
 
-  const onVideoFinish = useCallback(async () => {
-    await SecureStore.setItemAsync("VIDEO_SEEN", "true");
+  const onVideoFinish = useCallback(() => {
     setPhase("app");
     setAppReady(true);
   }, []);
 
-  /* ------------------------------------------------------------------ */
-  /* ---------------------- HIDE NATIVE SPLASH -------------------------- */
-  /* ------------------------------------------------------------------ */
+  /* -------------------- HIDE NATIVE SPLASH -------------------- */
   useEffect(() => {
     if (appReady) {
       SplashScreen.hideAsync();
     }
   }, [appReady]);
 
-  /* ------------------------------------------------------------------ */
-  /* ------------------------------ RENDER ------------------------------ */
-  /* ------------------------------------------------------------------ */
-
+  /* -------------------- RENDER -------------------- */
   if (phase === "loading") return null;
 
   if (phase === "gradient") {

@@ -1,3 +1,4 @@
+import AppLoader from "@/components/common/AppLoader";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { useOnboardingStore } from "@/store/onboarding.store";
@@ -36,7 +37,7 @@ type WorkingMode = {
 
 /* ---------------- CONSTANTS ---------------- */
 
-const IMAGE_BASE_URL = "http://192.168.0.123:3001/";
+const IMAGE_BASE_URL = "http://72.62.199.53:3001/";
 
 /* ---------------- SCREEN ---------------- */
 
@@ -99,14 +100,7 @@ const OnboardStep1 = () => {
   /* ---------------- LOADING ---------------- */
 
   if (loading && workingModes.length === 0) {
-    return (
-      <GradientScreen>
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loaderText}>Loading vendors...</Text>
-        </View>
-      </GradientScreen>
-    );
+    return <AppLoader label="Working Mode Loading..." />;
   }
 
   /* ---------------- RENDER ---------------- */
@@ -165,10 +159,6 @@ const OnboardStep1 = () => {
                 </View>
               ))}
             </View>
-            <PrimaryButton
-              title="text"
-              onPress={() => getSelectedWorkingMode()}
-            />
           </View>
         }
       />
