@@ -102,7 +102,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             keyboardType="phone-pad"
             value={phone.value}
             error={phone.error ?? undefined}
-            onChangeText={(text) => {
+            onChange={(text) => {
               phone.setValue(text);
               if (phone.error) phone.setError(null);
             }}

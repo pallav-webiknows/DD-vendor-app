@@ -92,6 +92,7 @@ export const OtpInput = ({
               maxLength={1}
               textAlign="center"
               textAlignVertical="center"
+              padding={0}
             />
           );
         })}
