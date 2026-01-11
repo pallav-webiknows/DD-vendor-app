@@ -1,20 +1,59 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Image } from "react-native";
 import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { useOnboardingStore } from "@/store/onboarding.store";
+
 type StepFormProps = {
   onSuccess: () => void;
 };
+
 const BrandingForm = ({ onSuccess }: StepFormProps) => {
   const [logo, setLogo] = useState<any>(null);
 
-  const handleProceed = () => {
-    const payload = {
-      brandLogo: logo,
-    };
-    onSuccess();
-    console.log("Branding Payload:", payload);
+  const {
+    addVendorBranding,
+    actionLoading,
+    brandingLogo,
+    getVendorBrandingStatus,
+  } = useOnboardingStore();
+
+  /* ---------------- FETCH EXISTING BRANDING ---------------- */
+  useEffect(() => {
+    getVendorBrandingStatus();
+  }, []);
+
+  /* ---------------- NORMALIZE IMAGE URI (SINGLE SOURCE OF TRUTH) ---------------- */
+  const previewUri = useMemo(() => {
+    if (logo?.uri) return logo.uri;
+    if (logo?.assets?.[0]?.uri) return logo.assets[0].uri;
+    if (typeof logo === "string") return logo;
+    if (brandingLogo) return brandingLogo;
+    return null;
+  }, [logo, brandingLogo]);
+
+  /* ---------------- SUBMIT ---------------- */
+  const handleProceed = async () => {
+    // ✅ ALWAYS validate against what user actually sees
+    if (!previewUri) {
+      alert("Please upload your brand logo");
+      return;
+    }
+    if (logo?.size > 5 * 1024 * 1024) {
+      alert("Please select image under 5MB");
+      return;
+    }
+    try {
+      // Upload only if user selected a new image
+      if (logo) {
+        console.log(logo);
+        await addVendorBranding(logo);
+      }
+      onSuccess();
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed to upload brand logo");
+    }
   };
 
   return (
@@ -29,16 +68,23 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
         <UploadButton
           label="Upload here"
           bgColor={Colors.lightBackground}
-          iconName="document-text-outline"
+          iconName="camera-outline"
           iconColor={Colors.primary}
           onPick={setLogo}
           textColor={Colors.primary}
         />
+
+        {/* -------- IMAGE PREVIEW -------- */}
+        {previewUri && (
+          <Image source={{ uri: previewUri }} style={styles.preview} />
+        )}
       </View>
 
       <PrimaryButton
         title="Proceed"
         fullWidth
+        loading={actionLoading}
+        disabled={!previewUri} // ✅ prevents race condition
         onPress={handleProceed}
         style={styles.button}
       />
@@ -47,6 +93,7 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
 };
 
 export default BrandingForm;
+
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
@@ -72,5 +119,13 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 30,
+  },
+  preview: {
+    width: "100%",
+    height: 180,
+    borderRadius: 12,
+    resizeMode: "contain",
+    marginBottom: 16,
+    backgroundColor: Colors.lightBackground,
   },
 });

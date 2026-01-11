@@ -43,7 +43,8 @@ interface OnboardingState {
   statusLoading: boolean;
   workingModeLoading: boolean;
   actionLoading: boolean;
-
+  brandingLogo: string | null;
+  brandingCompleted: boolean;
   // actions
   fetchOnboardStatus: () => Promise<void>;
   fetchAllWorkingModes: () => Promise<void>;
@@ -51,11 +52,39 @@ interface OnboardingState {
   addVendorWorking: (payload: AddVendorWorkingPayload) => Promise<void>;
   addVendorMpin: (mpin: number) => Promise<void>;
   getVendorMpinStatus: () => Promise<void>;
+  addVendorPayment: (payload: any) => Promise<void>;
+  getVendorPaymentStatus: () => Promise<void>;
+  addVendorBranding: (file: any) => Promise<void>;
+  getVendorBrandingStatus: () => Promise<void>;
+
+  legalDocsCompleted: boolean;
+
+  addVendorLegalDocs: (payload: {
+    pan: string;
+    gstin?: string | null;
+    noGstin: boolean;
+    noFssai: boolean;
+    needFssaiHelp: boolean;
+    fssaiFile?: any;
+    tradeFile?: any;
+    aadhaarFile?: any;
+  }) => Promise<void>;
   reset: () => void;
 }
 
 /* ---------------- STORE ---------------- */
+const appendFileIfExists = (formData: FormData, key: string, file?: any) => {
+  if (!file) return;
 
+  const asset = file?.assets?.[0] || file;
+  if (!asset?.uri) return;
+
+  formData.append(key, {
+    uri: asset.uri,
+    name: asset.name || "document.jpg",
+    type: asset.mimeType || "image/jpeg",
+  } as any);
+};
 export const useOnboardingStore = create<OnboardingState>((set) => ({
   /* -------- DATA -------- */
   steps: [],
@@ -63,7 +92,9 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   mpinSet: null,
   workingModes: [],
   selectedWorkingMode: [],
-
+  brandingLogo: null,
+  brandingCompleted: false,
+  legalDocsCompleted: false,
   /* -------- LOADERS -------- */
   statusLoading: false,
   workingModeLoading: false,
@@ -168,16 +199,160 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     }
   },
   /* -------- RESET -------- */
+  addVendorPayment: async (payload: {
+    payment_type: "bank";
+    payment_details: {
+      account_holder_name: string;
+      account_number: string;
+      ifsc_code: string;
+      bank_name: string;
+    };
+    payout_period: string;
+  }) => {
+    try {
+      set({ actionLoading: true });
 
+      await onboardApi.add_vendor_payment(payload);
+
+      set({
+        actionLoading: false,
+      });
+    } catch (e) {
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
+
+  getVendorPaymentStatus: async () => {
+    try {
+      set({ statusLoading: true });
+
+      const res = await onboardApi.get_payment_status();
+
+      set({
+        statusLoading: false,
+        // optional if backend sends something like `is_payment_done`
+        // paymentDone: !!res.data?.is_payment_done
+      });
+    } catch (e) {
+      set({ statusLoading: false });
+      throw e;
+    }
+  },
+  addVendorBranding: async (file: any) => {
+    try {
+      set({ actionLoading: true });
+
+      // ✅ Normalize for DocumentPicker & ImagePicker
+      const asset = file?.assets?.[0] || file;
+
+      if (!asset?.uri) {
+        throw new Error("Invalid image selected");
+      }
+
+      const formData = new FormData();
+
+      formData.append("brand_logo", {
+        uri: asset.uri,
+        name: asset.name || asset.fileName || "brand-logo.jpg",
+        type: asset.mimeType || asset.type || "image/jpeg",
+      } as any);
+
+      console.log("📤 UPLOADING FILE:", {
+        uri: asset.uri,
+        name: asset.name,
+        type: asset.mimeType,
+      });
+
+      const res = await onboardApi.add_vendor_branding(formData);
+
+      set({
+        brandingLogo: res.data?.brand_logo ?? asset.uri,
+        brandingCompleted: true,
+        actionLoading: false,
+      });
+    } catch (e) {
+      console.log("❌ BRAND UPLOAD FAILED:", e);
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
+
+  getVendorBrandingStatus: async () => {
+    try {
+      set({ statusLoading: true });
+
+      const res = await onboardApi.get_branding_status();
+
+      set({
+        brandingLogo: res.data?.brand_logo ?? null,
+        brandingCompleted: !!res.data?.is_completed,
+        statusLoading: false,
+      });
+    } catch (e) {
+      set({
+        brandingLogo: null,
+        brandingCompleted: false,
+        statusLoading: false,
+      });
+    }
+  },
+
+  addVendorLegalDocs: async ({
+    pan,
+    gstin,
+    noGstin,
+    noFssai,
+    needFssaiHelp,
+    fssaiFile,
+    tradeFile,
+    aadhaarFile,
+  }) => {
+    try {
+      set({ actionLoading: true });
+
+      const formData = new FormData();
+
+      // -------- TEXT FIELDS --------
+      formData.append("pan_number", pan);
+      formData.append("no_gstin", noGstin ? "1" : "0");
+      formData.append("no_fssai", noFssai ? "1" : "0");
+      formData.append("need_fssai_help", needFssaiHelp ? "1" : "0");
+
+      if (!noGstin && gstin) {
+        formData.append("gstin", gstin);
+      }
+
+      // -------- FILES --------
+      appendFileIfExists(formData, "food_safety_license", fssaiFile);
+      appendFileIfExists(formData, "trade_license", tradeFile);
+      appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
+      appendFileIfExists(formData, "basic_food_hygiene_cert", fssaiFile);
+
+      await onboardApi.add_vendor_legal_docs(formData);
+
+      set({
+        legalDocsCompleted: true,
+        actionLoading: false,
+      });
+    } catch (e) {
+      console.log("❌ LEGAL DOC UPLOAD FAILED:", e);
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
   reset: () =>
     set({
       steps: [],
       onboardingCompleted: false,
       workingModes: [],
+      legalDocsCompleted: false,
       selectedWorkingMode: [],
       statusLoading: false,
       workingModeLoading: false,
       actionLoading: false,
       mpinSet: null,
+      brandingLogo: null,
+      brandingCompleted: false,
     }),
 }));

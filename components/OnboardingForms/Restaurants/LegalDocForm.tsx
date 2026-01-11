@@ -8,6 +8,7 @@ import UploadButton from "@/components/common/UploadFile";
 import { SelectionItem } from "@/components/common/selections";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { useOnboardingStore } from "@/store/onboarding.store";
 type StepFormProps = {
   onSuccess: () => void;
 };
@@ -23,22 +24,41 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 
   const [pan, setPan] = useState("");
   const [gstin, setGstin] = useState("");
-
+  const { addVendorLegalDocs, actionLoading } = useOnboardingStore();
   /* -------------------- SUBMIT -------------------- */
-  const handleSubmit = () => {
-    const payload = {
-      fssaiFile,
-      tradeFile,
-      aadhaarFile,
-      noFssai,
-      needFssaiHelp,
-      pan,
-      gstin: noGstin ? null : gstin,
-    };
-    onSuccess();
-    console.log("Legal Docs Payload:", payload);
-  };
+  const handleSubmit = async () => {
+    if (!pan) {
+      alert("PAN is required");
+      return;
+    }
 
+    if (!noGstin && !gstin) {
+      alert("GSTIN is required or select 'No GSTIN'");
+      return;
+    }
+
+    if (!noFssai && !fssaiFile) {
+      alert("Please upload FSSAI certificate or select 'No FSSAI'");
+      return;
+    }
+
+    try {
+      await addVendorLegalDocs({
+        pan,
+        gstin,
+        noGstin,
+        noFssai,
+        needFssaiHelp,
+        fssaiFile,
+        tradeFile,
+        aadhaarFile,
+      });
+
+      onSuccess();
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed to upload legal documents");
+    }
+  };
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -126,6 +146,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
+        loading={actionLoading}
         onPress={handleSubmit}
         style={{ marginTop: 24 }}
       />

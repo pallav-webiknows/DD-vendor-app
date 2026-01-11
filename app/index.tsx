@@ -6,7 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 
 export default function Index() {
-  const { hydrated, token, user } = useAuthStore();
+  const { hydrated, token, user, loading: authLoading } = useAuthStore();
   const { selectedWorkingMode, getSelectedWorkingMode, workingModeLoading } =
     useOnboardingStore();
 
@@ -29,8 +29,15 @@ export default function Index() {
     }
   }, [token, user?.id]);
   /* ---------------- WAIT FOR CORE BOOTSTRAP ---------------- */
-  if (!languageChecked || !hydrated) {
-    return <AppLoader label="Preparing your app..." />;
+  if (!languageChecked || !hydrated || authLoading) {
+    // ✅ Added authLoading
+    return (
+      <AppLoader
+        label={
+          authLoading ? "Fetching your profile..." : "Preparing your app..."
+        }
+      />
+    );
   }
   /* ---------------- LANGUAGE ---------------- */
   if (!hasLanguage) {

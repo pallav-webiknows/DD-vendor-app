@@ -13,4 +13,21 @@ export const onboardApi = {
     api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_MPIN, payload),
   get_vendor_mpin_satus: () =>
     api.get(ENDPOINTS.VENDOR_ONBOARD.GET_MPIN_DETAILS),
+  add_vendor_payment: (payload: any) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_PAYMENT_DETAILS, payload),
+  get_payment_status: () =>
+    api.get(ENDPOINTS.VENDOR_ONBOARD.GET_PAYMENT_DETAILS),
+  add_vendor_branding: (payload: FormData) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BRANDING_DETAILS, payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+
+  get_branding_status: () =>
+    api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BRANDING_DETAILS),
+  add_vendor_legal_docs: (payload: FormData) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_LEGAL_DOC, payload),
+
+  get_vendor_legal_docs: () => api.get(ENDPOINTS.VENDOR_ONBOARD.GET_LEGAL_DOC),
 };
