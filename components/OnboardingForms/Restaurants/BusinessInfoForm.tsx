@@ -15,6 +15,8 @@ import TimeInput from "@/components/common/TimeInput";
 import { SelectionItem, ToggleButton } from "@/components/common/selections";
 import { useAddressStore } from "@/store/address.store";
 import AddressPickerModal from "@/components/common/AddressMapModel";
+import { useOnboardingStore } from "@/store/onboarding.store";
+import CommonDropdown from "@/components/common/CommonDropDown";
 
 const ALL_DAYS = [
   "Monday",
@@ -24,6 +26,17 @@ const ALL_DAYS = [
   "Friday",
   "Saturday",
   "Sunday",
+];
+
+export const CATEGORY_OPTIONS = [
+  { label: "Restaurants", value: "Restaurants" },
+  { label: "Catering Services", value: "Catering Services" },
+  { label: "Tiffin Services", value: "Tiffin Services" },
+  { label: "Home Chefs", value: "Home Chefs" },
+  {
+    label: "Restaurants & Catering Services",
+    value: "Restaurants & Catering Services",
+  },
 ];
 
 type StepFormProps = {
@@ -47,19 +60,71 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [whatsappNumber, setWhatsappNumber] = useState("");
 
   // Category
-  const [businessCategory, setBusinessCategory] = useState("");
-  const [subCategory, setSubCategory] = useState("Food Truck");
+  const [businessCategory, setBusinessCategory] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
 
   // Days & Timing
   const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
   const [openingTime, setOpeningTime] = useState<Date>(new Date());
   const [closingTime, setClosingTime] = useState<Date>(new Date());
+  const {
+    addVendorBusinessInfo,
+    getVendorBusinessInfo,
+    actionLoading,
+    statusLoading,
+  } = useOnboardingStore();
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
     );
   };
+  useEffect(() => {
+    const loadBusinessInfo = async () => {
+      try {
+        const res = await getVendorBusinessInfo();
+        if (!res?.data) return;
+
+        const { businessInfo, addressDetails, workingDays } = res.data;
+
+        // ---------- BUSINESS INFO ----------
+        setOwnerName(businessInfo?.owner_full_name ?? "");
+        setRestaurantName(businessInfo?.restaurant_name ?? "");
+        setEmail(businessInfo?.email ?? "");
+        setMobile(businessInfo?.mobile_number ?? "");
+        setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
+
+        // ---------- CATEGORY (OBJECT MATCH) ----------
+        setBusinessCategory(
+          CATEGORY_OPTIONS.find(
+            (c) => c.value === businessInfo?.business_category
+          ) || null
+        );
+
+        // ---------- ADDRESS ----------
+        setAddress(addressDetails?.building_complex_name ?? "");
+        setLatitude(addressDetails?.latitude ?? null);
+        setLongitude(addressDetails?.longitude ?? null);
+
+        // ---------- WORKING DAYS ----------
+        if (Array.isArray(workingDays)) {
+          setWorkingDays(workingDays.map((d) => d.day));
+        }
+
+        // ---------- TIMINGS ----------
+        if (workingDays?.length > 0) {
+          setOpeningTime(new Date(`1970-01-01T${workingDays[0].opening_time}`));
+          setClosingTime(new Date(`1970-01-01T${workingDays[0].closing_time}`));
+        }
+      } catch (e) {
+        console.log("❌ Failed to fetch business info", e);
+      }
+    };
+
+    loadBusinessInfo();
+  }, []);
 
   // when user comes back from /address with params, update local state
   useEffect(() => {
@@ -69,15 +134,82 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       setLongitude(addressData.longitude);
     }
   }, [addressData]);
+  if (statusLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>Loading business info...</Text>
+      </View>
+    );
+  }
+  const handleSave = async () => {
+    // -------- BASIC VALIDATION --------
+    if (!ownerName || !restaurantName) {
+      alert("Please enter owner name and restaurant name");
+      return;
+    }
 
-  const handleSave = () => {
-    // here you have address + latitude + longitude in state
-    console.log("Address:", address);
-    console.log("Lat:", latitude);
-    console.log("Lng:", longitude);
+    if (!email || !mobile) {
+      alert("Please enter email and mobile number");
+      return;
+    }
 
-    // TODO: validate that address, latitude, longitude are present before submit
-    onSuccess();
+    if (!businessCategory) {
+      alert("Please enter business category");
+      return;
+    }
+
+    if (!whatsappSame && !whatsappNumber) {
+      alert("Please enter WhatsApp number");
+      return;
+    }
+
+    const formData = new FormData();
+
+    // -------- BASIC INFO --------
+    formData.append("owner_full_name", ownerName);
+    formData.append("restaurant_name", restaurantName);
+    formData.append("email", email);
+    formData.append("mobile_number", mobile);
+    formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
+    formData.append("business_category", businessCategory.value);
+    formData.append("is_veg", "true"); // later connect toggle
+
+    // -------- ADDRESS --------
+    formData.append("building_complex_name", address || "NA");
+    formData.append(
+      "latitude",
+      latitude ? String(latitude) : "19.0760" // ✅ hard-coded Mumbai
+    );
+    formData.append("longitude", longitude ? String(longitude) : "72.8777");
+
+    // -------- WORKING DAYS --------
+    formData.append("working_days", JSON.stringify(workingDays));
+    formData.append("shop_num", "NA");
+    formData.append("floor", "0");
+    formData.append("pincode", "400001");
+    formData.append("landmark", "Near main road");
+    formData.append(
+      "opening_time",
+      openingTime.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    );
+
+    formData.append(
+      "closing_time",
+      closingTime.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    );
+
+    try {
+      await addVendorBusinessInfo(formData);
+      onSuccess();
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed to save business info");
+    }
   };
 
   return (
@@ -89,13 +221,13 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Owner’s Full Name"
         required
         value={ownerName}
-        onChange={setOwnerName}
+        onChange={(e) => setOwnerName(e.nativeEvent.text)}
       />
       <FloatingInput
         label="Restaurant Name"
         required
         value={restaurantName}
-        onChange={setRestaurantName}
+        onChange={(e) => setRestaurantName(e.nativeEvent.text)}
       />
 
       {/* Address field behaves like a picker */}
@@ -125,7 +257,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Email Address"
         required
         value={email}
-        onChange={setEmail}
+        onChange={(e) => setEmail(e.nativeEvent.text)}
       />
       <Text style={styles.successText}>
         You will receive a verification email on this ID
@@ -135,9 +267,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Mobile Number"
         required
         keyboardType="phone-pad"
-        prefix="+91"
         value={mobile}
-        onChange={setMobile}
+        onChange={(e) => setMobile(e.nativeEvent.text)}
       />
 
       <Text style={styles.helperText}>
@@ -164,9 +295,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
             label="WhatsApp Number"
             required
             keyboardType="phone-pad"
-            prefix="+91"
             value={whatsappNumber}
-            onChange={setWhatsappNumber}
+            onChange={(e) => setWhatsappNumber(e.nativeEvent.text)}
           />
           <Text style={styles.successText}>
             We’ll send an OTP to verify this number
@@ -178,21 +308,29 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
       {/* BUSINESS CATEGORY */}
       <Text style={styles.sectionTitle}>Business Category</Text>
-      <FloatingInput
+      <Text
+        style={{
+          color: Colors.textDark,
+          fontFamily: fontStyle.medium,
+          marginTop: 0,
+          marginBottom: 8,
+        }}
+      >
+        For Example: Restaurants & cafes
+      </Text>
+      <CommonDropdown
+        label="Select Category"
+        value={businessCategory}
+        options={CATEGORY_OPTIONS}
+        onSelect={(item) => setBusinessCategory(item)}
+      />
+      {/* <FloatingInput
         label="Business Category"
         required
         value={businessCategory}
-        onChange={setBusinessCategory}
-      />
-      <FloatingInput
-        label="Sub Category"
-        required
-        value={subCategory}
-        onChange={setSubCategory}
-      />
-
+        onChange={(e) => setBusinessCategory(e.nativeEvent.text)}
+      /> */}
       <Divider />
-
       {/* WORKING DAYS */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={styles.sectionTitle}>Working Days</Text>
@@ -237,7 +375,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         visible={showAddressModal}
         onClose={() => setShowAddressModal(false)}
       />
-      <PrimaryButton title="Save & Proceed" fullWidth onPress={handleSave} />
+      <PrimaryButton
+        title="Save & Proceed"
+        fullWidth
+        loading={actionLoading}
+        onPress={() => handleSave()}
+      />
     </ScrollView>
   );
 };
@@ -253,7 +396,7 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     marginTop: 6,
-    marginBottom: 8,
+    marginBottom: 0,
   },
   helperText: {
     fontSize: Typography.small,

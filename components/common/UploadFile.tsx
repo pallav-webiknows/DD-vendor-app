@@ -76,7 +76,7 @@ const UploadButton: React.FC<UploadButtonProps> = ({
           borderRadius,
         },
       ]}
-      onPress={pickFile}
+      onPress={() => pickFile()}
       disabled={loading}
       activeOpacity={0.8}
     >

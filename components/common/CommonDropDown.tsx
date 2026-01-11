@@ -20,7 +20,7 @@ type Option = {
 type Props = {
   label?: string;
   value?: Option | null;
-  options: Option[];
+  options?: Option[];
   onSelect: (item: Option) => void;
 };
 
@@ -94,10 +94,7 @@ export default function CommonDropdown({
   // -------------------------------
   // Dropdown height (UX safe)
   // -------------------------------
-  const dropdownMaxHeight = Math.min(
-    340,
-    screenHeight - position.top - 16
-  );
+  const dropdownMaxHeight = Math.min(340, screenHeight - position.top - 16);
 
   return (
     <>
@@ -163,7 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: Colors.gray100,
+    borderColor: Colors.gray600,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -186,7 +183,7 @@ const styles = StyleSheet.create({
   },
   dropdown: {
     position: "absolute",
-    backgroundColor:Colors.textLight,
+    backgroundColor: Colors.textLight,
     borderRadius: 12,
     paddingVertical: 6,
     borderWidth: 1,

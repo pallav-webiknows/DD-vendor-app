@@ -59,25 +59,6 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         />
 
         {/* Business Category */}
-        <Text style={styles.label}>Business Category</Text>
-        <FloatingInput
-          label="Add here"
-          value={businessCategory}
-          required
-          onChange={setBusinessCategory}
-        />
-
-        {/* Business Category Menu */}
-        <Text style={styles.sectionLabel}>Business Category menu card</Text>
-        <UploadButton
-          label="Add here"
-          bgColor={Colors.primary}
-          iconName="camera-outline"
-          iconColor={Colors.textLight}
-          textColor={Colors.textLight}
-          fileType="image"
-          onPick={setCategoryMenuCard}
-        />
 
         <View style={styles.divider} />
 

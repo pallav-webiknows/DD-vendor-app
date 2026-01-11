@@ -29,7 +29,13 @@ interface AddVendorWorkingPayload {
 }
 
 /* ---------------- STATE ---------------- */
-
+export type VendorBranch = {
+  id?: number;
+  branch_name: string;
+  address: string;
+  latitude: string;
+  longitude: string;
+};
 interface OnboardingState {
   // backend truth
   steps: OnboardingStep[];
@@ -56,19 +62,24 @@ interface OnboardingState {
   getVendorPaymentStatus: () => Promise<void>;
   addVendorBranding: (file: any) => Promise<void>;
   getVendorBrandingStatus: () => Promise<void>;
+  addVendorBusinessInfo: (payload: FormData) => Promise<void>;
+  getVendorBusinessInfo: () => Promise<any>;
+  branches: VendorBranch[];
+  addVendorBranches: (branches: VendorBranch[]) => Promise<void>;
+  getVendorBranches: () => Promise<void>;
 
   legalDocsCompleted: boolean;
 
   addVendorLegalDocs: (payload: {
     pan: string;
-    gstin?: string | null;
+    gstin?: string;
     noGstin: boolean;
-    noFssai: boolean;
-    needFssaiHelp: boolean;
     fssaiFile?: any;
+    hygieneFile?: any;
     tradeFile?: any;
     aadhaarFile?: any;
   }) => Promise<void>;
+
   reset: () => void;
 }
 
@@ -81,13 +92,15 @@ const appendFileIfExists = (formData: FormData, key: string, file?: any) => {
 
   formData.append(key, {
     uri: asset.uri,
-    name: asset.name || "document.jpg",
-    type: asset.mimeType || "image/jpeg",
+    name: asset.name || asset.fileName || "document.jpg",
+    type: asset.mimeType || asset.type || "application/octet-stream",
   } as any);
 };
+
 export const useOnboardingStore = create<OnboardingState>((set) => ({
   /* -------- DATA -------- */
   steps: [],
+  branches: [],
   onboardingCompleted: false,
   mpinSet: null,
   workingModes: [],
@@ -302,22 +315,19 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     pan,
     gstin,
     noGstin,
-    noFssai,
-    needFssaiHelp,
     fssaiFile,
     tradeFile,
     aadhaarFile,
+    hygieneFile,
   }) => {
     try {
       set({ actionLoading: true });
 
       const formData = new FormData();
 
-      // -------- TEXT FIELDS --------
+      // -------- TEXT --------
       formData.append("pan_number", pan);
-      formData.append("no_gstin", noGstin ? "1" : "0");
-      formData.append("no_fssai", noFssai ? "1" : "0");
-      formData.append("need_fssai_help", needFssaiHelp ? "1" : "0");
+      formData.append("no_gstin", noGstin ? "true" : "false");
 
       if (!noGstin && gstin) {
         formData.append("gstin", gstin);
@@ -325,10 +335,10 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
 
       // -------- FILES --------
       appendFileIfExists(formData, "food_safety_license", fssaiFile);
+      appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
       appendFileIfExists(formData, "trade_license", tradeFile);
       appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
-      appendFileIfExists(formData, "basic_food_hygiene_cert", fssaiFile);
-
+      console.log(formData);
       await onboardApi.add_vendor_legal_docs(formData);
 
       set({
@@ -336,11 +346,81 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
         actionLoading: false,
       });
     } catch (e) {
-      console.log("❌ LEGAL DOC UPLOAD FAILED:", e);
       set({ actionLoading: false });
       throw e;
     }
   },
+  addVendorBusinessInfo: async (formData: FormData) => {
+    try {
+      set({ actionLoading: true });
+      await onboardApi.add_vendor_BusinessInfo(formData);
+
+      set({ actionLoading: false });
+    } catch (e) {
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
+  getVendorBusinessInfo: async () => {
+    try {
+      set({ statusLoading: true });
+
+      const res = await onboardApi.get_vendor_BusinessInfo();
+
+      set({ statusLoading: false });
+
+      return res.data; // 👈 return data to form
+    } catch (e) {
+      set({ statusLoading: false });
+      throw e;
+    }
+  },
+
+  // --------------------------------
+  // ADD MULTIPLE BRANCHES (looped)
+  // --------------------------------
+  addVendorBranches: async (
+    branches: {
+      branch_name: string;
+      address: string;
+      latitude: string;
+      longitude: string;
+    }[]
+  ) => {
+    try {
+      set({ actionLoading: true });
+
+      // Send ONE branch at a time (backend inserts one row)
+      for (const branch of branches) {
+        await onboardApi.add_vendor_Branches(branch);
+      }
+
+      set({ actionLoading: false });
+    } catch (e) {
+      set({ actionLoading: false });
+      throw e;
+    }
+  },
+
+  // --------------------------------
+  // GET BRANCHES
+  // --------------------------------
+  getVendorBranches: async () => {
+    try {
+      set({ statusLoading: true });
+
+      const res = await onboardApi.get_vendor_Branches();
+
+      set({
+        branches: res.data?.data ?? [],
+        statusLoading: false,
+      });
+    } catch (e) {
+      set({ statusLoading: false });
+      throw e;
+    }
+  },
+
   reset: () =>
     set({
       steps: [],

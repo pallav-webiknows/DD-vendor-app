@@ -11,19 +11,15 @@ import {
 
 /* ---------------- TYPES ---------------- */
 
-type FloatingInputType =
-  | "text"
-  | "number"
-  | "email"
-  | "password"
-  | "message";
+type FloatingInputType = "text" | "number" | "email" | "password" | "message";
 
-interface FloatingInputProps extends TextInputProps {
+interface FloatingInputProps extends Omit<TextInputProps, "onChange"> {
   label: string;
   value: string;
   error?: string;
   required?: boolean;
   type?: FloatingInputType;
+  onChange?: (text: string) => void;
 }
 
 /* ---------------- COMPONENT ---------------- */
@@ -34,6 +30,7 @@ export function FloatingInput({
   error,
   required = false,
   type = "text",
+  onChange,
   onFocus,
   onBlur,
   returnKeyType = "next",
@@ -139,6 +136,12 @@ export function FloatingInput({
           {...inputConfig}
           value={value}
           style={[styles.input, isMessage && styles.messageInput]}
+          onChangeText={(text) => {
+            const finalText =
+              type === "number" ? text.replace(/[^0-9]/g, "") : text;
+
+            onChange?.(finalText);
+          }}
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder=""

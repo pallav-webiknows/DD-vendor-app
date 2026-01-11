@@ -1,73 +1,113 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Colors, fontStyle } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 type StepFormProps = {
   onSuccess: () => void;
 };
 
-type Branch = {
+type BranchForm = {
   branchName: string;
   address: string;
- 
 };
 
-const emptyBranch: Branch = {
+const emptyBranch: BranchForm = {
   branchName: "",
   address: "",
 };
 
 const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
-  const [branches, setBranches] = useState<Branch[]>([emptyBranch]);
-  const [csvResponse, setCsvResponse] = useState<any>(null);
+  const { addVendorBranches, getVendorBranches, branches, actionLoading } =
+    useOnboardingStore();
 
-  const updateBranch = (index: number, key: keyof Branch, value: string) => {
-    const updated = [...branches];
+  const [formBranches, setFormBranches] = useState<BranchForm[]>([emptyBranch]);
+
+  // ---------------- LOAD EXISTING BRANCHES ----------------
+  useEffect(() => {
+    const load = async () => {
+      try {
+        await getVendorBranches();
+      } catch {}
+    };
+    load();
+  }, []);
+
+  // useEffect(() => {
+  //   if (branches.length > 0) {
+  //     setFormBranches(
+  //       branches.map((b) => ({
+  //         branchName: b.branch_name ?? "",
+  //         address: b.address ?? "",
+  //       }))
+  //     );
+  //   }
+  // }, [branches]);
+
+  // ---------------- HELPERS ----------------
+  const updateBranch = (
+    index: number,
+    key: keyof BranchForm,
+    value: string
+  ) => {
+    const updated = [...formBranches];
     updated[index][key] = value;
-    setBranches(updated);
+    setFormBranches(updated);
   };
 
   const addBranch = () => {
-    setBranches([...branches, emptyBranch]);
+    setFormBranches([...formBranches, emptyBranch]);
   };
 
   const removeBranch = (index: number) => {
-    setBranches(branches.filter((_, i) => i !== index));
+    setFormBranches(formBranches.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = () => {
-    const isValid = branches.every((b) => b.branchName && b.address);
-    if (!isValid) return;
+  // ---------------- SUBMIT ----------------
+  const handleSubmit = async () => {
+    const isValid = formBranches.every(
+      (b) =>
+        typeof b.branchName === "string" &&
+        typeof b.address === "string" &&
+        b.branchName.trim().length > 0 &&
+        b.address.trim().length > 0
+    );
 
-    console.log("Branches:", branches);
-    onSuccess();
+    if (!isValid) {
+      alert("Please fill all branch name and address fields");
+      return;
+    }
+
+    const payload = formBranches.map((b) => ({
+      branch_name: b.branchName.trim(),
+      address: b.address.trim(),
+      latitude: "19.0760", // hard-coded
+      longitude: "72.8777",
+    }));
+
+    try {
+      await addVendorBranches(payload);
+      setFormBranches([emptyBranch]);
+
+      onSuccess();
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed to save branches");
+    }
   };
 
-  const handleCsvUpload = () => {
-    // mock response – connect API later
-    setCsvResponse({
-      success: true,
-      totalBranches: 5,
-      message: "Branches uploaded successfully",
-    });
-  };
-
+  // ---------------- UI ----------------
   return (
     <View style={styles.container}>
-      {branches.map((branch, index) => (
+      {formBranches.map((branch, index) => (
         <View key={index} style={styles.branchCard}>
-          {/* Header */}
           <View style={styles.cardHeader}>
             <Text style={styles.branchTitle}>Branch {index + 1}</Text>
 
-            {branches.length > 1 && (
-              <TouchableOpacity
-                onPress={() => removeBranch(index)}
-                hitSlop={10}
-              >
+            {formBranches.length > 1 && (
+              <TouchableOpacity onPress={() => removeBranch(index)}>
                 <Ionicons
                   name="trash-outline"
                   size={22}
@@ -79,21 +119,21 @@ const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
 
           <FloatingInput
             label="Branch Name"
-            value={branch.branchName}
             required
+            value={branch.branchName}
             onChange={(val) => updateBranch(index, "branchName", val)}
           />
 
           <FloatingInput
             label="Branch Address"
-            value={branch.address}
             required
+            value={branch.address}
             onChange={(val) => updateBranch(index, "address", val)}
           />
         </View>
       ))}
 
-      {/* Add Branch (small action) */}
+      {/* ADD BRANCH */}
       <TouchableOpacity style={styles.addBranchBtn} onPress={addBranch}>
         <MaterialIcons
           name="add-circle-outline"
@@ -103,24 +143,11 @@ const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
         <Text style={styles.addBranchText}>Add another branch</Text>
       </TouchableOpacity>
 
-      {/* CSV Upload */}
-      <TouchableOpacity style={styles.csvBtn} onPress={handleCsvUpload}>
-        <MaterialIcons name="upload-file" size={18} color={Colors.primary} />
-        <Text style={styles.csvText}>Upload via CSV / Excel</Text>
-      </TouchableOpacity>
-
-      {csvResponse && (
-        <View style={styles.responseBox}>
-          <Text style={styles.responseText}>
-            {JSON.stringify(csvResponse, null, 2)}
-          </Text>
-        </View>
-      )}
-
-      {/* Primary CTA */}
+      {/* SUBMIT */}
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
+        loading={actionLoading}
         onPress={handleSubmit}
         style={styles.submitBtn}
       />
@@ -129,11 +156,12 @@ const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
 };
 
 export default BranchInfoForm;
+
+// ---------------- STYLES ----------------
 const styles = StyleSheet.create({
   container: {
     paddingVertical: 8,
   },
-
   branchCard: {
     padding: 14,
     borderRadius: 10,
@@ -142,60 +170,27 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.textLight,
     marginBottom: 14,
   },
-
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 6,
   },
-
   branchTitle: {
     fontSize: 14,
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
   },
-
   addBranchBtn: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    marginBottom: 12,
+    marginBottom: 16,
   },
-
   addBranchText: {
     marginLeft: 6,
     fontSize: 13,
-    textAlign: "center",
     color: Colors.primary,
     fontFamily: fontStyle.medium,
   },
-
-  csvBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    marginBottom: 14,
-  },
-
-  csvText: {
-    marginLeft: 6,
-    fontSize: 13,
-    color: Colors.primary,
-  },
-
-  responseBox: {
-    backgroundColor: Colors.lightBackground,
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-  },
-
-  responseText: {
-    fontSize: 12,
-    color: Colors.textDark,
-  },
-
   submitBtn: {
     marginTop: 8,
   },

@@ -18,11 +18,7 @@ export const onboardApi = {
   get_payment_status: () =>
     api.get(ENDPOINTS.VENDOR_ONBOARD.GET_PAYMENT_DETAILS),
   add_vendor_branding: (payload: FormData) =>
-    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BRANDING_DETAILS, payload, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }),
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BRANDING_DETAILS, payload),
 
   get_branding_status: () =>
     api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BRANDING_DETAILS),
@@ -30,4 +26,17 @@ export const onboardApi = {
     api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_LEGAL_DOC, payload),
 
   get_vendor_legal_docs: () => api.get(ENDPOINTS.VENDOR_ONBOARD.GET_LEGAL_DOC),
+
+  add_vendor_BusinessInfo: (payload: FormData) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BUSINESS_INFO, payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+  get_vendor_BusinessInfo: () =>
+    api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BUSINESS_INFO),
+  add_vendor_Branches: (payload: any) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BRANCH_DETAILS, payload),
+  get_vendor_Branches: () =>
+    api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BRANCH_DETAILS),
 };

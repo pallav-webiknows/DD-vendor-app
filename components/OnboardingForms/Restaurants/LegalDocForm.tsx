@@ -21,7 +21,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   const [noFssai, setNoFssai] = useState(false);
   const [needFssaiHelp, setNeedFssaiHelp] = useState(false);
   const [noGstin, setNoGstin] = useState(false);
-
+  const [hygieneFile, setHygieneFile] = useState<any>(null);
   const [pan, setPan] = useState("");
   const [gstin, setGstin] = useState("");
   const { addVendorLegalDocs, actionLoading } = useOnboardingStore();
@@ -47,9 +47,8 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         pan,
         gstin,
         noGstin,
-        noFssai,
-        needFssaiHelp,
         fssaiFile,
+        hygieneFile,
         tradeFile,
         aadhaarFile,
       });
@@ -99,7 +98,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         value={pan}
         required
         autoCapitalize="characters"
-        onChange={setPan}
+        onChange={(e) => setPan(e.nativeEvent.text)}
       />
 
       <Text style={styles.helperText}>For e.g. (Card holder: DearDabba)</Text>
@@ -109,7 +108,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           label="GSTIN"
           value={gstin}
           autoCapitalize="characters"
-          onChange={setGstin}
+          onChange={(e) => setGstin(e.nativeEvent.text)}
         />
       )}
 
@@ -141,13 +140,21 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         textColor={Colors.primary}
         onPick={setAadhaarFile}
       />
+      <Text style={styles.sectionTitle}>Basic Food Hygiene Certificate</Text>
 
+      <UploadButton
+        label="Upload here"
+        bgColor={Colors.lightBackground}
+        iconName="document-text-outline"
+        textColor={Colors.primary}
+        onPick={setHygieneFile}
+      />
       {/* -------- SUBMIT -------- */}
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
         loading={actionLoading}
-        onPress={handleSubmit}
+        onPress={() => handleSubmit()}
         style={{ marginTop: 24 }}
       />
     </ScrollView>
