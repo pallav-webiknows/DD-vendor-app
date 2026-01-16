@@ -4,29 +4,34 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { useOnboardingStore } from "@/store/onboarding.store";
+
 type StepFormProps = {
   onSuccess: () => void;
 };
+
 const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
+  /* ---------------- STORE ---------------- */
+  const { addVendorMenuSetup, actionLoading } = useOnboardingStore();
+
   /* ---------------- STATES ---------------- */
   const [cuisine, setCuisine] = useState("");
-  const [businessCategory, setBusinessCategory] = useState("");
-
-  const [menuCard, setMenuCard] = useState<any>(null);
-  const [categoryMenuCard, setCategoryMenuCard] = useState<any>(null);
+  const [menuCards, setMenuCards] = useState<any[]>([]);
   const [csvFile, setCsvFile] = useState<any>(null);
 
   /* ---------------- SUBMIT ---------------- */
-  const handleProceed = () => {
-    const payload = {
-      cuisineType: cuisine,
-      businessCategory,
-      menuCard,
-      categoryMenuCard,
-      csvFile,
-    };
-    onSuccess();
-    console.log("Menu Setup Payload:", payload);
+  const handleProceed = async () => {
+    try {
+      await addVendorMenuSetup({
+        cuisine_type: cuisine,
+        menu_cards: menuCards,
+        menu_items_file: csvFile,
+      });
+
+      onSuccess();
+    } catch (e) {
+      console.error("Menu setup failed", e);
+    }
   };
 
   return (
@@ -34,41 +39,42 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* -------- CARD -------- */}
       <View style={styles.card}>
         {/* Cuisine */}
         <Text style={styles.label}>Cuisine Type</Text>
         <FloatingInput
           label="Add here"
-          placeholder="Eg. veg"
+          placeholder="Eg. Veg, South Indian"
           value={cuisine}
           required
           onChange={setCuisine}
         />
 
-        {/* Upload Menu Card */}
-        <Text style={styles.sectionLabel}>Upload menu card</Text>
+        {/* Upload Menu Cards (MULTIPLE) */}
+        <Text style={styles.sectionLabel}>Upload menu cards</Text>
         <UploadButton
-          label="Upload your menu here"
+          label="Upload menu images"
           bgColor={Colors.primary}
           iconName="camera-outline"
           iconColor={Colors.textLight}
           textColor={Colors.textLight}
           fileType="image"
-          onPick={setMenuCard}
+          onPick={(file) =>
+            setMenuCards((prev) => {
+              const normalized = Array.isArray(file) ? file : [file];
+              return [...prev, ...normalized];
+            })
+          }
         />
-
-        {/* Business Category */}
 
         <View style={styles.divider} />
 
         {/* CSV Upload */}
         <Text style={styles.sectionLabel}>
-          Upload menu items via CSV or excel file.
+          Upload menu items via CSV or Excel
         </Text>
-
         <UploadButton
-          label="Upload your CSV or Excel file"
+          label="Upload CSV / Excel file"
           bgColor={Colors.primary}
           textColor={Colors.textLight}
           iconName="cloud-upload-outline"
@@ -77,15 +83,15 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         />
 
         <Text style={styles.helperText}>
-          Rate card & images will be managed & automated by DearDabba
+          Rate card & images will be managed automatically
         </Text>
       </View>
 
-      {/* Proceed */}
       <PrimaryButton
-        title="Proceed"
+        title={actionLoading ? "Uploading..." : "Proceed"}
         fullWidth
         onPress={handleProceed}
+        disabled={actionLoading}
         style={{ marginBottom: 24 }}
       />
     </ScrollView>
@@ -93,6 +99,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 };
 
 export default MenuSetupForm;
+
 const styles = StyleSheet.create({
   container: {
     paddingBottom: 40,
@@ -123,7 +130,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.gray300,
     marginVertical: 20,
   },
 });

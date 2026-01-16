@@ -6,31 +6,38 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 
 export default function Index() {
-  const { hydrated, token, user, loading: authLoading } = useAuthStore();
+  const {
+    token,
+    user,
+    hydrated,
+    loading: authLoading,
+    isAuthReady,
+  } = useAuthStore();
+
   const { selectedWorkingMode, getSelectedWorkingMode, workingModeLoading } =
     useOnboardingStore();
 
+  /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
 
-  /* ---------------- LANGUAGE BOOTSTRAP ---------------- */
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
-      setHasLanguage(!!lang);
+      setHasLanguage(Boolean(lang));
       setLanguageChecked(true);
     })();
   }, []);
 
-  /* ---------------- PREFETCH STEP-1 (NON BLOCKING) ---------------- */
+  /* ---------------- PREFETCH ONBOARDING DATA ---------------- */
   useEffect(() => {
     if (token && user?.onboarding_completed === 0) {
       getSelectedWorkingMode();
     }
   }, [token, user?.id]);
-  /* ---------------- WAIT FOR CORE BOOTSTRAP ---------------- */
-  if (!languageChecked || !hydrated || authLoading) {
-    // ✅ Added authLoading
+
+  /* ---------------- HARD GATE ---------------- */
+  if (!languageChecked || !isAuthReady()) {
     return (
       <AppLoader
         label={
@@ -39,36 +46,35 @@ export default function Index() {
       />
     );
   }
-  /* ---------------- LANGUAGE ---------------- */
+
+  /* ---------------- LANGUAGE FLOW ---------------- */
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
   }
 
-  /* ---------------- AUTH ---------------- */
+  /* ---------------- AUTH FLOW ---------------- */
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
 
-  if (!user) {
-    return <AppLoader label="Fetching your profile..." />;
-  }
-
   /* ---------------- TERMS ---------------- */
-  if (user.terms_accepted === 0) {
+  if (user!.terms_accepted === 0) {
     return <Redirect href="/(auth)/termCondition" />;
   }
 
   /* ---------------- ONBOARDING DONE ---------------- */
-  if (user.onboarding_completed === 1) {
-    if (user.isVerified === 0 || user.isAdminVerified === 0) {
+  if (user!.onboarding_completed === 1) {
+    if (user!.isVerified === 0 || user!.isAdminVerified === 0) {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
     return <Redirect href="/(branch)" />;
   }
-  if (user?.onboarding_completed === 0 && workingModeLoading) {
+
+  /* ---------------- ONBOARDING IN PROGRESS ---------------- */
+  if (workingModeLoading) {
     return <AppLoader label="Preparing onboarding..." />;
   }
-  /* ---------------- ONBOARDING IN PROGRESS ---------------- */
+
   if (!selectedWorkingMode || selectedWorkingMode.length === 0) {
     return <Redirect href="/(onboarding)/onboardStep1" />;
   }

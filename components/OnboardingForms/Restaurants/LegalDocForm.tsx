@@ -98,7 +98,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         value={pan}
         required
         autoCapitalize="characters"
-        onChange={(e) => setPan(e.nativeEvent.text)}
+        onChange={setPan}
       />
 
       <Text style={styles.helperText}>For e.g. (Card holder: DearDabba)</Text>
@@ -108,7 +108,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           label="GSTIN"
           value={gstin}
           autoCapitalize="characters"
-          onChange={(e) => setGstin(e.nativeEvent.text)}
+          onChange={setGstin}
         />
       )}
 

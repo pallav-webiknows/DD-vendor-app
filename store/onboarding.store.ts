@@ -80,6 +80,12 @@ interface OnboardingState {
     aadhaarFile?: any;
   }) => Promise<void>;
 
+  addVendorMenuSetup: (payload: {
+    cuisine_type: string;
+    menu_cards?: any[];
+    menu_items_file?: any;
+  }) => Promise<void>;
+
   reset: () => void;
 }
 
@@ -95,6 +101,25 @@ const appendFileIfExists = (formData: FormData, key: string, file?: any) => {
     name: asset.name || asset.fileName || "document.jpg",
     type: asset.mimeType || asset.type || "application/octet-stream",
   } as any);
+};
+
+const appendMultipleFiles = (
+  formData: FormData,
+  key: string,
+  files?: any[]
+) => {
+  if (!files || !Array.isArray(files)) return;
+
+  files.forEach((file) => {
+    const asset = file?.assets?.[0] || file;
+    if (!asset?.uri) return;
+
+    formData.append(key, {
+      uri: asset.uri,
+      name: asset.name || asset.fileName || "image.jpg",
+      type: asset.mimeType || asset.type || "image/jpeg",
+    } as any);
+  });
 };
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({
@@ -325,20 +350,21 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
 
       const formData = new FormData();
 
-      // -------- TEXT --------
+      /* ---------------- TEXT FIELDS ---------------- */
       formData.append("pan_number", pan);
-      formData.append("no_gstin", noGstin ? "true" : "false");
+      formData.append("no_gstin", noGstin ? "1" : "0");
 
       if (!noGstin && gstin) {
         formData.append("gstin", gstin);
       }
 
-      // -------- FILES --------
+      /* ---------------- FILE FIELDS ---------------- */
       appendFileIfExists(formData, "food_safety_license", fssaiFile);
-      appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
       appendFileIfExists(formData, "trade_license", tradeFile);
       appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
+      appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
       console.log(formData);
+      /* ---------------- API CALL ---------------- */
       await onboardApi.add_vendor_legal_docs(formData);
 
       set({
@@ -350,6 +376,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       throw e;
     }
   },
+
   addVendorBusinessInfo: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
@@ -417,6 +444,43 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       });
     } catch (e) {
       set({ statusLoading: false });
+      throw e;
+    }
+  },
+
+  addVendorMenuSetup: async ({ cuisine_type, menu_cards, menu_items_file }) => {
+    try {
+      set({ actionLoading: true });
+
+      const formData = new FormData();
+
+      /* ---------- TEXT ---------- */
+      if (cuisine_type) {
+        formData.append("cuisine_type", cuisine_type);
+      }
+
+      /* ---------- IMAGES (MULTIPLE) ---------- */
+      appendMultipleFiles(formData, "menu_cards", menu_cards);
+
+      /* ---------- CSV / EXCEL ---------- */
+      if (menu_items_file) {
+        const asset = menu_items_file?.assets?.[0] || menu_items_file;
+
+        if (asset?.uri) {
+          formData.append("menu_items_file", {
+            uri: asset.uri,
+            name: asset.name || asset.fileName || "menu-items.csv",
+            type: asset.mimeType || asset.type || "text/csv",
+          } as any);
+        }
+      }
+      console.log(formData);
+
+      await onboardApi.add_vendor_MenuSetup(formData);
+
+      set({ actionLoading: false });
+    } catch (e) {
+      set({ actionLoading: false });
       throw e;
     }
   },

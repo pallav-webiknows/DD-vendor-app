@@ -17,6 +17,7 @@ import { useAddressStore } from "@/store/address.store";
 import AddressPickerModal from "@/components/common/AddressMapModel";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import CommonDropdown from "@/components/common/CommonDropDown";
+import RestaurantAddressModal from "./RestaurantAddressModal";
 
 const ALL_DAYS = [
   "Monday",
@@ -46,6 +47,7 @@ type StepFormProps = {
 const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const router = useRouter();
   const { addressData } = useAddressStore();
+  const [open, setOpen] = useState(false);
 
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
@@ -207,6 +209,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     try {
       await addVendorBusinessInfo(formData);
       onSuccess();
+      setOpen(false);
     } catch (e: any) {
       alert(e?.response?.data?.message || "Failed to save business info");
     }
@@ -221,13 +224,13 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Owner’s Full Name"
         required
         value={ownerName}
-        onChange={(e) => setOwnerName(e.nativeEvent.text)}
+        onChange={setOwnerName}
       />
       <FloatingInput
         label="Restaurant Name"
         required
         value={restaurantName}
-        onChange={(e) => setRestaurantName(e.nativeEvent.text)}
+        onChange={setRestaurantName}
       />
 
       {/* Address field behaves like a picker */}
@@ -244,7 +247,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           pointerEvents="none"
         />
       </TouchableOpacity>
-
+      <PrimaryButton
+        title="More Details"
+        fullWidth
+        onPress={() => setOpen(true)}
+      />
       <Divider />
 
       {/* CONTACT DETAILS */}
@@ -257,7 +264,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Email Address"
         required
         value={email}
-        onChange={(e) => setEmail(e.nativeEvent.text)}
+        onChange={setEmail}
       />
       <Text style={styles.successText}>
         You will receive a verification email on this ID
@@ -268,7 +275,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         required
         keyboardType="phone-pad"
         value={mobile}
-        onChange={(e) => setMobile(e.nativeEvent.text)}
+        onChange={setMobile}
       />
 
       <Text style={styles.helperText}>
@@ -296,7 +303,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
             required
             keyboardType="phone-pad"
             value={whatsappNumber}
-            onChange={(e) => setWhatsappNumber(e.nativeEvent.text)}
+            onChange={setWhatsappNumber}
           />
           <Text style={styles.successText}>
             We’ll send an OTP to verify this number
@@ -380,6 +387,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         fullWidth
         loading={actionLoading}
         onPress={() => handleSave()}
+      />
+      <RestaurantAddressModal
+        visible={open}
+        onClose={() => setOpen(false)}
+        onSave={handleSave}
       />
     </ScrollView>
   );

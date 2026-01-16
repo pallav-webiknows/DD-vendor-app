@@ -48,6 +48,11 @@ export const Validators = {
 
     return null;
   },
+  mpin(value: string) {
+    if (!value) return "MPIN is required";
+    if (value.length !== 4) return "MPIN must be 4 digits";
+    return null;
+  },
 
   name(value: string, label = "Name") {
     if (!value) return `${label} is required`;

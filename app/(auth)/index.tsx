@@ -33,12 +33,11 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
     try {
       await sendOtp(phone.value);
       setStep("OTP");
+      startOtpTimer();
     } catch (e) {
       console.log(e);
       alert("Failed to send OTP");
     }
-
-    startOtpTimer();
   };
 
   const handleVerifyOtp = async () => {
@@ -49,7 +48,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
         phone: phone.value,
         otp: otp.join(""),
       });
-      router.replace("/");
+      router.replace("/_redirect");
     } catch (e) {
       console.log(e);
       alert("Invalid OTP");
@@ -193,7 +192,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         id: vendorID.trim(),
         mpin: Number(mpin.join("")),
       });
-      router.replace("/(branch)");
+      router.replace("/_redirect");
     } catch (e: any) {
       setError(e?.response?.data?.message || "Invalid Vendor ID or MPIN");
     }

@@ -20,6 +20,7 @@ interface AuthState {
   hydrated: boolean;
   isRegistered: boolean | null;
 
+  isAuthReady: () => boolean;
   hydrate: () => Promise<void>;
   sendOtp: (phone: string) => Promise<void>;
   verifyOtp: (payload: { phone: string; otp: string }) => Promise<void>;
@@ -34,6 +35,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loading: false,
   hydrated: false,
   isRegistered: null,
+
+  isAuthReady: () => {
+    const { hydrated, token, user } = get();
+    if (!hydrated) return false;
+    if (!token) return true; // unauthenticated but ready
+    return Boolean(user); // authenticated AND profile loaded
+  },
 
   hydrate: async () => {
     try {

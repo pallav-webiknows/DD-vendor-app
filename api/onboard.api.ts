@@ -39,4 +39,10 @@ export const onboardApi = {
     api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_BRANCH_DETAILS, payload),
   get_vendor_Branches: () =>
     api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BRANCH_DETAILS),
+  add_vendor_MenuSetup: (payload: FormData) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_MENU_INFO, payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 };
