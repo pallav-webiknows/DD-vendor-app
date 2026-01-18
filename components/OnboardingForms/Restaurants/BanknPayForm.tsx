@@ -70,7 +70,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
           label=" Account holder name"
           value={accountHolderName}
           required
-          onChange={(e) => setAccountHolderName(e.nativeEvent.text)}
+          onChange={setAccountHolderName}
         />
 
         <FloatingInput
@@ -78,7 +78,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
           value={accountNumber}
           required
           keyboardType="number-pad"
-          onChange={(e) => setAccountNumber(e.nativeEvent.text)}
+          onChange={setAccountNumber}
         />
 
         <FloatingInput
@@ -86,7 +86,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
           value={ifscCode}
           required
           autoCapitalize="characters"
-          onChange={(e) => setIfscCode(e.nativeEvent.text)}
+          onChange={setIfscCode}
         />
       </View>
 

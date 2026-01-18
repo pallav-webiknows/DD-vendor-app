@@ -28,10 +28,7 @@ export default function StepAccordion({
       {/* HEADER */}
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [
-          styles.header,
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.header, pressed && styles.pressed]}
       >
         <View style={styles.row}>
           {/* STATUS DOT */}
@@ -49,18 +46,19 @@ export default function StepAccordion({
 
           {/* TEXT */}
           <View style={styles.textContainer}>
-            <Text style={styles.stepText}>STEP {stepIndex + 1}</Text>
+            <Text style={styles.stepText}>
+              STEP {stepIndex + 1}{" "}
+              {isCompleted && points && (
+                <Text style={styles.points}>
+                  ( Earned {points} / {50} points)
+                </Text>
+              )}
+            </Text>
 
             <Text style={styles.title}>{title}</Text>
 
             {!isActive && shortDisc && (
               <Text style={styles.shortDesc}>{shortDisc}</Text>
-            )}
-
-            {isCompleted && points && (
-              <Text style={styles.points}>
-                Earned {points} / {points} points
-              </Text>
             )}
           </View>
 

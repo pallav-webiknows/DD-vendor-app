@@ -41,7 +41,7 @@ export default function Index() {
     return (
       <AppLoader
         label={
-          authLoading ? "Fetching your profile..." : "Preparing your app..."
+          authLoading ? "Getting your profile..." : "Preparing your app..."
         }
       />
     );

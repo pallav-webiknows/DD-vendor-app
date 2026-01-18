@@ -18,7 +18,7 @@ import {
 
 /* ---------------- CONSTANTS ---------------- */
 
-const IMAGE_BASE_URL = "http://72.62.199.53:3001/";
+const IMAGE_BASE_URL = "https://deardabba.webiknows.cloud/";
 
 type WorkingMode = {
   id: number;
@@ -31,9 +31,9 @@ type WorkingMode = {
 
 export default function OnboardStep1() {
   const [selectedVendor, setSelectedVendor] = useState<WorkingMode | null>(
-    null
+    null,
   );
-  const [selectedOptionIds, setSelectedOptionIds] = useState<number[]>([]);
+  const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null); // ✅ Single selection only
 
   const { width, height } = useWindowDimensions();
   const isSmallScreen = height < 700;
@@ -53,27 +53,21 @@ export default function OnboardStep1() {
 
   /* ---------------- HANDLERS ---------------- */
 
-  const toggleCategory = (optionId: number) => {
-    setSelectedOptionIds((prev) =>
-      prev.includes(optionId)
-        ? prev.filter((id) => id !== optionId)
-        : [...prev, optionId]
-    );
+  const selectCategory = (optionId: number) => {
+    setSelectedOptionId(optionId); // ✅ Single selection
   };
 
   const handleSave = async () => {
-    if (!selectedVendor || selectedOptionIds.length === 0) return;
+    if (!selectedVendor || !selectedOptionId) return; // ✅ Single option check
 
     try {
-      for (const optionId of selectedOptionIds) {
-        await addVendorWorking({
-          mode_id: selectedVendor.id,
-          option_id: optionId,
-        });
-      }
+      await addVendorWorking({
+        mode_id: selectedVendor.id,
+        option_id: selectedOptionId, // ✅ Single option
+      });
 
       // ✅ Go DIRECTLY to Step-2
-      router.replace("/(onboarding)/onboardStep2");
+      router.replace("/_redirect");
     } catch (e) {
       console.error("Failed to save working mode", e);
     }
@@ -113,7 +107,7 @@ export default function OnboardStep1() {
             style={[styles.card, isSmallScreen && styles.cardSmall]}
             onPress={() => {
               setSelectedVendor(item);
-              setSelectedOptionIds([]);
+              setSelectedOptionId(null); // ✅ Reset selection
             }}
           >
             <Image
@@ -134,7 +128,7 @@ export default function OnboardStep1() {
 
             <View style={styles.categoryGrid}>
               {selectedVendor?.options.map((opt) => {
-                const active = selectedOptionIds.includes(opt.id);
+                const active = selectedOptionId === opt.id; // ✅ Single selection check
                 return (
                   <Pressable
                     key={opt.id}
@@ -142,7 +136,7 @@ export default function OnboardStep1() {
                       styles.categoryChip,
                       active && styles.categoryChipActive,
                     ]}
-                    onPress={() => toggleCategory(opt.id)}
+                    onPress={() => selectCategory(opt.id)} // ✅ Single select handler
                   >
                     <Text
                       style={[
@@ -161,11 +155,16 @@ export default function OnboardStep1() {
               title="Save & Continue"
               fullWidth
               loading={workingModeLoading}
-              disabled={selectedOptionIds.length === 0}
+              disabled={!selectedOptionId} // ✅ Single option check
               onPress={handleSave}
             />
 
-            <Pressable onPress={() => setSelectedVendor(null)}>
+            <Pressable
+              onPress={() => {
+                setSelectedVendor(null);
+                setSelectedOptionId(null);
+              }}
+            >
               <Text style={styles.cancel}>Cancel</Text>
             </Pressable>
           </View>

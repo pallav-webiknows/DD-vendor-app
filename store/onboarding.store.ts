@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { onboardApi } from "@/api";
+import { Platform } from "react-native";
 
 /* ---------------- TYPES ---------------- */
 
@@ -69,6 +70,8 @@ interface OnboardingState {
   getVendorBranches: () => Promise<void>;
 
   legalDocsCompleted: boolean;
+  menuSetupCompleted: boolean;
+  getVendorMenuSetupStatus: () => Promise<void>;
 
   addVendorLegalDocs: (payload: {
     pan: string;
@@ -80,11 +83,7 @@ interface OnboardingState {
     aadhaarFile?: any;
   }) => Promise<void>;
 
-  addVendorMenuSetup: (payload: {
-    cuisine_type: string;
-    menu_cards?: any[];
-    menu_items_file?: any;
-  }) => Promise<void>;
+  addVendorMenuSetup: (formData: FormData) => Promise<void>;
 
   reset: () => void;
 }
@@ -106,18 +105,19 @@ const appendFileIfExists = (formData: FormData, key: string, file?: any) => {
 const appendMultipleFiles = (
   formData: FormData,
   key: string,
-  files?: any[]
+  files?: any[],
 ) => {
-  if (!files || !Array.isArray(files)) return;
+  if (!files?.length) return;
 
   files.forEach((file) => {
-    const asset = file?.assets?.[0] || file;
+    const asset = file?.assets?.[0] ?? file;
+
     if (!asset?.uri) return;
 
     formData.append(key, {
       uri: asset.uri,
-      name: asset.name || asset.fileName || "image.jpg",
-      type: asset.mimeType || asset.type || "image/jpeg",
+      name: asset.fileName || asset.name || "image.jpg",
+      type: asset.type || asset.mimeType || "image/jpeg",
     } as any);
   });
 };
@@ -133,6 +133,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   brandingLogo: null,
   brandingCompleted: false,
   legalDocsCompleted: false,
+  menuSetupCompleted: false,
   /* -------- LOADERS -------- */
   statusLoading: false,
   workingModeLoading: false,
@@ -277,12 +278,13 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       throw e;
     }
   },
+
   addVendorBranding: async (file: any) => {
     try {
       set({ actionLoading: true });
 
-      // ✅ Normalize for DocumentPicker & ImagePicker
-      const asset = file?.assets?.[0] || file;
+      // Normalize asset - handle both single asset and assets[0]
+      const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
 
       if (!asset?.uri) {
         throw new Error("Invalid image selected");
@@ -290,27 +292,22 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
 
       const formData = new FormData();
 
+      // Critical: Ensure all three properties for Multer compatibility
       formData.append("brand_logo", {
         uri: asset.uri,
-        name: asset.name || asset.fileName || "brand-logo.jpg",
+        name: asset.fileName || asset.name || `brand-logo-${Date.now()}.jpg`,
         type: asset.mimeType || asset.type || "image/jpeg",
       } as any);
 
-      console.log("📤 UPLOADING FILE:", {
-        uri: asset.uri,
-        name: asset.name,
-        type: asset.mimeType,
-      });
-
+      // Use uploadApi for proper handling
       const res = await onboardApi.add_vendor_branding(formData);
 
       set({
-        brandingLogo: res.data?.brand_logo ?? asset.uri,
+        brandingLogo: res.data?.logoUrl ?? asset.uri,
         brandingCompleted: true,
         actionLoading: false,
       });
     } catch (e) {
-      console.log("❌ BRAND UPLOAD FAILED:", e);
       set({ actionLoading: false });
       throw e;
     }
@@ -341,31 +338,41 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     gstin,
     noGstin,
     fssaiFile,
+    hygieneFile,
     tradeFile,
     aadhaarFile,
-    hygieneFile,
   }) => {
     try {
       set({ actionLoading: true });
 
+      if (!pan?.trim()) {
+        throw new Error("PAN number is required");
+      }
+
       const formData = new FormData();
 
       /* ---------------- TEXT FIELDS ---------------- */
-      formData.append("pan_number", pan);
-      formData.append("no_gstin", noGstin ? "1" : "0");
+      formData.append("pan_number", pan.trim());
+      formData.append("no_gstin", noGstin ? "1" : "0"); // 👈 Fix: String boolean
 
-      if (!noGstin && gstin) {
-        formData.append("gstin", gstin);
+      if (!noGstin && gstin?.trim()) {
+        formData.append("gstin", gstin.trim());
       }
 
-      /* ---------------- FILE FIELDS ---------------- */
+      /* ---------------- FILE FIELDS (Normalized) ---------------- */
       appendFileIfExists(formData, "food_safety_license", fssaiFile);
       appendFileIfExists(formData, "trade_license", tradeFile);
       appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
       appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
-      console.log(formData);
+
+      /* ---------------- DEBUG LOGGING ---------------- */
+      console.log("📤 Legal Docs FormData:");
+      for (const [key, value] of formData.entries() as any) {
+        console.log(key, typeof value === "object" ? value.uri : value);
+      }
+
       /* ---------------- API CALL ---------------- */
-      await onboardApi.add_vendor_legal_docs(formData);
+      const res = await onboardApi.add_vendor_legal_docs(formData);
 
       set({
         legalDocsCompleted: true,
@@ -412,7 +419,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       address: string;
       latitude: string;
       longitude: string;
-    }[]
+    }[],
   ) => {
     try {
       set({ actionLoading: true });
@@ -448,37 +455,43 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     }
   },
 
-  addVendorMenuSetup: async ({ cuisine_type, menu_cards, menu_items_file }) => {
+  getVendorMenuSetupStatus: async () => {
+    try {
+      set({ statusLoading: true });
+      const res = await onboardApi.get_vendor_MenuSetup();
+      set({
+        menuSetupCompleted:
+          !!res.data?.is_completed || !!res.data?.step?.is_completed,
+        statusLoading: false,
+      });
+    } catch (e) {
+      set({ menuSetupCompleted: false, statusLoading: false });
+    }
+  },
+
+  // Replace your addVendorMenuSetup function ONLY:
+  addVendorMenuSetup: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
 
-      const formData = new FormData();
-
-      /* ---------- TEXT ---------- */
-      if (cuisine_type) {
-        formData.append("cuisine_type", cuisine_type);
+      console.log("🍽️ MenuSetup FormData:");
+      for (const pair of (formData as any).entries()) {
+        console.log(
+          pair[0],
+          typeof pair[1] === "object" ? pair[1].uri : pair[1],
+        );
       }
 
-      /* ---------- IMAGES (MULTIPLE) ---------- */
-      appendMultipleFiles(formData, "menu_cards", menu_cards);
-
-      /* ---------- CSV / EXCEL ---------- */
-      if (menu_items_file) {
-        const asset = menu_items_file?.assets?.[0] || menu_items_file;
-
-        if (asset?.uri) {
-          formData.append("menu_items_file", {
-            uri: asset.uri,
-            name: asset.name || asset.fileName || "menu-items.csv",
-            type: asset.mimeType || asset.type || "text/csv",
-          } as any);
-        }
-      }
-      console.log(formData);
-
+      // Call API (same as your other working functions)
       await onboardApi.add_vendor_MenuSetup(formData);
 
-      set({ actionLoading: false });
+      // Refresh status like other functions do
+      // await getVendorMenuSetupStatus();
+
+      set({
+        actionLoading: false,
+        menuSetupCompleted: true,
+      });
     } catch (e) {
       set({ actionLoading: false });
       throw e;

@@ -32,7 +32,7 @@ export default function RootLayout() {
 
   const [isConnected, setIsConnected] = useState(true);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
-    "boot"
+    "boot",
   );
   const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const hydrateAuth = useAuthStore((s) => s.hydrate);

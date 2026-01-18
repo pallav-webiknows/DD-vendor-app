@@ -1,5 +1,5 @@
 import { Colors, fontStyle } from "@/theme";
-import { StyleSheet } from "react-native";
+import { Alert, Image, StyleSheet } from "react-native";
 
 import React, { useState } from "react";
 import { View, Text, ScrollView } from "react-native";
@@ -13,95 +13,125 @@ type StepFormProps = {
   onSuccess: () => void;
 };
 const LegalDocForm = ({ onSuccess }: StepFormProps) => {
-  /* -------------------- STATES -------------------- */
+  /* ---------------- STATES ---------------- */
   const [fssaiFile, setFssaiFile] = useState<any>(null);
   const [tradeFile, setTradeFile] = useState<any>(null);
   const [aadhaarFile, setAadhaarFile] = useState<any>(null);
-
+  const [hygieneFile, setHygieneFile] = useState<any>(null);
   const [noFssai, setNoFssai] = useState(false);
   const [needFssaiHelp, setNeedFssaiHelp] = useState(false);
   const [noGstin, setNoGstin] = useState(false);
-  const [hygieneFile, setHygieneFile] = useState<any>(null);
   const [pan, setPan] = useState("");
   const [gstin, setGstin] = useState("");
+
   const { addVendorLegalDocs, actionLoading } = useOnboardingStore();
-  /* -------------------- SUBMIT -------------------- */
+
+  /* ---------------- NORMALIZE PREVIEW URI ---------------- */
+  const getPreviewUri = (file: any) => {
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+    return asset?.uri || null;
+  };
+
+  /* ---------------- FILE SIZE ---------------- */
+  const getFileSize = (file: any) => {
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+    return asset?.fileSize || null;
+  };
+
+  /* ---------------- SUBMIT ---------------- */
   const handleSubmit = async () => {
-    if (!pan) {
-      alert("PAN is required");
+    // Validation
+    if (!pan.trim()) {
+      Alert.alert("Error", "PAN is required");
       return;
     }
 
-    if (!noGstin && !gstin) {
-      alert("GSTIN is required or select 'No GSTIN'");
+    if (!noGstin && !gstin.trim()) {
+      Alert.alert("Error", "GSTIN is required or select 'No GSTIN'");
       return;
     }
 
     if (!noFssai && !fssaiFile) {
-      alert("Please upload FSSAI certificate or select 'No FSSAI'");
+      Alert.alert("Error", "FSSAI certificate required or select 'No FSSAI'");
+      return;
+    }
+
+    // File size check (10MB like backend)
+    const files = [fssaiFile, tradeFile, aadhaarFile, hygieneFile].filter(
+      Boolean,
+    );
+    const oversizedFile = files.find((file) => {
+      const size = getFileSize(file);
+      return size && size > 10 * 1024 * 1024;
+    });
+
+    if (oversizedFile) {
+      Alert.alert("Error", "Please select files under 10MB");
       return;
     }
 
     try {
       await addVendorLegalDocs({
-        pan,
-        gstin,
+        pan: pan.trim(),
+        gstin: gstin.trim(),
         noGstin,
         fssaiFile,
         hygieneFile,
         tradeFile,
         aadhaarFile,
       });
-
       onSuccess();
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to upload legal documents");
+      Alert.alert(
+        "Upload Failed",
+        e?.response?.data?.message || "Failed to upload legal documents",
+      );
     }
   };
+
+  /* ---------------- RENDER ---------------- */
   return (
     <ScrollView
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* -------- FSSAI -------- */}
+      {/* FSSAI Section */}
       <Text style={styles.sectionTitle}>Food Safety License (FSSAI)</Text>
 
       {!noFssai && (
-        <UploadButton
-          label="Upload here"
-          bgColor={Colors.lightBackground}
-          iconName="document-text-outline"
-          textColor={Colors.primary}
-          onPick={setFssaiFile}
-        />
+        <>
+          <UploadButton
+            label="Upload FSSAI Certificate"
+            bgColor={Colors.lightBackground}
+            iconName="document-text-outline"
+            onPick={setFssaiFile}
+          />
+          {getPreviewUri(fssaiFile) && (
+            <Image
+              source={{ uri: getPreviewUri(fssaiFile) }}
+              style={styles.preview}
+            />
+          )}
+        </>
       )}
 
       <SelectionItem
         type="checkbox"
-        label="I don't have a FSSAI Certificate"
+        label="I don't have FSSAI Certificate"
         selected={noFssai}
         onPress={() => setNoFssai(!noFssai)}
       />
 
-      <SelectionItem
-        type="checkbox"
-        label="Do you need any help on FSSAI License?"
-        selected={needFssaiHelp}
-        onPress={() => setNeedFssaiHelp(!needFssaiHelp)}
-      />
-
-      {/* -------- PAN & GST -------- */}
+      {/* PAN & GST Section */}
       <Text style={styles.sectionTitle}>PAN & GSTIN Details</Text>
 
       <FloatingInput
-        label="Business/Owner PAN"
+        label="Business/Owner PAN *"
         value={pan}
         required
         autoCapitalize="characters"
         onChange={setPan}
       />
-
-      <Text style={styles.helperText}>For e.g. (Card holder: DearDabba)</Text>
 
       {!noGstin && (
         <FloatingInput
@@ -114,47 +144,45 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 
       <SelectionItem
         type="checkbox"
-        label="I don't have a GSTIN number"
+        label="I don't have GSTIN number"
         selected={noGstin}
         onPress={() => setNoGstin(!noGstin)}
       />
 
-      {/* -------- TRADE LICENSE -------- */}
+      {/* Other Documents */}
       <Text style={styles.sectionTitle}>Trade License</Text>
+      <UploadButton label="Upload Trade License" onPick={setTradeFile} />
+      {getPreviewUri(tradeFile) && (
+        <Image
+          source={{ uri: getPreviewUri(tradeFile) }}
+          style={styles.preview}
+        />
+      )}
 
-      <UploadButton
-        label="Upload here"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={setTradeFile}
-      />
+      <Text style={styles.sectionTitle}>Owner ID Proof (Aadhaar)</Text>
+      <UploadButton label="Upload Aadhaar Card" onPick={setAadhaarFile} />
+      {getPreviewUri(aadhaarFile) && (
+        <Image
+          source={{ uri: getPreviewUri(aadhaarFile) }}
+          style={styles.preview}
+        />
+      )}
 
-      {/* -------- AADHAAR -------- */}
-      <Text style={styles.sectionTitle}>Owner ID Proof</Text>
-
-      <UploadButton
-        label="Upload Aadhaar card here"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={setAadhaarFile}
-      />
       <Text style={styles.sectionTitle}>Basic Food Hygiene Certificate</Text>
+      <UploadButton label="Upload Certificate" onPick={setHygieneFile} />
+      {getPreviewUri(hygieneFile) && (
+        <Image
+          source={{ uri: getPreviewUri(hygieneFile) }}
+          style={styles.preview}
+        />
+      )}
 
-      <UploadButton
-        label="Upload here"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={setHygieneFile}
-      />
-      {/* -------- SUBMIT -------- */}
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
         loading={actionLoading}
-        onPress={() => handleSubmit()}
+        disabled={!pan.trim()}
+        onPress={handleSubmit}
         style={{ marginTop: 24 }}
       />
     </ScrollView>
@@ -162,7 +190,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 };
 
 export default LegalDocForm;
-
+/* ---------------- STYLES (Add preview) ---------------- */
 const styles = StyleSheet.create({
   container: {
     paddingBottom: 40,
@@ -180,5 +208,13 @@ const styles = StyleSheet.create({
     color: Colors.textLight,
     marginTop: 4,
     marginBottom: 12,
+  },
+  preview: {
+    width: "100%",
+    height: 120,
+    borderRadius: 8,
+    marginVertical: 8,
+    resizeMode: "contain",
+    backgroundColor: Colors.gray100,
   },
 });

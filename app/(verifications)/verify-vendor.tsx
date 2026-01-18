@@ -1,39 +1,19 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Image, ActivityIndicator } from "react-native";
-import { useRouter } from "expo-router";
+import React from "react";
+import { View, Text, StyleSheet, Image } from "react-native";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle } from "@/theme";
 
 const ApprovalPendingScreen = () => {
-  const router = useRouter();
-  const [approved, setApproved] = useState(false);
-
-  useEffect(() => {
-    const approveTimer = setTimeout(() => {
-      setApproved(true);
-    }, 5000);
-
-    const redirectTimer = setTimeout(() => {
-      router.replace("/(tabs)"); // ✅ tabs root
-    }, 8500);
-
-    return () => {
-      clearTimeout(approveTimer);
-      clearTimeout(redirectTimer);
-    };
-  }, []);
-
   return (
     <GradientScreen>
       <View style={styles.container}>
-        <MessageCard approved={approved} />
+        <MessageCard />
       </View>
     </GradientScreen>
   );
 };
 
-export default ApprovalPendingScreen;
-const MessageCard = ({ approved }: { approved: boolean }) => {
+const MessageCard = () => {
   return (
     <View style={styles.card}>
       <View style={styles.logoCircle}>
@@ -43,23 +23,13 @@ const MessageCard = ({ approved }: { approved: boolean }) => {
         />
       </View>
 
-      {!approved && (
-        <ActivityIndicator
-          size="small"
-          color={Colors.primary}
-          style={{ marginBottom: 12 }}
-        />
-      )}
-
       <Text style={styles.message}>
-        {approved
-          ? "🎉 Your account has been approved!\nRedirecting you to dashboard..."
-          : "Please wait while we verify your details.\nThis usually takes a few moments."}
+        Please wait while we verify your details.{"\n"}
+        This usually takes 2-5 minutes.
       </Text>
     </View>
   );
 };
-
 
 const styles = StyleSheet.create({
   container: {
@@ -102,3 +72,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
+
+export default ApprovalPendingScreen;

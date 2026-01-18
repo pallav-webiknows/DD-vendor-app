@@ -26,7 +26,7 @@ export const ENDPOINTS = {
     ADD_BRANDING_DETAILS: `${vendorApi}/branding`,
     ADD_MPIN: `${vendorApi}/satup-mpin`,
     GET_BUSINESS_INFO: `${vendorApi}/business-information`,
-    GET_MENU_INFO: ``,
+    GET_MENU_INFO: `${vendorApi}/menu-setup`,
     GET_BRANCH_DETAILS: `${vendorApi}/branches`,
     GET_LEGAL_DOC: `${vendorApi}/legal-documentation`,
     GET_PAYMENT_DETAILS: `${vendorApi}/bank-payment`,

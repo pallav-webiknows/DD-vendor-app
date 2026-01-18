@@ -1,71 +1,70 @@
-import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Image, Alert } from "react-native";
+
 import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
-import { SelectionItem } from "@/components/common/selections";
-import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import { Validators, FileValidators } from "@/utils/validator";
 
 type StepFormProps = {
   onSuccess: () => void;
 };
 
-const LegalDocForm = ({ onSuccess }: StepFormProps) => {
-  /* -------------------- STATES -------------------- */
-  const [pan, setPan] = useState("");
-  const [gstin, setGstin] = useState("");
-  const [noGstin, setNoGstin] = useState(false);
+const BrandingForm = ({ onSuccess }: StepFormProps) => {
+  const [logo, setLogo] = useState<any>(null);
 
-  const [fssaiFile, setFssaiFile] = useState<any>(null);
-  const [hygieneFile, setHygieneFile] = useState<any>(null);
-  const [tradeFile, setTradeFile] = useState<any>(null);
-  const [aadhaarFile, setAadhaarFile] = useState<any>(null);
+  const {
+    addVendorBranding,
+    actionLoading,
+    brandingLogo,
+    getVendorBrandingStatus,
+  } = useOnboardingStore();
 
-  const [errors, setErrors] = useState<Record<string, string | null>>({});
+  /* ---------------- FETCH EXISTING BRANDING ---------------- */
+  useEffect(() => {
+    getVendorBrandingStatus();
+  }, [getVendorBrandingStatus]);
 
-  const { addVendorLegalDocs, actionLoading } = useOnboardingStore();
+  /* ---------------- NORMALIZE IMAGE URI ---------------- */
+  const previewUri = useMemo(() => {
+    if (logo?.uri) return logo.uri;
+    if (logo?.assets?.[0]?.uri) return logo.assets[0].uri;
+    if (typeof logo === "string") return logo;
+    if (brandingLogo) return brandingLogo;
+    return null;
+  }, [logo, brandingLogo]);
 
-  /* -------------------- VALIDATION -------------------- */
-  const validateForm = () => {
-    const e: Record<string, string | null> = {};
+  /* ---------------- NORMALIZE FILE SIZE ---------------- */
+  const fileSize = useMemo(() => {
+    if (logo?.size) return logo.size;
+    if (logo?.assets?.[0]?.fileSize) return logo.assets[0].fileSize;
+    return null;
+  }, [logo]);
 
-    e.pan = Validators.pan(pan);
+  /* ---------------- SUBMIT ---------------- */
 
-    if (!noGstin) {
-      e.gstin = Validators.gst(gstin);
+  // In handleProceed - pass normalized asset
+  const handleProceed = async () => {
+    if (!previewUri) {
+      Alert.alert("Error", "Please upload your brand logo");
+      return;
     }
 
-    e.fssaiFile = FileValidators.document(fssaiFile?.name);
-    e.hygieneFile = FileValidators.document(hygieneFile?.name);
-    e.tradeFile = FileValidators.document(tradeFile?.name);
-    e.aadhaarFile = FileValidators.document(aadhaarFile?.name);
-
-    Object.keys(e).forEach((k) => e[k] == null && delete e[k]);
-
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  /* -------------------- SUBMIT -------------------- */
-  const handleSubmit = async () => {
-    if (!validateForm()) return;
+    if (fileSize && fileSize > 10 * 1024 * 1024) {
+      // Match backend 10MB
+      Alert.alert("Error", "Please select an image under 10MB");
+      return;
+    }
 
     try {
-      await addVendorLegalDocs({
-        pan,
-        gstin,
-        noGstin,
-        fssaiFile,
-        hygieneFile,
-        tradeFile,
-        aadhaarFile,
-      });
-
+      // Always pass the logo object (new or existing)
+      await addVendorBranding(logo || { uri: previewUri });
       onSuccess();
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to upload legal documents");
+      Alert.alert(
+        "Upload Failed",
+        e?.response?.data?.message || "Failed to upload brand logo",
+      );
     }
   };
 
@@ -75,141 +74,73 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* ---------------- FSSAI ---------------- */}
-      <Text style={styles.title}>Food Safety License (FSSAI)</Text>
+      <View style={styles.card}>
+        <Text style={styles.title}>Upload Your Brand Outlet Logo</Text>
+        <Text style={styles.subtitle}>Upload your logo for maximum reach</Text>
 
-      <UploadButton
-        label="Upload FSSAI Certificate"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={(file) => {
-          setFssaiFile(file);
-          if (errors.fssaiFile) setErrors((p) => ({ ...p, fssaiFile: null }));
-        }}
-      />
-
-      {errors.fssaiFile && <Text style={styles.error}>{errors.fssaiFile}</Text>}
-
-      {/* ---------------- PAN & GST ---------------- */}
-      <Text style={styles.title}>PAN & GSTIN Details</Text>
-
-      <FloatingInput
-        label="Business / Owner PAN"
-        value={pan}
-        autoCapitalize="characters"
-        required
-        onChange={(e) => {
-          setPan(e.nativeEvent.text);
-          if (errors.pan) setErrors((p) => ({ ...p, pan: null }));
-        }}
-        error={errors.pan}
-      />
-
-      {!noGstin && (
-        <FloatingInput
-          label="GSTIN"
-          value={gstin}
-          autoCapitalize="characters"
-          onChange={(e) => {
-            setGstin(e.nativeEvent.text);
-            if (errors.gstin) setErrors((p) => ({ ...p, gstin: null }));
-          }}
-          error={errors.gstin}
+        <UploadButton
+          label="Upload here"
+          bgColor={Colors.lightBackground}
+          iconName="camera-outline"
+          iconColor={Colors.primary}
+          onPick={setLogo}
+          textColor={Colors.primary}
         />
-      )}
 
-      <SelectionItem
-        type="checkbox"
-        label="I don't have a GSTIN number"
-        selected={noGstin}
-        onPress={() => setNoGstin(!noGstin)}
-      />
-
-      {/* ---------------- TRADE LICENSE ---------------- */}
-      <Text style={styles.title}>Trade License</Text>
-
-      <UploadButton
-        label="Upload Trade License"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={(file) => {
-          setTradeFile(file);
-          if (errors.tradeFile) setErrors((p) => ({ ...p, tradeFile: null }));
-        }}
-      />
-
-      {errors.tradeFile && <Text style={styles.error}>{errors.tradeFile}</Text>}
-
-      {/* ---------------- OWNER ID ---------------- */}
-      <Text style={styles.title}>Owner ID Proof</Text>
-
-      <UploadButton
-        label="Upload Aadhaar / ID Proof"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={(file) => {
-          setAadhaarFile(file);
-          if (errors.aadhaarFile)
-            setErrors((p) => ({ ...p, aadhaarFile: null }));
-        }}
-      />
-
-      {errors.aadhaarFile && (
-        <Text style={styles.error}>{errors.aadhaarFile}</Text>
-      )}
-
-      {/* ---------------- HYGIENE CERT ---------------- */}
-      <Text style={styles.title}>Basic Food Hygiene Certificate</Text>
-
-      <UploadButton
-        label="Upload Hygiene Certificate"
-        bgColor={Colors.lightBackground}
-        iconName="document-text-outline"
-        textColor={Colors.primary}
-        onPick={(file) => {
-          setHygieneFile(file);
-          if (errors.hygieneFile)
-            setErrors((p) => ({ ...p, hygieneFile: null }));
-        }}
-      />
-
-      {errors.hygieneFile && (
-        <Text style={styles.error}>{errors.hygieneFile}</Text>
-      )}
+        {/* -------- IMAGE PREVIEW -------- */}
+        {previewUri && (
+          <Image source={{ uri: previewUri }} style={styles.preview} />
+        )}
+      </View>
 
       {/* ---------------- SUBMIT ---------------- */}
       <PrimaryButton
-        title="Save & Proceed"
+        title="Proceed"
         fullWidth
         loading={actionLoading}
-        onPress={() => handleSubmit()}
-        style={{ marginTop: 32 }}
+        disabled={!previewUri}
+        onPress={handleProceed}
+        style={styles.button}
       />
     </ScrollView>
   );
 };
 
-export default LegalDocForm;
+export default BrandingForm;
 
 /* -------------------- STYLES -------------------- */
 const styles = StyleSheet.create({
   container: {
-    paddingBottom: 40,
+    flexGrow: 1,
+    justifyContent: "space-between",
     backgroundColor: Colors.textLight,
   },
-  title: {
-    fontSize: Typography.h3,
-    fontFamily: fontStyle.medium,
-    color: Colors.textDark,
-    marginTop: 20,
-    marginBottom: 12,
+  card: {
+    backgroundColor: Colors.textLight,
+    borderRadius: 16,
+    marginTop: 16,
   },
-  error: {
-    color: "red",
-    fontSize: 12,
-    marginTop: 4,
+  title: {
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    marginVertical: 4,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontFamily: fontStyle.regular,
+    color: Colors.gray600,
+    marginBottom: 16,
+  },
+  button: {
+    marginTop: 30,
+  },
+  preview: {
+    width: "100%",
+    height: 200,
+    borderRadius: 12,
+    marginVertical: 10,
+    resizeMode: "contain",
+    backgroundColor: Colors.gray100,
   },
 });

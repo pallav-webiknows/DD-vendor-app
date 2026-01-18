@@ -30,13 +30,13 @@ const ALL_DAYS = [
 ];
 
 export const CATEGORY_OPTIONS = [
-  { label: "Restaurants", value: "Restaurants" },
-  { label: "Catering Services", value: "Catering Services" },
-  { label: "Tiffin Services", value: "Tiffin Services" },
-  { label: "Home Chefs", value: "Home Chefs" },
+  { label: "Restaurants", value: "restaurants" },
+  { label: "Catering Services", value: "catering" },
+  { label: "Tiffin Services", value: "tiffin" },
+  { label: "Home Chefs", value: "home_chefs" },
   {
     label: "Restaurants & Catering Services",
-    value: "Restaurants & Catering Services",
+    value: "restaurants_catering",
   },
 ];
 
@@ -52,8 +52,19 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
+  const [isVeg, setIsVeg] = useState<boolean | null>(null);
   const [latitude, setLatitude] = useState<string | null>(null);
   const [longitude, setLongitude] = useState<string | null>(null);
+  const [mediaData, setMediaData] = useState<{
+    directions?: string;
+    images?: {
+      front?: any;
+      right?: any;
+      left?: any;
+      kitchen?: any;
+    };
+    audio?: any;
+  }>({});
 
   // Contact
   const [email, setEmail] = useState("");
@@ -80,7 +91,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
     );
   };
   useEffect(() => {
@@ -101,8 +112,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         // ---------- CATEGORY (OBJECT MATCH) ----------
         setBusinessCategory(
           CATEGORY_OPTIONS.find(
-            (c) => c.value === businessInfo?.business_category
-          ) || null
+            (c) => c.value === businessInfo?.business_category,
+          ) || null,
         );
 
         // ---------- ADDRESS ----------
@@ -143,75 +154,65 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </View>
     );
   }
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+  const appendIfExists = (fd: FormData, key: string, file?: any) => {
+    if (!file) return;
+
+    const asset = file?.assets?.[0] ?? file;
+    if (!asset?.uri) return;
+
+    fd.append(key, {
+      uri: asset.uri,
+      name: asset.fileName || asset.name || `${key}.jpg`,
+      type: asset.mimeType || asset.type || "image/jpeg",
+    } as any);
+  };
+
   const handleSave = async () => {
-    // -------- BASIC VALIDATION --------
-    if (!ownerName || !restaurantName) {
-      alert("Please enter owner name and restaurant name");
-      return;
-    }
-
-    if (!email || !mobile) {
-      alert("Please enter email and mobile number");
-      return;
-    }
-
-    if (!businessCategory) {
-      alert("Please enter business category");
-      return;
-    }
-
-    if (!whatsappSame && !whatsappNumber) {
-      alert("Please enter WhatsApp number");
-      return;
-    }
-
     const formData = new FormData();
-
-    // -------- BASIC INFO --------
+    if (isVeg === null) {
+      alert("Please select food type (Veg / Non-Veg)");
+      return;
+    }
+    // ---------- TEXT ----------
     formData.append("owner_full_name", ownerName);
     formData.append("restaurant_name", restaurantName);
     formData.append("email", email);
     formData.append("mobile_number", mobile);
     formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
     formData.append("business_category", businessCategory.value);
-    formData.append("is_veg", "true"); // later connect toggle
+    formData.append("is_veg", isVeg ? "1" : "0");
 
-    // -------- ADDRESS --------
     formData.append("building_complex_name", address || "NA");
-    formData.append(
-      "latitude",
-      latitude ? String(latitude) : "19.0760" // ✅ hard-coded Mumbai
-    );
-    formData.append("longitude", longitude ? String(longitude) : "72.8777");
+    formData.append("latitude", latitude ?? "19.0760");
+    formData.append("longitude", longitude ?? "72.8777");
 
-    // -------- WORKING DAYS --------
     formData.append("working_days", JSON.stringify(workingDays));
+    formData.append("opening_time", formatTime(openingTime));
+    formData.append("closing_time", formatTime(closingTime));
+
     formData.append("shop_num", "NA");
     formData.append("floor", "0");
     formData.append("pincode", "400001");
     formData.append("landmark", "Near main road");
-    formData.append(
-      "opening_time",
-      openingTime.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    );
 
-    formData.append(
-      "closing_time",
-      closingTime.toLocaleTimeString("en-GB", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    );
+    // ---------- OPTIONAL MEDIA ----------
+    appendIfExists(formData, "front_pic", mediaData?.images?.front);
+    appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
+    appendIfExists(formData, "left_angle_pic", mediaData?.images?.left);
+    appendIfExists(formData, "kitchen_pic", mediaData?.images?.kitchen);
+    appendIfExists(formData, "audio", mediaData?.audio);
 
     try {
       await addVendorBusinessInfo(formData);
       onSuccess();
-      setOpen(false);
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to save business info");
+      alert(e?.response?.data?.message || "Failed");
     }
   };
 
@@ -338,6 +339,22 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         onChange={(e) => setBusinessCategory(e.nativeEvent.text)}
       /> */}
       <Divider />
+      <Text style={styles.sectionTitle}>Food Type</Text>
+
+      <SelectionItem
+        type="radio"
+        label="Pure Veg"
+        selected={isVeg === true}
+        onPress={() => setIsVeg(true)}
+      />
+
+      <SelectionItem
+        type="radio"
+        label="Non Veg"
+        selected={isVeg === false}
+        onPress={() => setIsVeg(false)}
+      />
+
       {/* WORKING DAYS */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={styles.sectionTitle}>Working Days</Text>
@@ -391,7 +408,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <RestaurantAddressModal
         visible={open}
         onClose={() => setOpen(false)}
-        onSave={handleSave}
+        onSave={(data: any) => {
+          setMediaData(data);
+        }}
       />
     </ScrollView>
   );
