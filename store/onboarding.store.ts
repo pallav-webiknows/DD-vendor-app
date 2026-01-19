@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { onboardApi } from "@/api";
-import { Platform } from "react-native";
 
 /* ---------------- TYPES ---------------- */
 
@@ -45,7 +44,7 @@ interface OnboardingState {
   // step-1
   workingModes: WorkingMode[];
   selectedWorkingMode: any[];
-
+  menuSetupCompleted: boolean;
   // loaders (VERY IMPORTANT)
   statusLoading: boolean;
   workingModeLoading: boolean;
@@ -70,8 +69,6 @@ interface OnboardingState {
   getVendorBranches: () => Promise<void>;
 
   legalDocsCompleted: boolean;
-  menuSetupCompleted: boolean;
-  getVendorMenuSetupStatus: () => Promise<void>;
 
   addVendorLegalDocs: (payload: {
     pan: string;
@@ -82,9 +79,8 @@ interface OnboardingState {
     tradeFile?: any;
     aadhaarFile?: any;
   }) => Promise<void>;
-
-  addVendorMenuSetup: (formData: FormData) => Promise<void>;
-
+  addVendorMenuSetup: (payload: FormData) => Promise<void>;
+  getVendorMenuSetupStatus: () => Promise<void>;
   reset: () => void;
 }
 
@@ -455,46 +451,39 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     }
   },
 
-  getVendorMenuSetupStatus: async () => {
-    try {
-      set({ statusLoading: true });
-      const res = await onboardApi.get_vendor_MenuSetup();
-      set({
-        menuSetupCompleted:
-          !!res.data?.is_completed || !!res.data?.step?.is_completed,
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({ menuSetupCompleted: false, statusLoading: false });
-    }
-  },
-
-  // Replace your addVendorMenuSetup function ONLY:
   addVendorMenuSetup: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
 
-      console.log("🍽️ MenuSetup FormData:");
-      for (const pair of (formData as any).entries()) {
-        console.log(
-          pair[0],
-          typeof pair[1] === "object" ? pair[1].uri : pair[1],
-        );
-      }
+      console.log("📤 Menu Setup FormData:");
 
-      // Call API (same as your other working functions)
       await onboardApi.add_vendor_MenuSetup(formData);
 
-      // Refresh status like other functions do
-      // await getVendorMenuSetupStatus();
-
       set({
-        actionLoading: false,
         menuSetupCompleted: true,
+        actionLoading: false,
       });
     } catch (e) {
       set({ actionLoading: false });
       throw e;
+    }
+  },
+
+  getVendorMenuSetupStatus: async () => {
+    try {
+      set({ statusLoading: true });
+
+      const res = await onboardApi.get_vendor_MenuSetup();
+
+      set({
+        menuSetupCompleted: !!res.data?.is_completed,
+        statusLoading: false,
+      });
+    } catch (e) {
+      set({
+        menuSetupCompleted: false,
+        statusLoading: false,
+      });
     }
   },
 
@@ -504,6 +493,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       onboardingCompleted: false,
       workingModes: [],
       legalDocsCompleted: false,
+      menuSetupCompleted: false,
       selectedWorkingMode: [],
       statusLoading: false,
       workingModeLoading: false,

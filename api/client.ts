@@ -33,7 +33,7 @@ uploadApi.interceptors.request.use(async (config) => {
   console.log("URL:", config.baseURL + config.url);
 
   // Always set multipart header for uploads
-  config.headers["Content-Type"] = "multipart/form-data";
+  // config.headers["Content-Type"] = "multipart/form-data";
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

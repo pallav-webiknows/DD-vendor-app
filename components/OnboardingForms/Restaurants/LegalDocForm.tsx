@@ -126,7 +126,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       <Text style={styles.sectionTitle}>PAN & GSTIN Details</Text>
 
       <FloatingInput
-        label="Business/Owner PAN *"
+        label="Business/Owner PAN"
         value={pan}
         required
         autoCapitalize="characters"

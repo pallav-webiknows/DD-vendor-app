@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView,
   View,
@@ -18,6 +18,12 @@ type StepFormProps = {
   onSuccess: () => void;
 };
 
+type NormalizedFile = {
+  uri: string;
+  name: string;
+  type: string;
+};
+
 const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const {
     addVendorMenuSetup,
@@ -26,24 +32,44 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
     getVendorMenuSetupStatus,
   } = useOnboardingStore();
 
-  // Form states
   const [cuisine, setCuisine] = useState("");
-  const [menuCards, setMenuCards] = useState<any[]>([]);
-  const [csvFile, setCsvFile] = useState<any>(null);
+  const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
+  const [csvFile, setCsvFile] = useState<NormalizedFile | null>(null);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-  // Load status on mount
   useEffect(() => {
-    getVendorMenuSetupStatus?.();
+    getVendorMenuSetupStatus();
   }, []);
 
-  // Preview URI helper
-  const getPreviewUri = (file: any) => {
+  /* ---------------- HELPERS ---------------- */
+
+  const normalizeImage = (file: any): NormalizedFile | null => {
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
-    return asset?.uri || null;
+    if (!asset?.uri) return null;
+
+    const uri = asset.uri.startsWith("file://")
+      ? asset.uri
+      : `file://${asset.uri}`;
+
+    const name =
+      asset.fileName ||
+      asset.name ||
+      uri.split("/").pop() ||
+      `image-${Date.now()}.jpg`;
+
+    const getMime = (u: string) => {
+      if (u.endsWith(".png")) return "image/png";
+      if (u.endsWith(".jpg") || u.endsWith(".jpeg")) return "image/jpeg";
+      return "application/octet-stream";
+    };
+
+    return {
+      uri,
+      name,
+      type: asset.mimeType || asset.type || getMime(uri),
+    };
   };
 
-  // File size validation
   const validateFileSize = (file: any, maxSizeMB = 5): boolean => {
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
     if (asset?.fileSize && asset.fileSize > maxSizeMB * 1024 * 1024) {
@@ -53,20 +79,8 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
     return true;
   };
 
-  // CSV validation
-  const handleCsvPick = (file: any) => {
-    if (!validateFileSize(file)) return;
+  /* ---------------- HANDLERS ---------------- */
 
-    const fileName = file?.fileName || "";
-    if (!fileName.toLowerCase().match(/\.(csv|xlsx|xls)$/)) {
-      Alert.alert("Invalid File", "Please select CSV or Excel file");
-      return;
-    }
-    setCsvFile(file);
-    setErrors((prev) => ({ ...prev, csv: "" }));
-  };
-
-  // Menu card handler
   const handleMenuCardPick = (file: any) => {
     if (!validateFileSize(file)) return;
     if (menuCards.length >= 10) {
@@ -74,13 +88,28 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       return;
     }
 
-    const assets = Array.isArray(file.assets) ? file.assets : [file];
-    const newCards = assets.slice(0, 10 - menuCards.length);
-    setMenuCards((prev) => [...prev, ...newCards]);
+    const normalized = normalizeImage(file);
+    if (!normalized) return;
+
+    setMenuCards((prev) => [...prev, normalized]);
     setErrors((prev) => ({ ...prev, menuCards: "" }));
   };
 
-  // Form validation
+  const handleCsvPick = (file: any) => {
+    if (!validateFileSize(file)) return;
+
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+    if (!asset?.uri) return;
+
+    setCsvFile({
+      uri: asset.uri.startsWith("file://") ? asset.uri : `file://${asset.uri}`,
+      name: asset.fileName || `menu_${Date.now()}.csv`,
+      type: "text/csv",
+    });
+
+    setErrors((prev) => ({ ...prev, csv: "" }));
+  };
+
   const validateForm = (): boolean => {
     const newErrors: { [key: string]: string } = {};
 
@@ -93,7 +122,6 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // FIXED SUBMIT HANDLER (matches backend exactly)
   const handleProceed = async () => {
     if (!validateForm()) return;
 
@@ -104,38 +132,20 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         formData.append("cuisine_type", cuisine.trim());
       }
 
-      menuCards.forEach((card, index) => {
-        const asset = Array.isArray(card?.assets) ? card.assets[0] : card;
-
-        if (!asset?.uri) return;
-
-        formData.append("menu_cards", {
-          uri: asset.uri,
-          name: `menu_card_${index}.jpg`,
-          type: asset.type ?? "image/jpeg",
-        } as any);
+      menuCards.forEach((card) => {
+        formData.append("menu_cards", card as any);
       });
 
       if (csvFile) {
-        const asset = Array.isArray(csvFile?.assets)
-          ? csvFile.assets[0]
-          : csvFile;
-
-        if (asset?.uri) {
-          formData.append("menu_items_file", {
-            uri: asset.uri,
-            name: asset.fileName ?? `menu-${Date.now()}.csv`,
-            type: asset.type ?? "text/csv",
-          } as any);
-        }
+        formData.append("menu_items_file", csvFile as any);
       }
 
       await addVendorMenuSetup(formData);
 
+      Alert.alert("Success", "Menu setup completed successfully");
       onSuccess();
     } catch (e: any) {
-      console.error("❌ Menu setup error:", e);
-      Alert.alert("Upload Failed", e?.message || "Please try again");
+      Alert.alert("Upload Failed", e?.message || "Something went wrong");
     }
   };
 
@@ -143,60 +153,45 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
     setMenuCards((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const canAddCard = menuCards.length < 10;
+  /* ---------------- UI ---------------- */
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Errors */}
+    <ScrollView contentContainerStyle={styles.container}>
       {errors.form && <Text style={styles.error}>{errors.form}</Text>}
 
-      {/* Completed Badge */}
       {menuSetupCompleted && (
         <View style={styles.completedBadge}>
           <Text style={styles.completedText}>✅ Menu Setup Completed</Text>
         </View>
       )}
 
-      {/* Cuisine Type */}
       <Text style={styles.label}>Cuisine Type</Text>
       <FloatingInput
         label="Cuisine Type"
-        placeholder="Eg. North Indian, South Indian, Chinese"
+        placeholder="Eg. North Indian, Chinese"
         value={cuisine}
         onChange={setCuisine}
       />
 
-      {/* Menu Cards */}
       <Text style={styles.sectionLabel}>
-        Menu Cards <Text style={styles.counter}>({menuCards.length}/10)</Text>
+        Menu Cards ({menuCards.length}/10)
       </Text>
+
       <UploadButton
-        label={
-          canAddCard
-            ? `Upload Menu Card ${menuCards.length + 1}`
-            : "Max 10 cards reached"
-        }
+        label="Upload Menu Card"
         bgColor={Colors.primary}
         iconName="camera-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}
         fileType="image"
         onPick={handleMenuCardPick}
-        // disabled={!canAddCard}
       />
 
-      {/* Preview */}
       {menuCards.length > 0 && (
         <View style={styles.previewContainer}>
           {menuCards.map((card, index) => (
             <View key={index} style={styles.previewItem}>
-              <Image
-                source={{ uri: getPreviewUri(card) }}
-                style={styles.previewImage}
-              />
+              <Image source={{ uri: card.uri }} style={styles.previewImage} />
               <TouchableOpacity
                 style={styles.removeBtn}
                 onPress={() => removeMenuCard(index)}
@@ -210,26 +205,21 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 
       <View style={styles.divider} />
 
-      {/* CSV Upload */}
-      <Text style={styles.sectionLabel}>Menu Items CSV/Excel</Text>
+      <Text style={styles.sectionLabel}>Menu Items CSV</Text>
+
       <UploadButton
-        label={
-          csvFile
-            ? `Selected: ${csvFile.fileName || "menu.csv"}`
-            : "Upload CSV/Excel"
-        }
+        label={csvFile ? csvFile.name : "Upload CSV"}
         bgColor={Colors.primary}
-        textColor={Colors.textLight}
         iconName="document-outline"
         iconColor={Colors.textLight}
+        textColor={Colors.textLight}
         onPick={handleCsvPick}
       />
 
-      {/* Submit */}
       <PrimaryButton
         title={
           menuSetupCompleted
-            ? "✅ Completed"
+            ? "Completed"
             : actionLoading
               ? "Uploading..."
               : "Save & Proceed"
@@ -247,46 +237,43 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 export default MenuSetupForm;
 
 /* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     paddingBottom: 40,
     backgroundColor: Colors.textLight,
   },
+  error: {
+    color: Colors.brandRed,
+    margin: 16,
+  },
   completedBadge: {
-    backgroundColor: Colors.lightBackground || "#d4edda",
+    backgroundColor: "#d4edda",
     padding: 16,
     borderRadius: 12,
     margin: 16,
     alignItems: "center",
   },
   completedText: {
-    color: Colors.primary || "#155724",
+    color: "#155724",
     fontFamily: fontStyle.semiBold,
     fontSize: 16,
   },
   label: {
-    fontSize: Typography.h2 || 20,
+    fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
-    color: Colors.textDark,
-    marginBottom: 12,
+    margin: 16,
   },
   sectionLabel: {
     fontSize: 16,
     fontFamily: fontStyle.medium,
-    color: Colors.textDark,
-    marginTop: 24,
-    marginBottom: 12,
-  },
-  counter: {
-    color: Colors.primary,
-    fontWeight: "bold",
+    margin: 16,
   },
   previewContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: 16,
-    marginBottom: 8,
+    marginHorizontal: 16,
   },
   previewItem: {
     position: "relative",
@@ -296,13 +283,12 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 12,
-    backgroundColor: Colors.gray100,
   },
   removeBtn: {
     position: "absolute",
     top: -6,
     right: -6,
-    backgroundColor: Colors.brandRed || "#dc3545",
+    backgroundColor: "#dc3545",
     borderRadius: 12,
     width: 28,
     height: 28,
@@ -310,7 +296,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   removeText: {
-    color: Colors.textLight || "#fff",
+    color: "#fff",
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -321,6 +307,5 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     marginHorizontal: 16,
-    marginBottom: 24,
   },
 });

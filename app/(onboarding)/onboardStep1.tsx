@@ -67,7 +67,7 @@ export default function OnboardStep1() {
       });
 
       // ✅ Go DIRECTLY to Step-2
-      router.replace("/_redirect");
+      router.replace("/(onboarding)/onboardStep2");
     } catch (e) {
       console.error("Failed to save working mode", e);
     }
