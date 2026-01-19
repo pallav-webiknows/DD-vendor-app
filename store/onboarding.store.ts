@@ -45,12 +45,14 @@ interface OnboardingState {
   workingModes: WorkingMode[];
   selectedWorkingMode: any[];
   menuSetupCompleted: boolean;
+
   // loaders (VERY IMPORTANT)
   statusLoading: boolean;
   workingModeLoading: boolean;
   actionLoading: boolean;
   brandingLogo: string | null;
   brandingCompleted: boolean;
+  selectedWorkingModeLoading: boolean;
   // actions
   fetchOnboardStatus: () => Promise<void>;
   fetchAllWorkingModes: () => Promise<void>;
@@ -134,7 +136,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   statusLoading: false,
   workingModeLoading: false,
   actionLoading: false,
-
+  selectedWorkingModeLoading: false,
   /* -------- API CALLS -------- */
 
   fetchOnboardStatus: async () => {
@@ -172,17 +174,18 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
 
   getSelectedWorkingMode: async () => {
     try {
-      set({ workingModeLoading: true });
+      set({ selectedWorkingModeLoading: true });
 
       const res = await onboardApi.getSelectedWorkingMode();
+
       set({
         selectedWorkingMode: Array.isArray(res.data?.data) ? res.data.data : [],
-        workingModeLoading: false,
+        selectedWorkingModeLoading: false,
       });
     } catch (e) {
       set({
         selectedWorkingMode: [],
-        workingModeLoading: false,
+        selectedWorkingModeLoading: false,
       });
       throw e;
     }

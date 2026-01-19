@@ -20,6 +20,7 @@ interface FloatingInputProps extends Omit<TextInputProps, "onChange"> {
   required?: boolean;
   type?: FloatingInputType;
   onChange?: (text: string) => void;
+  onSubmitEditing?: () => void;
 }
 
 /* ---------------- COMPONENT ---------------- */
@@ -144,6 +145,8 @@ export function FloatingInput({
           }}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          onSubmitEditing={props.onSubmitEditing}
+          returnKeyType={returnKeyType}
           placeholder=""
           blurOnSubmit={blurOnSubmit}
         />

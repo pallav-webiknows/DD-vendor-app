@@ -8,7 +8,11 @@ import { Colors } from "@/theme";
 import { router } from "expo-router";
 
 export default function OnboardStep2() {
-  const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
+  const {
+    selectedWorkingMode,
+    getSelectedWorkingMode,
+    selectedWorkingModeLoading,
+  } = useOnboardingStore();
 
   /* ---------------- ENSURE WORKING MODE ---------------- */
 
@@ -29,7 +33,7 @@ export default function OnboardStep2() {
 
   /* ---------------- LOADING ---------------- */
 
-  if (!modeId) {
+  if (selectedWorkingModeLoading) {
     return (
       <GradientScreen>
         <CommonHeader />

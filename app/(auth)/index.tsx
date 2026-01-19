@@ -11,7 +11,15 @@ import { Validators } from "@/utils/validator";
 
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Image,
+  Keyboard,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Toast from "react-native-toast-message";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
@@ -32,14 +40,30 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
     // 🔥 Call API here
     try {
       await sendOtp(phone.value);
+      Toast.show({
+        type: "success",
+        text1: "OTP Sent",
+        text2: `OTP sent to ${maskPhone(phone.value)}`,
+        visibilityTime: 2500,
+      });
+
       setStep("OTP");
       startOtpTimer();
     } catch (e) {
       console.log(e);
-      alert("Failed to send OTP");
+      Toast.show({
+        type: "error",
+        text1: "Failed to send OTP",
+        text2: `${e}` || "Please Try again.",
+        visibilityTime: 2500,
+      });
     }
   };
-
+  useEffect(() => {
+    if (isOtpComplete) {
+      Keyboard.dismiss();
+    }
+  }, [isOtpComplete]);
   const handleVerifyOtp = async () => {
     if (!isOtpComplete) return;
 
@@ -48,10 +72,20 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
         phone: phone.value,
         otp: otp.join(""),
       });
+      Toast.show({
+        type: "success",
+        text1: "Login Successful",
+        text2: "Welcome back 👋",
+        visibilityTime: 2500,
+      });
       router.replace("/_redirect");
-    } catch (e) {
-      console.log(e);
-      alert("Invalid OTP");
+    } catch (e: any) {
+      Toast.show({
+        type: "error",
+        text1: "Invalid OTP",
+        text2: e?.response?.data?.message || "Please enter correct OTP",
+        visibilityTime: 2500,
+      });
     }
   };
 
@@ -79,10 +113,21 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
     try {
       await sendOtp(phone.value);
+      Toast.show({
+        type: "info",
+        text1: "OTP Resent",
+        text2: "Check your phone",
+        visibilityTime: 2500,
+      });
       setOtp(Array(6).fill(""));
       startOtpTimer();
-    } catch (e) {
-      alert("Failed to resend OTP");
+    } catch (e: any) {
+      Toast.show({
+        type: "error",
+        text1: "Resend Failed",
+        text2: "Please try again later",
+        visibilityTime: 2500,
+      });
     }
   };
 
@@ -101,6 +146,8 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             keyboardType="phone-pad"
             value={phone.value}
             error={phone.error ?? undefined}
+            returnKeyType="done"
+            onSubmitEditing={handleSendOTP}
             onChange={(text) => {
               phone.setValue(text);
               if (phone.error) phone.setError(null);
@@ -192,9 +239,22 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         id: vendorID.trim(),
         mpin: Number(mpin.join("")),
       });
+      Toast.show({
+        type: "success",
+        text1: "Login Successful",
+        text2: "Welcome back 👋",
+        visibilityTime: 2500,
+      });
+
       router.replace("/_redirect");
     } catch (e: any) {
       setError(e?.response?.data?.message || "Invalid Vendor ID or MPIN");
+      Toast.show({
+        type: "error",
+        text1: "Login Failed",
+        text2: e?.response?.data?.message || "Invalid Vendor ID or MPIN",
+        visibilityTime: 2500,
+      });
     }
   };
   return (
@@ -258,7 +318,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.55 : 0.48}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.54}>
         {isMpinLogin ? (
           <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
         ) : (

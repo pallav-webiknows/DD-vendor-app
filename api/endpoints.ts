@@ -19,7 +19,7 @@ export const ENDPOINTS = {
 
   VENDOR_ONBOARD: {
     ADD_BUSINESS_INFO: `${vendorApi}/business-information`,
-    ADD_MENU_INFO: `${vendorApi}/menu-setup`,
+    ADD_MENU_INFO: `${vendorApi}/add-menu-setup`,
     ADD_BRANCH_DETAILS: `${vendorApi}/branch/create`,
     ADD_LEGAL_DOC: `${vendorApi}/legal-documentation`,
     ADD_PAYMENT_DETAILS: `${vendorApi}/bank-payment-setup`,

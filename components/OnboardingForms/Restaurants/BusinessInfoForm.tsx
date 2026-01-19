@@ -28,6 +28,10 @@ const ALL_DAYS = [
   "Saturday",
   "Sunday",
 ];
+const PERCENTAGE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
+  const value = (i + 5).toString(); // 5 → 15
+  return { label: `${value}%`, value };
+});
 
 export const CATEGORY_OPTIONS = [
   { label: "Restaurants", value: "restaurants" },
@@ -71,7 +75,15 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [mobile, setMobile] = useState("");
   const [whatsappSame, setWhatsappSame] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [restaurantPercentage, setRestaurantPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
 
+  const [cateringPercentage, setCateringPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
   // Category
   const [businessCategory, setBusinessCategory] = useState<{
     label: string;
@@ -138,7 +150,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     loadBusinessInfo();
   }, []);
-
+  const isRestaurantAndCatering =
+    businessCategory?.value === "restaurants_catering";
   // when user comes back from /address with params, update local state
   useEffect(() => {
     if (addressData) {
@@ -147,6 +160,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       setLongitude(addressData.longitude);
     }
   }, [addressData]);
+
+  useEffect(() => {
+    if (!isRestaurantAndCatering) {
+      setRestaurantPercentage(null);
+      setCateringPercentage(null);
+    }
+  }, [isRestaurantAndCatering]);
+
   if (statusLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -174,11 +195,27 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   };
 
   const handleSave = async () => {
+    if (isRestaurantAndCatering) {
+      if (!restaurantPercentage || !cateringPercentage) {
+        alert(
+          "Please select business percentage for both Restaurant and Catering",
+        );
+        return;
+      }
+    }
+
     const formData = new FormData();
     if (isVeg === null) {
       alert("Please select food type (Veg / Non-Veg)");
       return;
     }
+
+    //leter on after api changed
+    //     if (isRestaurantAndCatering) {
+    //   formData.append("restaurant_percentage", restaurantPercentage.value);
+    //   formData.append("catering_percentage", cateringPercentage.value);
+    // }
+
     // ---------- TEXT ----------
     formData.append("owner_full_name", ownerName);
     formData.append("restaurant_name", restaurantName);
@@ -338,6 +375,38 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         value={businessCategory}
         onChange={(e) => setBusinessCategory(e.nativeEvent.text)}
       /> */}
+
+      {isRestaurantAndCatering && (
+        <>
+          <Divider />
+
+          <Text style={styles.sectionTitle}>Business Percentage</Text>
+          <Text style={styles.helperText}>
+            Please select how your business is split
+          </Text>
+
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <CommonDropdown
+                label="Restaurant %"
+                value={restaurantPercentage}
+                options={PERCENTAGE_OPTIONS}
+                onSelect={setRestaurantPercentage}
+              />
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <CommonDropdown
+                label="Catering %"
+                value={cateringPercentage}
+                options={PERCENTAGE_OPTIONS}
+                onSelect={setCateringPercentage}
+              />
+            </View>
+          </View>
+        </>
+      )}
+
       <Divider />
       <Text style={styles.sectionTitle}>Food Type</Text>
 

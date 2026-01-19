@@ -23,8 +23,10 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   const [expandedSteps, setExpandedSteps] = useState<number[]>([]);
 
   useEffect(() => {
-    fetchOnboardStatus();
-  }, []);
+    if (vendorId) {
+      fetchOnboardStatus();
+    }
+  }, [vendorId]);
 
   useEffect(() => {
     if (onboardingCompleted) {
@@ -50,7 +52,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   /* ---------------- AUTO OPEN FIRST INCOMPLETE ---------------- */
 
   const firstIncompleteIndex = flow.steps.findIndex(
-    (step) => !completedUiStepIds.includes(step.id)
+    (step) => !completedUiStepIds.includes(step.id),
   );
 
   const activeStep = firstIncompleteIndex === -1 ? null : firstIncompleteIndex;
@@ -120,7 +122,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
 
   function toggleStep(index: number) {
     setExpandedSteps((prev) =>
-      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
     );
   }
 }

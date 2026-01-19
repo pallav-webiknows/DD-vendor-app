@@ -1,6 +1,13 @@
 import { Colors, Typography, fontStyle } from "@/theme";
 import React, { useEffect, useRef, useState } from "react";
-import { Dimensions, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Dimensions,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 const { width } = Dimensions.get("window");
 
@@ -86,7 +93,8 @@ export const OtpInput = ({
                   handleBackspace(index);
                 }
               }}
-              keyboardType="number-pad"
+              keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
+              returnKeyType="done"
               secureTextEntry={secure}
               textContentType={secure ? "oneTimeCode" : "none"}
               maxLength={1}

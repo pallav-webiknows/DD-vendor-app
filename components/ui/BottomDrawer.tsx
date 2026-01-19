@@ -1,6 +1,14 @@
 import { Colors, fontStyle, Typography } from "@/theme";
 import React from "react";
-import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
+import {
+  Dimensions,
+  Keyboard,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 const { height } = Dimensions.get("window");
@@ -29,17 +37,19 @@ export default function BottomDrawer({
       ) : null}
 
       {/* Drawer */}
-      <View style={[styles.drawer, { height: height * heightPercent }]}>
-        <KeyboardAwareScrollView
-          enableOnAndroid
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
-          contentContainerStyle={styles.content}
-        >
-          {children}
-        </KeyboardAwareScrollView>
-      </View>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={[styles.drawer, { height: height * heightPercent }]}>
+          <KeyboardAwareScrollView
+            enableOnAndroid
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
+            contentContainerStyle={styles.content}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        </View>
+      </TouchableWithoutFeedback>
     </View>
   );
 }
