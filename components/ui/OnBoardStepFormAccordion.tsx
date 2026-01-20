@@ -64,12 +64,18 @@ export default function StepAccordion({
 
           {/* CHEVRON */}
           <View style={styles.chevronSlot}>
-            {isActive && (
+            {isActive ? (
               <Ionicons
                 name="chevron-forward"
                 size={24}
-                color={Colors.textLight}
+                color={Colors.textDark}
                 style={{ transform: [{ rotate: "90deg" }] }}
+              />
+            ) : (
+              <Ionicons
+                name="chevron-forward"
+                size={24}
+                color={Colors.textDark}
               />
             )}
           </View>

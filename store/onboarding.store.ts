@@ -69,7 +69,7 @@ interface OnboardingState {
   branches: VendorBranch[];
   addVendorBranches: (branches: VendorBranch[]) => Promise<void>;
   getVendorBranches: () => Promise<void>;
-
+  deleteVendorWorkingMode: (id: number) => Promise<void>;
   legalDocsCompleted: boolean;
 
   addVendorLegalDocs: (payload: {
@@ -487,6 +487,24 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
         menuSetupCompleted: false,
         statusLoading: false,
       });
+    }
+  },
+  deleteVendorWorkingMode: async (id: number) => {
+    try {
+      set({ actionLoading: true });
+
+      await onboardApi.delete_vendor_workingMode(id);
+
+      // 🔥 RESET ONLY WORKING-MODE RELATED STATE
+      set({
+        selectedWorkingMode: [],
+        onboardingCompleted: false,
+        steps: [],
+        actionLoading: false,
+      });
+    } catch (e) {
+      set({ actionLoading: false });
+      throw e;
     }
   },
 

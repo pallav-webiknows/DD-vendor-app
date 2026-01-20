@@ -9,6 +9,8 @@ export const onboardApi = {
     api.post(ENDPOINTS.WORKING_MODE.SET_VENDOR_WORKING_MODE, payload),
   getSelectedWorkingMode: () =>
     api.get(ENDPOINTS.WORKING_MODE.GET_SELECTED_MODE),
+  delete_vendor_workingMode: (id: number) =>
+    api.delete(ENDPOINTS.WORKING_MODE.DELETE_SELECTED_MODE(id)),
   add_vendor_MPIN: (payload: { mpin: number }) =>
     api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_MPIN, payload),
   get_vendor_mpin_satus: () =>

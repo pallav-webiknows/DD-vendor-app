@@ -1,4 +1,4 @@
-import { View, ScrollView } from "react-native";
+import { View, ScrollView, ActivityIndicator } from "react-native";
 import { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
@@ -39,8 +39,13 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
     }
   }, [onboardingCompleted]);
 
-  if (!flow) return null;
-
+  if (!vendorId || !ONBOARDING_FLOW[vendorId]) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
   const totalSteps = flow.steps.length;
 
   /* ---------------- BACKEND COMPLETED ---------------- */

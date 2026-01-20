@@ -31,7 +31,11 @@ export default function Index() {
 
   /* ---------------- PREFETCH ONBOARDING DATA ---------------- */
   useEffect(() => {
-    if (token && user?.onboarding_completed === 0) {
+    if (
+      token &&
+      user?.onboarding_completed === 0 &&
+      selectedWorkingMode.length === 0
+    ) {
       getSelectedWorkingMode();
     }
   }, [token, user?.id]);
@@ -71,7 +75,7 @@ export default function Index() {
   }
 
   /* ---------------- ONBOARDING IN PROGRESS ---------------- */
-  if (workingModeLoading) {
+  if (token && user?.onboarding_completed === 0 && workingModeLoading) {
     return <AppLoader label="Preparing onboarding..." />;
   }
 

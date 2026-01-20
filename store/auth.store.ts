@@ -40,7 +40,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { hydrated, token, user } = get();
     if (!hydrated) return false;
     if (!token) return true; // unauthenticated but ready
-    return Boolean(user); // authenticated AND profile loaded
+    return !!user; // authenticated AND profile loaded
   },
 
   hydrate: async () => {
@@ -52,9 +52,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      set({ token, hydrated: true });
-
       await get().fetchVendorProfile();
+      set({ token, hydrated: true });
     } catch (e) {
       await removeToken();
       set({
@@ -128,7 +127,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
 
       set({ loading: false });
-      throw e;
     }
   },
   loginWithMpin: async (payload: { id: string; mpin: number }) => {

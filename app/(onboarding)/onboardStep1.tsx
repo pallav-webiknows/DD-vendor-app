@@ -43,6 +43,7 @@ export default function OnboardStep1() {
     workingModes,
     addVendorWorking,
     workingModeLoading,
+    getSelectedWorkingMode,
   } = useOnboardingStore();
 
   /* ---------------- FETCH MODES ---------------- */
@@ -65,7 +66,7 @@ export default function OnboardStep1() {
         mode_id: selectedVendor.id,
         option_id: selectedOptionId, // ✅ Single option
       });
-
+      await getSelectedWorkingMode();
       // ✅ Go DIRECTLY to Step-2
       router.replace("/(onboarding)/onboardStep2");
     } catch (e) {
