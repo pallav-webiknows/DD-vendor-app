@@ -1,14 +1,10 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { Colors, fontStyle } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { SelectionItem } from "@/components/common/selections";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 /* ---------------- TYPES ---------------- */
 type PaymentPeriod = "daily" | "weekly" | "fortnightly" | "monthly";
@@ -32,25 +28,35 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
   const [accountHolderName, setAccountHolderName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifscCode, setIfscCode] = useState("");
-
+  const { addVendorPayment, actionLoading } = useOnboardingStore();
   /* ---------------- PAYMENT STATE ---------------- */
-  const [paymentPeriod, setPaymentPeriod] =
-    useState<PaymentPeriod>("daily");
+  const [paymentPeriod, setPaymentPeriod] = useState<PaymentPeriod>("daily");
 
   /* ---------------- SUBMIT ---------------- */
-  const handleSubmit = () => {
-    const payload = {
-      bankDetails: {
-        accountHolderName,
-        accountNumber,
-        ifscCode,
-      },
-      paymentPeriod,
-    };
- onSuccess();
-    console.log("Bank & Payment Payload:", payload);
-  };
+  const handleSubmit = async () => {
+    if (!accountHolderName || !accountNumber || !ifscCode) {
+      alert("Please fill all bank details");
+      return;
+    }
 
+    const payload = {
+      payment_type: "bank", // 🔒 hardcoded as requested
+      payment_details: {
+        account_holder_name: accountHolderName,
+        account_number: accountNumber,
+        ifsc_code: ifscCode,
+        bank_name: "SBI", // 🔒 hardcoded (can be dynamic later)
+      },
+      payout_period: paymentPeriod,
+    };
+
+    try {
+      await addVendorPayment(payload);
+      onSuccess(); // ✅ move to next onboarding step
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed to save payment details");
+    }
+  };
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -58,9 +64,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
     >
       {/* -------- BANK DETAILS -------- */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          Bank Account Holder Name
-        </Text>
+        <Text style={styles.sectionTitle}>Bank Account Holder Name</Text>
 
         <FloatingInput
           label=" Account holder name"
@@ -88,9 +92,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
 
       {/* -------- PAYMENT SETUP -------- */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
-          Select Your Time- Period
-        </Text>
+        <Text style={styles.sectionTitle}>Select Your Time- Period</Text>
 
         {PAYMENT_OPTIONS.map((item) => (
           <SelectionItem
@@ -111,15 +113,14 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
+        loading={actionLoading}
         onPress={handleSubmit}
-       
       />
     </ScrollView>
   );
 };
 
 export default BanknPayForm;
-
 
 const styles = StyleSheet.create({
   container: {

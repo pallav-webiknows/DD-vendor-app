@@ -1,3 +1,4 @@
+import CateringBusinessInfoForm from "@/components/OnboardingForms/CateringServices/BusinessInfoForm";
 import BanknPayForm from "@/components/OnboardingForms/Restaurants/BanknPayForm";
 import BranchInfoForm from "@/components/OnboardingForms/Restaurants/BranchInfoForm";
 import BrandingForm from "@/components/OnboardingForms/Restaurants/BrandingForm";
@@ -172,7 +173,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
         points: 10,
-        Form: BusinessInfoForm,
+        Form: CateringBusinessInfoForm,
         lockUntilPrevComplete: false,
       },
       {

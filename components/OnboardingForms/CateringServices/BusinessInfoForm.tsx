@@ -1,59 +1,322 @@
-import React, { useState } from 'react'
-import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { Colors, fontStyle, Typography } from '@/theme'
-import { FloatingInput } from '@/components/common/FloatingInput'
-import { PrimaryButton } from '@/components/common/primaryButton'
-import Divider from '@/components/common/Divider'
-import TimeInput from '@/components/common/TimeInput'
-import { SelectionItem, ToggleButton } from '@/components/common/selections'
+import { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Pressable,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { Colors, fontStyle, Typography } from "@/theme";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
+import Divider from "@/components/common/Divider";
+import TimeInput from "@/components/common/TimeInput";
+import { SelectionItem, ToggleButton } from "@/components/common/selections";
+import { useAddressStore } from "@/store/address.store";
+import AddressPickerModal from "@/components/common/AddressMapModel";
+import { useOnboardingStore } from "@/store/onboarding.store";
+import CommonDropdown from "@/components/common/CommonDropDown";
+import RestaurantAddressModal from "./RestaurantAddressModal";
 
 const ALL_DAYS = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-]
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+const PERCENTAGE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
+  const value = (i + 5).toString(); // 5 → 15
+  return { label: `${value}%`, value };
+});
+
+export const CATEGORY_OPTIONS = [
+  { label: "Restaurants", value: "restaurants" },
+  { label: "Catering Services", value: "catering" },
+  { label: "Tiffin Services", value: "tiffin" },
+  { label: "Home Chefs", value: "home_chefs" },
+  {
+    label: "Restaurants & Catering Services",
+    value: "restaurants_catering",
+  },
+];
+
 type StepFormProps = {
   onSuccess: () => void;
 };
-const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
-  // Basic
-  const [ownerName, setOwnerName] = useState('')
-  const [restaurantName, setRestaurantName] = useState('')
-  const [address, setAddress] = useState('')
+
+const CateringBusinessInfoForm = ({ onSuccess }: StepFormProps) => {
+  const router = useRouter();
+  const { addressData } = useAddressStore();
+  const [open, setOpen] = useState(false);
+
+  const [ownerName, setOwnerName] = useState("");
+  const [restaurantName, setRestaurantName] = useState("");
+  const [address, setAddress] = useState("");
+  const [isVeg, setIsVeg] = useState<boolean | null>(null);
+  const [latitude, setLatitude] = useState<string | null>(null);
+  const [longitude, setLongitude] = useState<string | null>(null);
+  const [ranges, setRanges] = useState<Range[]>([
+    { from: "Thane", to: "Mumbai" },
+  ]);
+  const [mediaData, setMediaData] = useState<{
+    directions?: string;
+    images?: {
+      front?: any;
+      right?: any;
+      left?: any;
+      kitchen?: any;
+    };
+    audio?: any;
+  }>({});
 
   // Contact
-  const [email, setEmail] = useState('')
-  const [mobile, setMobile] = useState('')
-  const [whatsappSame, setWhatsappSame] = useState(true)
-  const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [whatsappSame, setWhatsappSame] = useState(true);
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [restaurantPercentage, setRestaurantPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
 
+  const [cateringPercentage, setCateringPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
   // Category
-  const [businessCategory, setBusinessCategory] = useState('')
-  const [subCategory, setSubCategory] = useState('Food Truck')
+  const [businessCategory, setBusinessCategory] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
 
   // Days & Timing
-  const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS)
- const [openingTime, setOpeningTime] = useState<Date>(new Date())
-const [closingTime, setClosingTime] = useState<Date>(new Date())
+  const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
+  const [openingTime, setOpeningTime] = useState<Date>(new Date());
+  const [closingTime, setClosingTime] = useState<Date>(new Date());
+  const {
+    addVendorBusinessInfo,
+    getVendorBusinessInfo,
+    actionLoading,
+    statusLoading,
+  } = useOnboardingStore();
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
-    setWorkingDays(prev =>
-      prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
-    )
+    setWorkingDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
+    );
+  };
+  const updateRange = (index: number, key: "from" | "to", value: string) => {
+    setRanges((prev) =>
+      prev.map((r, i) => (i === index ? { ...r, [key]: value } : r)),
+    );
+  };
+
+  const addMoreRange = () => {
+    const last = ranges[ranges.length - 1];
+    if (!last.from.trim() || !last.to.trim()) {
+      alert("Please fill current range before adding another");
+      return;
+    }
+    setRanges((prev) => [...prev, { from: "", to: "" }]);
+  };
+
+  useEffect(() => {
+    const loadBusinessInfo = async () => {
+      try {
+        const res = await getVendorBusinessInfo();
+        if (!res?.data) return;
+
+        const { businessInfo, addressDetails, workingDays } = res.data;
+
+        // ---------- BUSINESS INFO ----------
+        setOwnerName(businessInfo?.owner_full_name ?? "");
+        setRestaurantName(businessInfo?.restaurant_name ?? "");
+        setEmail(businessInfo?.email ?? "");
+        setMobile(businessInfo?.mobile_number ?? "");
+        setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
+
+        // ---------- CATEGORY (OBJECT MATCH) ----------
+        setBusinessCategory(
+          CATEGORY_OPTIONS.find(
+            (c) => c.value === businessInfo?.business_category,
+          ) || null,
+        );
+
+        // ---------- ADDRESS ----------
+        setAddress(addressDetails?.building_complex_name ?? "");
+        setLatitude(addressDetails?.latitude ?? null);
+        setLongitude(addressDetails?.longitude ?? null);
+
+        // ---------- WORKING DAYS ----------
+        if (Array.isArray(workingDays)) {
+          setWorkingDays(workingDays.map((d) => d.day));
+        }
+
+        // ---------- TIMINGS ----------
+        if (workingDays?.length > 0) {
+          setOpeningTime(new Date(`1970-01-01T${workingDays[0].opening_time}`));
+          setClosingTime(new Date(`1970-01-01T${workingDays[0].closing_time}`));
+        }
+      } catch (e) {
+        console.log("❌ Failed to fetch business info", e);
+      }
+    };
+
+    loadBusinessInfo();
+  }, []);
+  const isRestaurantAndCatering =
+    businessCategory?.value === "restaurants_catering";
+  // when user comes back from /address with params, update local state
+  useEffect(() => {
+    if (addressData) {
+      setAddress(addressData.address);
+      setLatitude(addressData.latitude);
+      setLongitude(addressData.longitude);
+    }
+  }, [addressData]);
+
+  useEffect(() => {
+    if (!isRestaurantAndCatering) {
+      setRestaurantPercentage(null);
+      setCateringPercentage(null);
+    }
+  }, [isRestaurantAndCatering]);
+
+  if (statusLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>Loading business info...</Text>
+      </View>
+    );
   }
+  const formatTime = (date: Date) => {
+    return date.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+  const appendIfExists = (fd: FormData, key: string, file?: any) => {
+    if (!file) return;
+
+    const asset = file?.assets?.[0] ?? file;
+    if (!asset?.uri) return;
+
+    fd.append(key, {
+      uri: asset.uri,
+      name: asset.fileName || asset.name || `${key}.jpg`,
+      type: asset.mimeType || asset.type || "image/jpeg",
+    } as any);
+  };
+  const getValidRanges = () => {
+    return ranges
+      .map((r) => ({
+        from: r.from.trim(),
+        to: r.to.trim(),
+      }))
+      .filter((r) => r.from.length > 0 && r.to.length > 0);
+  };
+
+  const handleSave = async () => {
+    if (isRestaurantAndCatering) {
+      if (!restaurantPercentage || !cateringPercentage) {
+        alert(
+          "Please select business percentage for both Restaurant and Catering",
+        );
+        return;
+      }
+    }
+
+    const formData = new FormData();
+    if (isVeg === null) {
+      alert("Please select food type (Veg / Non-Veg)");
+      return;
+    }
+
+    //leter on after api changed
+    //     if (isRestaurantAndCatering) {
+    //   formData.append("restaurant_percentage", restaurantPercentage.value);
+    //   formData.append("catering_percentage", cateringPercentage.value);
+    // }
+
+    // ---------- TEXT ----------
+    formData.append("owner_full_name", ownerName);
+    formData.append("restaurant_name", restaurantName);
+    formData.append("email", email);
+    formData.append("mobile_number", mobile);
+    formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
+    formData.append("business_category", businessCategory.value);
+    formData.append("is_veg", isVeg ? "1" : "0");
+
+    formData.append("building_complex_name", address || "NA");
+    formData.append("latitude", latitude ?? "19.0760");
+    formData.append("longitude", longitude ?? "72.8777");
+
+    formData.append("working_days", JSON.stringify(workingDays));
+    formData.append("opening_time", formatTime(openingTime));
+    formData.append("closing_time", formatTime(closingTime));
+
+    formData.append("shop_num", "NA");
+    formData.append("floor", "0");
+    formData.append("pincode", "400001");
+    formData.append("landmark", "Near main road");
+
+    // ---------- OPTIONAL MEDIA ----------
+    appendIfExists(formData, "front_pic", mediaData?.images?.front);
+    appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
+    appendIfExists(formData, "left_angle_pic", mediaData?.images?.left);
+    appendIfExists(formData, "kitchen_pic", mediaData?.images?.kitchen);
+    appendIfExists(formData, "audio", mediaData?.audio);
+
+    try {
+      await addVendorBusinessInfo(formData);
+      onSuccess();
+    } catch (e: any) {
+      alert(e?.response?.data?.message || "Failed");
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
       <Text style={styles.sectionTitle}>Basic Details</Text>
 
-      <FloatingInput label="Owner’s Full Name" required value={ownerName} onChange={setOwnerName} />
-      <FloatingInput label="Restaurant Name" required value={restaurantName} onChange={setRestaurantName} />
-      <FloatingInput label="Address" required value={address} onChange={setAddress} />
+      <FloatingInput
+        label="Owner’s Full Name"
+        required
+        value={ownerName}
+        onChange={setOwnerName}
+      />
+      <FloatingInput
+        label="Catering Name"
+        required
+        value={restaurantName}
+        onChange={setRestaurantName}
+      />
 
+      {/* Address field behaves like a picker */}
+      <TouchableOpacity
+        onPress={() => setShowAddressModal(true)}
+        activeOpacity={0.7}
+      >
+        <FloatingInput
+          label="Address"
+          required
+          value={address}
+          onChange={() => {}}
+          editable={false}
+          pointerEvents="none"
+        />
+      </TouchableOpacity>
+      <PrimaryButton
+        title="More Details"
+        fullWidth
+        onPress={() => setOpen(true)}
+      />
       <Divider />
 
       {/* CONTACT DETAILS */}
@@ -62,7 +325,12 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
-      <FloatingInput label="Email Address" required value={email} onChange={setEmail} />
+      <FloatingInput
+        label="Email Address"
+        required
+        value={email}
+        onChange={setEmail}
+      />
       <Text style={styles.successText}>
         You will receive a verification email on this ID
       </Text>
@@ -71,7 +339,6 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
         label="Mobile Number"
         required
         keyboardType="phone-pad"
-        prefix="+91"
         value={mobile}
         onChange={setMobile}
       />
@@ -100,7 +367,6 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
             label="WhatsApp Number"
             required
             keyboardType="phone-pad"
-            prefix="+91"
             value={whatsappNumber}
             onChange={setWhatsappNumber}
           />
@@ -114,35 +380,145 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
 
       {/* BUSINESS CATEGORY */}
       <Text style={styles.sectionTitle}>Business Category</Text>
-      <FloatingInput label="Business Category" required value={businessCategory} onChange={setBusinessCategory} />
-      <FloatingInput label="Sub Category" required value={subCategory} onChange={setSubCategory} />
+      <Text
+        style={{
+          color: Colors.textDark,
+          fontFamily: fontStyle.medium,
+          marginTop: 0,
+          marginBottom: 8,
+        }}
+      >
+        For Example: Restaurants & cafes
+      </Text>
+      <CommonDropdown
+        label="Select Category"
+        value={businessCategory}
+        options={CATEGORY_OPTIONS}
+        onSelect={(item) => setBusinessCategory(item)}
+      />
+      {/* <FloatingInput
+        label="Business Category"
+        required
+        value={businessCategory}
+        onChange={(e) => setBusinessCategory(e.nativeEvent.text)}
+      /> */}
+
+      <View style={styles.sectionCard}>
+        <Text
+          style={{
+            color: Colors.textDark,
+            fontFamily: fontStyle.semiBold,
+            fontSize: Typography.h3,
+            marginVertical: 10,
+          }}
+        >
+          Add your delivery Range locations
+        </Text>
+
+        {ranges.map((range, index) => (
+          <View key={index}>
+            <View style={styles.rangeRow}>
+              <View style={styles.rangeInput}>
+                <FloatingInput
+                  label="From"
+                  value={range.from}
+                  onChangeText={(v) => updateRange(index, "from", v)}
+                />
+              </View>
+
+              <View style={styles.rangeInput}>
+                <FloatingInput
+                  label="To"
+                  value={range.to}
+                  onChangeText={(v) => updateRange(index, "to", v)}
+                />
+              </View>
+            </View>
+          </View>
+        ))}
+
+        <Pressable style={styles.addMoreBtn} onPress={addMoreRange}>
+          <Text style={styles.addMoreText}>＋ Add another delivery range</Text>
+        </Pressable>
+      </View>
+
+      {isRestaurantAndCatering && (
+        <>
+          <Divider />
+
+          <Text style={styles.sectionTitle}>Business Percentage</Text>
+          <Text style={styles.helperText}>
+            Please select how your business is split
+          </Text>
+
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <CommonDropdown
+                label="Restaurant %"
+                value={restaurantPercentage}
+                options={PERCENTAGE_OPTIONS}
+                onSelect={setRestaurantPercentage}
+              />
+            </View>
+
+            <View style={{ flex: 1 }}>
+              <CommonDropdown
+                label="Catering %"
+                value={cateringPercentage}
+                options={PERCENTAGE_OPTIONS}
+                onSelect={setCateringPercentage}
+              />
+            </View>
+          </View>
+        </>
+      )}
 
       <Divider />
+      <Text style={styles.sectionTitle}>Food Type</Text>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          justifyContent: "space-between",
+        }}
+      >
+        <SelectionItem
+          type="radio"
+          label="Pure Veg"
+          selected={isVeg === true}
+          onPress={() => setIsVeg(true)}
+        />
+
+        <SelectionItem
+          type="radio"
+          label="Non Veg"
+          selected={isVeg === false}
+          onPress={() => setIsVeg(false)}
+        />
+      </View>
 
       {/* WORKING DAYS */}
-      <Text style={styles.sectionTitle}>Working Days</Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <Text style={styles.sectionTitle}>Working Days</Text>
+        <ToggleButton
+          label="Select All"
+          value={workingDays.length === ALL_DAYS.length}
+          onChange={(value) => setWorkingDays(value ? ALL_DAYS : [])}
+        />
+      </View>
 
-      <ToggleButton
-        label="Select All Days"
-        value={workingDays.length === ALL_DAYS.length}
-        onChange={(value) => setWorkingDays(value ? ALL_DAYS : [])}
-      />
-<View style={{flexDirection:"row", flexWrap:"wrap"}}>
-
-      {ALL_DAYS.map(day => (
-        <View  key={day} style={{width:"50%"}}>
-
-          <SelectionItem
-           
-            type="checkbox"
-            label={day}
-            selected={workingDays.includes(day)}
-            onPress={() => toggleDay(day)}
-          />
-        </View>
-
-      ))}
-</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+        {ALL_DAYS.map((day) => (
+          <View key={day} style={{ width: "50%" }}>
+            <SelectionItem
+              type="checkbox"
+              label={day}
+              selected={workingDays.includes(day)}
+              onPress={() => toggleDay(day)}
+            />
+          </View>
+        ))}
+      </View>
 
       <Divider />
 
@@ -150,16 +526,39 @@ const [closingTime, setClosingTime] = useState<Date>(new Date())
       <Text style={styles.sectionTitle}>Outlet Timing</Text>
 
       <View style={styles.row}>
-        <TimeInput label="Opening Time" value={openingTime} onChange={setOpeningTime} />
-        <TimeInput label="Closing Time" value={closingTime} onChange={setClosingTime} />
+        <TimeInput
+          label="Opening Time"
+          value={openingTime}
+          onChange={setOpeningTime}
+        />
+        <TimeInput
+          label="Closing Time"
+          value={closingTime}
+          onChange={setClosingTime}
+        />
       </View>
-
-      <PrimaryButton title="Save & Proceed" fullWidth onPress={() =>  onSuccess()} />
+      <AddressPickerModal
+        visible={showAddressModal}
+        onClose={() => setShowAddressModal(false)}
+      />
+      <PrimaryButton
+        title="Save & Proceed"
+        fullWidth
+        loading={actionLoading}
+        onPress={() => handleSave()}
+      />
+      <RestaurantAddressModal
+        visible={open}
+        onClose={() => setOpen(false)}
+        onSave={(data: any) => {
+          setMediaData(data);
+        }}
+      />
     </ScrollView>
-  )
-}
+  );
+};
 
-export default BusinessInfoForm
+export default CateringBusinessInfoForm;
 
 const styles = StyleSheet.create({
   container: {
@@ -170,7 +569,7 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     marginTop: 6,
-    marginBottom: 8,
+    marginBottom: 0,
   },
   helperText: {
     fontSize: Typography.small,
@@ -180,12 +579,37 @@ const styles = StyleSheet.create({
   successText: {
     fontSize: Typography.small,
     color: Colors.primary,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 12,
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
-    marginBottom:20,
+    marginBottom: 20,
   },
-})
+  sectionCard: {
+    backgroundColor: Colors.textLight,
+    borderRadius: 18,
+    marginBottom: 20,
+  },
+
+  rangeRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+
+  rangeInput: {
+    flex: 1,
+  },
+
+  addMoreBtn: {
+    marginTop: 4,
+    alignSelf: "flex-start",
+  },
+
+  addMoreText: {
+    fontSize: Typography.small,
+    color: Colors.primary,
+    fontFamily: fontStyle.semiBold,
+  },
+});

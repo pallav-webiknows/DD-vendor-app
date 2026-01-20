@@ -306,6 +306,6 @@ const styles = StyleSheet.create({
     marginVertical: 24,
   },
   submitBtn: {
-    marginHorizontal: 16,
+    marginTop: 20,
   },
 });

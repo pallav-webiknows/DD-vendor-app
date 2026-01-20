@@ -409,20 +409,27 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
       <Divider />
       <Text style={styles.sectionTitle}>Food Type</Text>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          justifyContent: "space-between",
+        }}
+      >
+        <SelectionItem
+          type="radio"
+          label="Pure Veg"
+          selected={isVeg === true}
+          onPress={() => setIsVeg(true)}
+        />
 
-      <SelectionItem
-        type="radio"
-        label="Pure Veg"
-        selected={isVeg === true}
-        onPress={() => setIsVeg(true)}
-      />
-
-      <SelectionItem
-        type="radio"
-        label="Non Veg"
-        selected={isVeg === false}
-        onPress={() => setIsVeg(false)}
-      />
+        <SelectionItem
+          type="radio"
+          label="Non Veg"
+          selected={isVeg === false}
+          onPress={() => setIsVeg(false)}
+        />
+      </View>
 
       {/* WORKING DAYS */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

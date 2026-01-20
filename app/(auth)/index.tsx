@@ -268,10 +268,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         value={vendorID}
         required
         error={!isVendorValid && vendorID ? "Invalid Vendor ID" : undefined}
-        onChangeText={(text) => {
-          setVendorID(text);
-          if (error) setError(null);
-        }}
+        onChange={setVendorID}
       />
 
       <OtpInput

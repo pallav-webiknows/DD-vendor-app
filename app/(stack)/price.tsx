@@ -25,7 +25,7 @@ const PriceDiscountPage = () => {
   const [discount, setDiscount] = useState(30);
 
   const [discountFor, setDiscountFor] = useState<"food" | "drinks" | "total">(
-    "food"
+    "food",
   );
 
   const [selectedDays, setSelectedDays] = useState<string[]>(daysList);
@@ -38,7 +38,7 @@ const PriceDiscountPage = () => {
 
   const toggleDay = (day: string) => {
     setSelectedDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
     );
   };
 
@@ -55,7 +55,7 @@ const PriceDiscountPage = () => {
 
   const updateSlot = (id: string, key: "start" | "end", value: Date) => {
     setSlots((prev) =>
-      prev.map((slot) => (slot.id === id ? { ...slot, [key]: value } : slot))
+      prev.map((slot) => (slot.id === id ? { ...slot, [key]: value } : slot)),
     );
   };
 
@@ -64,7 +64,7 @@ const PriceDiscountPage = () => {
       <CommonHeader title="Pricing & Discounts" />
 
       <BottomDrawer
-        heightPercent={0.7}
+        heightPercent={0.75}
         headerTitle="Add discounts or promotional prices."
       >
         <View style={styles.container}>

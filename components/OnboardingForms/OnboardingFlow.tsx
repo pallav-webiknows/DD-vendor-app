@@ -20,13 +20,18 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   const { steps, onboardingCompleted, fetchOnboardStatus } =
     useOnboardingStore();
 
-  const [expandedSteps, setExpandedSteps] = useState<number[]>([]);
+  /** ✅ SINGLE ACTIVE STEP (ONLY ONE OPEN AT A TIME) */
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  /* ---------------- FETCH STATUS ---------------- */
 
   useEffect(() => {
     if (vendorId) {
       fetchOnboardStatus();
     }
   }, [vendorId]);
+
+  /* ---------------- REDIRECT WHEN DONE ---------------- */
 
   useEffect(() => {
     if (onboardingCompleted) {
@@ -55,7 +60,11 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
     (step) => !completedUiStepIds.includes(step.id),
   );
 
-  const activeStep = firstIncompleteIndex === -1 ? null : firstIncompleteIndex;
+  useEffect(() => {
+    if (firstIncompleteIndex !== -1) {
+      setActiveIndex(firstIncompleteIndex);
+    }
+  }, [firstIncompleteIndex]);
 
   /* ---------------- STEP SUCCESS ---------------- */
 
@@ -71,6 +80,13 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
     }
 
     await fetchOnboardStatus();
+
+    /** ✅ AUTO-OPEN NEXT STEP */
+    setActiveIndex((prev) => {
+      if (prev === null) return null;
+      const next = prev + 1;
+      return next < flow.steps.length ? next : null;
+    });
   };
 
   /* ---------------- RENDER ---------------- */
@@ -92,7 +108,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
         showsVerticalScrollIndicator={false}
       >
         {flow.steps.map((step, index) => {
-          const isExpanded = expandedSteps.includes(index);
+          const isExpanded = activeIndex === index;
           const isCompleted = completedUiStepIds.includes(step.id);
           const Form = step.Form;
 
@@ -105,12 +121,14 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
               points={step.points}
               isActive={isExpanded}
               isCompleted={isCompleted}
-              onPress={() => toggleStep(index)} // ✅ always allowed
+              onPress={() =>
+                setActiveIndex((prev) => (prev === index ? null : index))
+              }
             >
               {isExpanded && (
                 <Form
                   onSuccess={() => handleSuccess(index)}
-                  readOnly={isCompleted} // 🔥 IMPORTANT
+                  readOnly={isCompleted}
                 />
               )}
             </StepAccordion>
@@ -119,10 +137,4 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
       </ScrollView>
     </View>
   );
-
-  function toggleStep(index: number) {
-    setExpandedSteps((prev) =>
-      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
-    );
-  }
 }

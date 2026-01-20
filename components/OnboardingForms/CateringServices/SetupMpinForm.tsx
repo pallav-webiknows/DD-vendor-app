@@ -3,11 +3,14 @@ import React, { useState } from "react";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 const MPIN_LENGTH = 4;
+
 type StepFormProps = {
   onSuccess: () => void;
 };
+
 const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   const [mpin, setMpin] = useState<string[]>(Array(MPIN_LENGTH).fill(""));
   const [confirmMpin, setConfirmMpin] = useState<string[]>(
@@ -15,19 +18,26 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   );
   const [error, setError] = useState("");
 
-  const isComplete = (pin: string[]) =>
-    pin.every((digit) => digit !== "");
+  const { addVendorMpin, actionLoading } = useOnboardingStore();
 
-  const handleSubmit = () => {
-    if (mpin.join("") !== confirmMpin.join("")) {
+  const isComplete = (pin: string[]) => pin.every((digit) => digit !== "");
+
+  const handleSubmit = async () => {
+    const mpinValue = mpin.join("");
+    const confirmValue = confirmMpin.join("");
+
+    if (mpinValue !== confirmValue) {
       setError("MPIN does not match");
       return;
     }
 
-    setError("");
-    onSuccess()
-    // 👉 call API or onSuccess here
-    console.log("MPIN SET:", mpin.join(""));
+    try {
+      setError("");
+      await addVendorMpin(Number(mpinValue)); // ✅ API CALL
+      onSuccess(); // ✅ move onboarding forward
+    } catch (e) {
+      setError("Failed to set MPIN. Try again.");
+    }
   };
 
   const isButtonDisabled =
@@ -37,11 +47,9 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
 
   return (
     <View style={styles.container}>
-      {/* MPIN */}
       <Text style={styles.label}>Add MPIN</Text>
       <OtpInput value={mpin} onChange={setMpin} length={MPIN_LENGTH} />
 
-      {/* CONFIRM MPIN */}
       <Text style={styles.label}>Confirm MPIN</Text>
       <OtpInput
         value={confirmMpin}
@@ -54,6 +62,7 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
       <PrimaryButton
         title="Proceed"
         fullWidth
+        loading={actionLoading}
         disabled={isButtonDisabled}
         onPress={handleSubmit}
       />
@@ -63,26 +72,15 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
 
 export default SetupMpinForm;
 
-
 const styles = StyleSheet.create({
   container: {
     gap: 16,
   },
-
-  title: {
+  label: {
     fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 8,
   },
-
-  label: {
-    fontSize: Typography.h3,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.textDark,
-    textAlign:"center"
-  },
-
   error: {
     color: Colors.brandRed,
     fontSize: 12,

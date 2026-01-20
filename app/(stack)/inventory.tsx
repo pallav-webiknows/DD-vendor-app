@@ -7,7 +7,7 @@ import CommonHeader from "@/components/common/stackHeader";
 
 export default function InventoryScreen() {
   const [trackInventory, setTrackInventory] = useState<"auto" | "manual">(
-    "auto"
+    "auto",
   );
   const [quickMark, setQuickMark] = useState<"auto" | "manual">("auto");
 
@@ -68,7 +68,7 @@ export default function InventoryScreen() {
     <GradientScreen>
       {/* Header */}
       <CommonHeader title="Track inventory" />
-      <BottomDrawer heightPercent={0.7}>
+      <BottomDrawer heightPercent={0.8}>
         <View style={{ padding: 16 }}>
           {/* Section: Track Inventory */}
           <Text

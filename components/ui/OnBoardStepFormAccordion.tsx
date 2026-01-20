@@ -62,7 +62,7 @@ export default function StepAccordion({
             )}
           </View>
 
-          {/* CHEVRON (only when active) */}
+          {/* CHEVRON */}
           <View style={styles.chevronSlot}>
             {isActive && (
               <Ionicons
@@ -91,31 +91,25 @@ export default function StepAccordion({
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   wrapper: {
     marginBottom: 16,
   },
-
   wrapperActive: {
-    flex: 1, // allows full-height usage in focused mode
+    flex: 1,
   },
-
   header: {
     padding: 14,
-    // backgroundColor: Colors.lightBackground,
-    // borderRadius: 14,
   },
-
   pressed: {
     opacity: 0.9,
   },
-
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
   },
-
   dot: {
     height: 24,
     width: 24,
@@ -124,35 +118,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-
   dotActive: {
     backgroundColor: Colors.primary,
     borderWidth: 2,
     borderColor: Colors.lightBackground,
   },
-
   dotCompleted: {
     backgroundColor: Colors.primary,
   },
-
   textContainer: {
     flex: 1,
   },
-
   stepText: {
     fontSize: 14,
     textTransform: "uppercase",
     color: Colors.gray600,
     marginBottom: 4,
   },
-
   title: {
     fontFamily: fontStyle.medium,
     fontSize: Typography.h2,
     lineHeight: LineHeight.relaxed,
     color: Colors.textDark,
   },
-
   shortDesc: {
     marginTop: 4,
     fontSize: 14,
@@ -160,19 +148,16 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     color: Colors.gray600,
   },
-
   points: {
     marginTop: 6,
     fontSize: 12,
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },
-
   chevronSlot: {
     width: 18,
     alignItems: "flex-end",
   },
-
   body: {
     marginTop: 10,
     padding: 16,
@@ -180,7 +165,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     flex: 1,
   },
-
   bodyContent: {
     paddingBottom: 24,
   },
