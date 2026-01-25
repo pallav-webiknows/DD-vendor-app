@@ -16,7 +16,6 @@ export default function Index() {
 
   const { selectedWorkingMode, getSelectedWorkingMode, workingModeLoading } =
     useOnboardingStore();
-
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
@@ -68,7 +67,7 @@ export default function Index() {
 
   /* ---------------- ONBOARDING DONE ---------------- */
   if (user!.onboarding_completed === 1) {
-    if (user!.isVerified === 0 || user!.isAdminVerified === 0) {
+    if (user!.isAdminVerified === 0) {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
     return <Redirect href="/(branch)" />;

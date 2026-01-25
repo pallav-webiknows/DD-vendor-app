@@ -18,6 +18,7 @@ import AddressPickerModal from "@/components/common/AddressMapModel";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import RestaurantAddressModal from "./RestaurantAddressModal";
+import { Validators } from "@/utils/validator";
 
 const ALL_DAYS = [
   "Monday",
@@ -34,10 +35,10 @@ const PERCENTAGE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
 });
 
 export const CATEGORY_OPTIONS = [
-  { label: "Restaurants", value: "restaurants" },
-  { label: "Catering Services", value: "catering" },
-  { label: "Tiffin Services", value: "tiffin" },
-  { label: "Home Chefs", value: "home_chefs" },
+  { label: "Restaurant", value: "Restaurant" },
+  { label: "Catering Services", value: "Catering" },
+  { label: "Tiffin Services", value: "Tiffin_service" },
+  { label: "Home Chefs", value: "Home_chef" },
   {
     label: "Restaurants & Catering Services",
     value: "restaurants_catering",
@@ -94,6 +95,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
   const [openingTime, setOpeningTime] = useState<Date>(new Date());
   const [closingTime, setClosingTime] = useState<Date>(new Date());
+  const [timeError, setTimeError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<{
+    ownerName?: string;
+    restaurantName?: string;
+    email?: string;
+    mobile?: string;
+    whatsapp?: string;
+  }>({});
   const {
     addVendorBusinessInfo,
     getVendorBusinessInfo,
@@ -193,8 +202,47 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       type: asset.mimeType || asset.type || "image/jpeg",
     } as any);
   };
+  const validateTimings = (open: Date, close: Date) => {
+    if (!open || !close) return "Opening and closing time are required";
 
+    const openMinutes = open.getHours() * 60 + open.getMinutes();
+    const closeMinutes = close.getHours() * 60 + close.getMinutes();
+
+    if (closeMinutes <= openMinutes) {
+      return "Closing time must be after opening time";
+    }
+
+    return null;
+  };
   const handleSave = async () => {
+    const newErrors: typeof errors = {};
+
+    const ownerErr = Validators.name(ownerName, "Owner name");
+    if (ownerErr) newErrors.ownerName = ownerErr;
+
+    const restErr = Validators.required(restaurantName, "Restaurant name");
+    if (restErr) newErrors.restaurantName = restErr;
+
+    const emailErr = Validators.email(email);
+    if (emailErr) newErrors.email = emailErr;
+
+    const mobileErr = Validators.mobile(mobile);
+    if (mobileErr) newErrors.mobile = mobileErr;
+
+    if (!whatsappSame) {
+      const waErr = Validators.mobile(whatsappNumber);
+      if (waErr) newErrors.whatsapp = waErr;
+    }
+    const timingError = validateTimings(openingTime, closingTime);
+    if (timingError) {
+      setTimeError(timingError);
+      return;
+    }
+    setTimeError(null);
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) return;
     if (isRestaurantAndCatering) {
       if (!restaurantPercentage || !cateringPercentage) {
         alert(
@@ -224,7 +272,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
     formData.append("business_category", businessCategory.value);
     formData.append("is_veg", isVeg ? "1" : "0");
-
+    formData.append("address", address);
     formData.append("building_complex_name", address || "NA");
     formData.append("latitude", latitude ?? "19.0760");
     formData.append("longitude", longitude ?? "72.8777");
@@ -262,13 +310,23 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Owner’s Full Name"
         required
         value={ownerName}
-        onChange={setOwnerName}
+        error={errors.ownerName}
+        onChange={(v) => {
+          setOwnerName(v);
+          if (errors.ownerName)
+            setErrors((e) => ({ ...e, ownerName: undefined }));
+        }}
       />
       <FloatingInput
         label="Restaurant Name"
         required
         value={restaurantName}
-        onChange={setRestaurantName}
+        error={errors.restaurantName}
+        onChange={(v) => {
+          setRestaurantName(v);
+          if (errors.restaurantName)
+            setErrors((e) => ({ ...e, restaurantName: undefined }));
+        }}
       />
 
       {/* Address field behaves like a picker */}
@@ -302,7 +360,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         label="Email Address"
         required
         value={email}
-        onChange={setEmail}
+        error={errors.email}
+        onChange={(v) => {
+          setEmail(v);
+          if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
+        }}
       />
       <Text style={styles.successText}>
         You will receive a verification email on this ID
@@ -313,7 +375,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         required
         keyboardType="phone-pad"
         value={mobile}
-        onChange={setMobile}
+        error={errors.mobile}
+        onChange={(v) => {
+          setMobile(v);
+          if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
+        }}
       />
 
       <Text style={styles.helperText}>
@@ -341,7 +407,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
             required
             keyboardType="phone-pad"
             value={whatsappNumber}
-            onChange={setWhatsappNumber}
+            error={errors.whatsapp}
+            onChange={(v) => {
+              setWhatsappNumber(v);
+              if (errors.whatsapp)
+                setErrors((e) => ({ ...e, whatsapp: undefined }));
+            }}
           />
           <Text style={styles.successText}>
             We’ll send an OTP to verify this number
@@ -463,14 +534,28 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         <TimeInput
           label="Opening Time"
           value={openingTime}
-          onChange={setOpeningTime}
+          onChange={(t) => {
+            setOpeningTime(t);
+            if (timeError) setTimeError(null);
+          }}
         />
         <TimeInput
           label="Closing Time"
           value={closingTime}
-          onChange={setClosingTime}
+          onChange={(t) => {
+            setClosingTime(t);
+            if (timeError) setTimeError(null);
+          }}
         />
       </View>
+      {timeError && (
+        <Text
+          style={{ color: Colors.brandRed, fontSize: 12, marginBottom: 10 }}
+        >
+          {timeError}
+        </Text>
+      )}
+
       <AddressPickerModal
         visible={showAddressModal}
         onClose={() => setShowAddressModal(false)}

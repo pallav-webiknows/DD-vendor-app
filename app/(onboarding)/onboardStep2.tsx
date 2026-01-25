@@ -57,7 +57,7 @@ export default function OnboardStep2() {
     );
   }, [modeId]);
 
-  /* ---------------- LOADING / GUARD ---------------- */
+  /* ---------------- LOADING ---------------- */
 
   if (selectedWorkingModeLoading || !modeId) {
     return (
@@ -77,7 +77,8 @@ export default function OnboardStep2() {
   return (
     <GradientScreen>
       <CommonHeader onBackPress={handleChangeWorkingMode} />
-      <OnboardingFlow vendorId={modeId} />
+      {/* key forces clean remount when mode changes */}
+      <OnboardingFlow key={modeId} vendorId={modeId} />
     </GradientScreen>
   );
 }

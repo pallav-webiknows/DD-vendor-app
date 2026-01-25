@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 
 const ApprovalPendingScreen = () => {
   return (
@@ -25,7 +25,7 @@ const MessageCard = () => {
 
       <Text style={styles.message}>
         Please wait while we verify your details.{"\n"}
-        This usually takes 2-5 minutes.
+        This usually takes 48 hours.
       </Text>
     </View>
   );
@@ -51,22 +51,22 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   logoCircle: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
   },
   logo: {
-    width: 90,
-    height: 90,
+    width: 100,
+    height: 100,
     resizeMode: "contain",
   },
   message: {
     textAlign: "center",
-    fontSize: 14,
+    fontSize: Typography.body,
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
     lineHeight: 20,

@@ -58,13 +58,12 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
 
     try {
       // Always pass the logo object (new or existing)
-      await addVendorBranding(logo || { uri: previewUri });
+      const res = await addVendorBranding(logo || { uri: previewUri });
+      console.log(res);
       onSuccess();
     } catch (e: any) {
-      Alert.alert(
-        "Upload Failed",
-        e?.response?.data?.message || "Failed to upload brand logo",
-      );
+      console.log(e.message);
+      Alert.alert("Upload Failed", e?.message || "Failed to upload brand logo");
     }
   };
 

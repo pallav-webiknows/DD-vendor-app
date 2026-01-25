@@ -1,5 +1,5 @@
-import { View, ScrollView, ActivityIndicator } from "react-native";
-import { useEffect, useState } from "react";
+import { View, ScrollView, ActivityIndicator, Text } from "react-native";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
 
@@ -8,73 +8,96 @@ import TopProgressStepper from "../ui/TopProgressStepper";
 import StepAccordion from "../ui/OnBoardStepFormAccordion";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { BACKEND_TO_UI_STEP_MAP } from "@/constants/onboardingStepMap";
+import { Colors } from "@/theme";
+
+/* ---------------- TYPES ---------------- */
 
 type OnboardingFlowProps = {
-  vendorId: keyof typeof ONBOARDING_FLOW;
+  vendorId: number;
 };
 
-export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
-  const router = useRouter();
-  const flow = ONBOARDING_FLOW[vendorId];
+/* ---------------- COMPONENT ---------------- */
 
-  const { steps, onboardingCompleted, fetchOnboardStatus } =
+export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
+  /* ---------------- HOOKS (ALWAYS RUN) ---------------- */
+
+  const router = useRouter();
+
+  const { steps, onboardingCompleted, fetchOnboardStatus, statusLoading } =
     useOnboardingStore();
 
-  /** ✅ SINGLE ACTIVE STEP (ONLY ONE OPEN AT A TIME) */
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  /* ---------------- RESOLVE FLOW SAFELY ---------------- */
+
+  const flow = useMemo(() => {
+    return ONBOARDING_FLOW[vendorId as keyof typeof ONBOARDING_FLOW] ?? null;
+  }, [vendorId]);
+
+  const totalSteps = flow?.steps.length ?? 0;
 
   /* ---------------- FETCH STATUS ---------------- */
 
   useEffect(() => {
-    if (vendorId) {
-      fetchOnboardStatus();
-    }
-  }, [vendorId]);
+    fetchOnboardStatus();
+  }, []);
 
   /* ---------------- REDIRECT WHEN DONE ---------------- */
 
   useEffect(() => {
-    if (onboardingCompleted) {
-      router.replace("/verify-vendor" as any);
-    }
-  }, [onboardingCompleted]);
+    if (!onboardingCompleted) return;
 
-  if (!vendorId || !ONBOARDING_FLOW[vendorId]) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-  const totalSteps = flow.steps.length;
+    // Delay ensures hooks settle before unmount
+    const t = setTimeout(() => {
+      router.replace("/verify-vendor" as any);
+    }, 0);
+
+    return () => clearTimeout(t);
+  }, [onboardingCompleted]);
 
   /* ---------------- BACKEND COMPLETED ---------------- */
 
-  const completedUiStepIds = steps
-    .filter((s) => s.is_completed === 1)
-    .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
-    .filter(Boolean);
+  const completedUiStepIds = useMemo(() => {
+    if (!flow) return [];
 
-  const completedIndexes = flow.steps
-    .map((step, index) => (completedUiStepIds.includes(step.id) ? index : null))
-    .filter((i): i is number => i !== null);
+    return steps
+      .filter((s) => s.is_completed === 1)
+      .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
+      .filter(Boolean);
+  }, [steps, flow]);
 
-  /* ---------------- AUTO OPEN FIRST INCOMPLETE ---------------- */
+  const completedIndexes = useMemo(() => {
+    if (!flow) return [];
 
-  const firstIncompleteIndex = flow.steps.findIndex(
-    (step) => !completedUiStepIds.includes(step.id),
-  );
+    return flow.steps
+      .map((step, index) =>
+        completedUiStepIds.includes(step.id) ? index : null,
+      )
+      .filter((i): i is number => i !== null);
+  }, [flow, completedUiStepIds]);
+
+  /* ---------------- FIRST INCOMPLETE ---------------- */
+
+  const firstIncompleteIndex = useMemo(() => {
+    if (!flow) return null;
+
+    const idx = flow.steps.findIndex(
+      (step) => !completedUiStepIds.includes(step.id),
+    );
+
+    return idx === -1 ? null : idx;
+  }, [flow, completedUiStepIds]);
 
   useEffect(() => {
-    if (firstIncompleteIndex !== -1) {
-      setActiveIndex(firstIncompleteIndex);
-    }
+    setActiveIndex(firstIncompleteIndex);
   }, [firstIncompleteIndex]);
 
   /* ---------------- STEP SUCCESS ---------------- */
 
   const handleSuccess = async (index: number) => {
-    const step = flow.steps[index];
+    const step = flow?.steps[index];
+    if (!step) return;
+
     const pointsEarned = step.points ?? 0;
 
     if (pointsEarned > 0) {
@@ -86,18 +109,27 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
 
     await fetchOnboardStatus();
 
-    /** ✅ AUTO-OPEN NEXT STEP */
     setActiveIndex((prev) => {
-      if (prev === null) return null;
-      const next = prev + 1;
-      return next < flow.steps.length ? next : null;
+      const next = index + 1;
+      return flow && next < flow.steps.length ? next : null;
     });
   };
+
+  /* ---------------- GUARD UI ONLY ---------------- */
+
+  if (!flow || (statusLoading && steps.length === 0)) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   /* ---------------- RENDER ---------------- */
 
   return (
     <View style={{ flex: 1 }}>
+      {/* PROGRESS */}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <TopProgressStepper
           total={totalSteps}
@@ -105,6 +137,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
         />
       </View>
 
+      {/* STEPS */}
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
@@ -126,15 +159,32 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
               points={step.points}
               isActive={isExpanded}
               isCompleted={isCompleted}
-              onPress={() =>
-                setActiveIndex((prev) => (prev === index ? null : index))
-              }
+              onPress={() => {
+                if (isCompleted) {
+                  Toast.show({
+                    type: "success",
+                    text1: "Step already completed",
+                    text2: "You cannot edit this step again",
+                  });
+                  return;
+                }
+                setActiveIndex((prev) => (prev === index ? null : index));
+              }}
             >
-              {isExpanded && (
-                <Form
-                  onSuccess={() => handleSuccess(index)}
-                  readOnly={isCompleted}
-                />
+              {isExpanded && !isCompleted && (
+                <Form onSuccess={() => handleSuccess(index)} />
+              )}
+
+              {isExpanded && isCompleted && (
+                <Text
+                  style={{
+                    color: Colors.gray600,
+                    paddingVertical: 12,
+                    textAlign: "center",
+                  }}
+                >
+                  This step is already completed
+                </Text>
               )}
             </StepAccordion>
           );

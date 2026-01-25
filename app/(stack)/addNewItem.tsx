@@ -22,7 +22,7 @@ const AddNewItem = () => {
   onSearchPress={() => console.log("Searching:", search)}
   onMicPress={() => console.log("Voice search")}
  /> */}
-      <BottomDrawer heightPercent={0.8}>
+      <BottomDrawer heightPercent={0.9}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}

@@ -27,7 +27,7 @@ export const ChipFilledTabBar: React.FC<Props> = ({
 }) => {
   const initialIndex = Math.max(
     0,
-    initialTabKey ? tabs.findIndex((t) => t.key === initialTabKey) : 0
+    initialTabKey ? tabs.findIndex((t) => t.key === initialTabKey) : 0,
   );
 
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -93,17 +93,18 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingVertical: 4,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     borderRadius: 10,
     marginRight: 10,
     borderWidth: 1.5,
     borderColor: "transparent",
-    backgroundColor: Colors.gray300,
+    backgroundColor: Colors.lightBackground,
   },
   activeChip: {
-    backgroundColor: Colors.lightTransparentGreen,
+    backgroundColor: Colors.glassGreen,
     borderColor: Colors.darkGreen,
-    borderWidth: 1.5,
+    borderWidth: 1.2,
+    fontFamily: fontStyle.regular,
   },
   chipText: {
     fontFamily: fontStyle.regular,

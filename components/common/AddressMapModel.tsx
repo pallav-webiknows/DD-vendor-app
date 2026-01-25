@@ -676,6 +676,7 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     flex: 1,
+    marginVertical: 6,
   },
   input: {
     backgroundColor: "#F8FAFC",

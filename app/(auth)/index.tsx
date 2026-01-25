@@ -151,6 +151,9 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             onChange={(text) => {
               phone.setValue(text);
               if (phone.error) phone.setError(null);
+              if (text.length <= 10) {
+                if (phone.error) phone.setError(null);
+              }
             }}
             required
           />

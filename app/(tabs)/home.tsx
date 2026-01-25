@@ -94,7 +94,7 @@ export default function MenuInsightsScreen() {
                 />
               }
               label="Edit items"
-               onPressButton={() => router.push("/(stack)/edit-item")}
+              onPressButton={() => router.push("/(stack)/edit-item")}
             />
             <ActionCard
               icon={
@@ -105,7 +105,7 @@ export default function MenuInsightsScreen() {
                 />
               }
               label="Edit category"
-               onPressButton={() => router.push("/(stack)/edit-category")}
+              onPressButton={() => router.push("/(stack)/edit-category")}
             />
             <ActionCard
               icon={
@@ -116,6 +116,7 @@ export default function MenuInsightsScreen() {
                 />
               }
               label="Highlight items"
+              onPressButton={() => router.push("/(stack)/highligh-items")}
             />
           </View>
         </View>

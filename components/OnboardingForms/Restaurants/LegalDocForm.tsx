@@ -1,17 +1,19 @@
 import { Colors, fontStyle } from "@/theme";
-import { Alert, Image, StyleSheet } from "react-native";
-import React, { useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { Alert, Image, StyleSheet, ScrollView, View, Text } from "react-native";
+import React, { useEffect, useState } from "react";
 
 import UploadButton from "@/components/common/UploadFile";
 import { SelectionItem } from "@/components/common/selections";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import { Validators, FileValidators } from "@/utils/validator";
 
 type StepFormProps = {
   onSuccess: () => void;
 };
+
+const MAX_FILE_MB = 10;
 
 const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   /* ---------------- STATES ---------------- */
@@ -21,7 +23,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   const [hygieneFile, setHygieneFile] = useState<any>(null);
 
   const [noFssai, setNoFssai] = useState(false);
-  const [needFssaiHelp, setNeedFssaiHelp] = useState(false); // ✅ NEW STATE
+  const [needFssaiHelp, setNeedFssaiHelp] = useState(false);
   const [noGstin, setNoGstin] = useState(false);
 
   const [pan, setPan] = useState("");
@@ -29,43 +31,97 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 
   const { addVendorLegalDocs, actionLoading } = useOnboardingStore();
 
-  /* ---------------- HELPERS ---------------- */
-  const getPreviewUri = (file: any) => {
-    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
-    return asset?.uri || null;
-  };
+  /* ---------------- FILE HELPERS ---------------- */
+  const getAsset = (file: any) =>
+    Array.isArray(file?.assets) ? file.assets[0] : file;
 
-  const getFileSize = (file: any) => {
-    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
-    return asset?.fileSize || null;
+  const getPreviewUri = (file: any) => getAsset(file)?.uri || null;
+
+  const getFileName = (file: any) => getAsset(file)?.name || "";
+
+  const getFileSize = (file: any) => getAsset(file)?.fileSize || 0;
+
+  const validateFileSize = (file: any, maxMB = MAX_FILE_MB) => {
+    const size = getFileSize(file);
+    if (size > maxMB * 1024 * 1024) {
+      return `File size must be under ${maxMB}MB`;
+    }
+    return null;
+  };
+  useEffect(() => {
+    if (noFssai) {
+      setFssaiFile(null);
+    }
+  }, [noFssai]);
+  useEffect(() => {
+    if (noGstin) {
+      setGstin("");
+    }
+  }, [noGstin]);
+
+  /* ---------------- VALIDATION ---------------- */
+  const validateForm = () => {
+    // PAN
+    const panError = Validators.pan(pan.trim());
+    if (panError) return panError;
+
+    // GST
+    if (!noGstin && !gstin.trim()) {
+      return "Please enter GSTIN or select 'I don’t have GSTIN'";
+    }
+
+    if (!noGstin) {
+      const gstError = Validators.gst(gstin.trim());
+      if (gstError) return "Invalid GSTIN format";
+    }
+
+    // FSSAI
+    if (!noFssai) {
+      if (!fssaiFile)
+        return "Please upload FSSAI certificate or select 'I don’t have FSSAI'";
+
+      const typeError = FileValidators.document(getFileName(fssaiFile));
+      if (typeError) return typeError;
+
+      const sizeError = validateFileSize(fssaiFile);
+      if (sizeError) return sizeError;
+    }
+
+    // Trade License
+    if (tradeFile) {
+      const typeError = FileValidators.document(getFileName(tradeFile));
+      if (typeError) return typeError;
+
+      const sizeError = validateFileSize(tradeFile);
+      if (sizeError) return sizeError;
+    }
+
+    // Aadhaar
+    if (aadhaarFile) {
+      const typeError = FileValidators.image(getFileName(aadhaarFile));
+      if (typeError) return typeError;
+
+      const sizeError = validateFileSize(aadhaarFile);
+      if (sizeError) return sizeError;
+    }
+
+    // Hygiene Certificate
+    if (hygieneFile) {
+      const typeError = FileValidators.document(getFileName(hygieneFile));
+      if (typeError) return typeError;
+
+      const sizeError = validateFileSize(hygieneFile);
+      if (sizeError) return sizeError;
+    }
+
+    return null;
   };
 
   /* ---------------- SUBMIT ---------------- */
   const handleSubmit = async () => {
-    if (!pan.trim()) {
-      Alert.alert("Error", "PAN is required");
-      return;
-    }
-
-    if (!noGstin && !gstin.trim()) {
-      Alert.alert("Error", "GSTIN is required or select 'No GSTIN'");
-      return;
-    }
-
-    if (!noFssai && !fssaiFile) {
-      Alert.alert("Error", "FSSAI certificate required or select 'No FSSAI'");
-      return;
-    }
-
-    const files = [fssaiFile, tradeFile, aadhaarFile, hygieneFile].filter(
-      Boolean,
-    );
-    const oversized = files.find(
-      (file) => getFileSize(file) && getFileSize(file)! > 10 * 1024 * 1024,
-    );
-
-    if (oversized) {
-      Alert.alert("Error", "Please select files under 10MB");
+    const error = validateForm();
+    if (error) {
+      Alert.alert("Validation Error", error);
       return;
     }
 
@@ -78,6 +134,8 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         hygieneFile,
         tradeFile,
         aadhaarFile,
+        noFssai, // ✅ ADD
+        needFssaiHelp,
       });
 
       onSuccess();
@@ -99,6 +157,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       <Section title="Food Safety License (FSSAI)">
         {!noFssai && (
           <>
+            <Text style={styles.hintText}>**Only PDF Allowed</Text>
             <UploadButton
               label="Upload FSSAI Certificate"
               bgColor={Colors.lightBackground}
@@ -106,7 +165,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
               onPick={setFssaiFile}
             />
             {getPreviewUri(fssaiFile) && (
-              <Preview uri={getPreviewUri(fssaiFile)} />
+              <Preview uri={getPreviewUri(fssaiFile)} file={fssaiFile} />
             )}
           </>
         )}
@@ -138,17 +197,24 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           label="Business / Owner PAN"
           value={pan}
           required
+          placeholder="ABCDE1234F"
           autoCapitalize="characters"
+          error={pan ? (Validators.pan(pan) ?? undefined) : undefined}
           onChange={setPan}
         />
-
+        <Text style={styles.helperText}>Pan Card: ABCDE1234F</Text>
         {!noGstin && (
-          <FloatingInput
-            label="GSTIN"
-            value={gstin}
-            autoCapitalize="characters"
-            onChange={setGstin}
-          />
+          <>
+            <FloatingInput
+              label="GSTIN"
+              value={gstin}
+              autoCapitalize="characters"
+              editable={!noGstin}
+              error={gstin ? (Validators.gst(gstin) ?? undefined) : undefined}
+              onChange={setGstin}
+            />
+            <Text style={styles.helperText}>GST No: 22ABCDE1234F1Z5</Text>
+          </>
         )}
 
         <SelectionItem
@@ -161,16 +227,20 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 
       {/* ================= OTHER DOCS ================= */}
       <Section title="Trade License">
+        <Text style={styles.hintText}>**Only PDF Allowed</Text>
         <UploadButton
           label="Upload Trade License"
           bgColor={Colors.lightBackground}
           iconName="document-text-outline"
           onPick={setTradeFile}
         />
-        {getPreviewUri(tradeFile) && <Preview uri={getPreviewUri(tradeFile)} />}
+        {getPreviewUri(tradeFile) && (
+          <Preview uri={getPreviewUri(tradeFile)} file={tradeFile} />
+        )}
       </Section>
 
       <Section title="Owner ID Proof (Aadhaar)">
+        <Text style={styles.hintText}>**Only PNG/JPG Allowed</Text>
         <UploadButton
           label="Upload Aadhaar Card"
           bgColor={Colors.lightBackground}
@@ -178,11 +248,12 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           onPick={setAadhaarFile}
         />
         {getPreviewUri(aadhaarFile) && (
-          <Preview uri={getPreviewUri(aadhaarFile)} />
+          <Preview uri={getPreviewUri(aadhaarFile)} file={aadhaarFile} />
         )}
       </Section>
 
       <Section title="Basic Food Hygiene Certificate">
+        <Text style={styles.hintText}>**Only PDF Allowed</Text>
         <UploadButton
           label="Upload Certificate"
           bgColor={Colors.lightBackground}
@@ -190,7 +261,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           onPick={setHygieneFile}
         />
         {getPreviewUri(hygieneFile) && (
-          <Preview uri={getPreviewUri(hygieneFile)} />
+          <Preview uri={getPreviewUri(hygieneFile)} file={hygieneFile} />
         )}
       </Section>
 
@@ -223,9 +294,35 @@ const Section = ({
   </View>
 );
 
-const Preview = ({ uri }: { uri: string }) => (
-  <Image source={{ uri }} style={styles.preview} />
-);
+const Preview = ({ uri, file }: { uri: string; file?: any }) => {
+  // Move these helpers INSIDE Preview component
+  const getAsset = (f: any) => (Array.isArray(f?.assets) ? f.assets[0] : f);
+  const getFileName = (f: any) => getAsset(f)?.name || "";
+
+  const fileName = getFileName(file || {});
+  const fileExt = fileName ? fileName.split(".").pop()?.toLowerCase() : null;
+
+  // PDF: Show filename with icon
+  if (fileExt === "pdf") {
+    return (
+      <View style={styles.previewContainer}>
+        <View style={styles.pdfPlaceholder}>
+          <Text style={styles.pdfIcon}>📄</Text>
+          <Text style={styles.fileName} numberOfLines={1}>
+            {fileName || "Document"}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  // Images: Show actual preview
+  return (
+    <View style={styles.previewContainer}>
+      <Image source={{ uri }} style={styles.imagePreview} />
+    </View>
+  );
+};
 
 /* ---------------- STYLES ---------------- */
 
@@ -235,7 +332,13 @@ const styles = StyleSheet.create({
     paddingBottom: 48,
     backgroundColor: Colors.textLight,
   },
-
+  hintText: {
+    fontSize: 11,
+    fontFamily: fontStyle.regular,
+    color: Colors.brandRed,
+    marginBottom: 12,
+    fontWeight: "600", // Small bold effect for "**"
+  },
   section: {
     marginBottom: 24,
   },
@@ -244,14 +347,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 12,
   },
 
   helperText: {
     fontSize: 12,
     color: Colors.gray600,
-    marginTop: 6,
     marginLeft: 6,
+    marginBottom: 12,
   },
 
   preview: {
@@ -261,5 +363,40 @@ const styles = StyleSheet.create({
     marginTop: 10,
     resizeMode: "contain",
     backgroundColor: Colors.gray100,
+  },
+  previewContainer: {
+    width: "100%",
+    height: 130,
+    borderRadius: 10,
+    marginTop: 10,
+    backgroundColor: Colors.gray100,
+    overflow: "hidden",
+  },
+
+  imagePreview: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 10,
+    resizeMode: "contain",
+  },
+
+  pdfPlaceholder: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 12,
+  },
+
+  pdfIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+
+  fileName: {
+    fontSize: 12,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
+    textAlign: "center",
+    maxWidth: "90%",
   },
 });

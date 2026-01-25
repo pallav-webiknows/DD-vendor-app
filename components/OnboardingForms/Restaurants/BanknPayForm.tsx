@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Alert } from "react-native";
 import { Colors, fontStyle } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { SelectionItem } from "@/components/common/selections";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import { Validators } from "@/utils/validator";
 
 /* ---------------- TYPES ---------------- */
 type PaymentPeriod = "daily" | "weekly" | "fortnightly" | "monthly";
@@ -28,35 +29,58 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
   const [accountHolderName, setAccountHolderName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifscCode, setIfscCode] = useState("");
+
+  const [errors, setErrors] = useState<{
+    name?: string;
+    account?: string;
+    ifsc?: string;
+  }>({});
+
   const { addVendorPayment, actionLoading } = useOnboardingStore();
+
   /* ---------------- PAYMENT STATE ---------------- */
   const [paymentPeriod, setPaymentPeriod] = useState<PaymentPeriod>("daily");
 
   /* ---------------- SUBMIT ---------------- */
   const handleSubmit = async () => {
-    if (!accountHolderName || !accountNumber || !ifscCode) {
-      alert("Please fill all bank details");
-      return;
-    }
+    const newErrors: typeof errors = {};
+
+    const nameError = Validators.name(accountHolderName, "Account holder name");
+    if (nameError) newErrors.name = nameError;
+
+    const accError = Validators.accountNumber(accountNumber);
+    if (accError) newErrors.account = accError;
+
+    const ifscError = Validators.ifsc(ifscCode);
+    if (ifscError) newErrors.ifsc = ifscError;
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) return;
 
     const payload = {
-      payment_type: "bank", // 🔒 hardcoded as requested
+      payment_type: "bank",
       payment_details: {
-        account_holder_name: accountHolderName,
+        account_holder_name: accountHolderName.trim(),
         account_number: accountNumber,
-        ifsc_code: ifscCode,
-        bank_name: "SBI", // 🔒 hardcoded (can be dynamic later)
+        ifsc_code: ifscCode.toUpperCase(),
+        bank_name: "SBI",
       },
       payout_period: paymentPeriod,
     };
 
     try {
       await addVendorPayment(payload);
-      onSuccess(); // ✅ move to next onboarding step
+      onSuccess();
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to save payment details");
+      Alert.alert(
+        "Error",
+        e?.response?.data?.message || "Failed to save payment details",
+      );
     }
   };
+
+  /* ---------------- RENDER ---------------- */
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -64,35 +88,56 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
     >
       {/* -------- BANK DETAILS -------- */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Bank Account Holder Name</Text>
+        <Text style={styles.sectionTitle}>Bank Details</Text>
 
         <FloatingInput
-          label=" Account holder name"
+          label="Account holder name"
           value={accountHolderName}
           required
-          onChange={setAccountHolderName}
+          error={errors.name}
+          onChange={(v) => {
+            setAccountHolderName(v);
+            if (errors.name) setErrors((e) => ({ ...e, name: undefined }));
+          }}
         />
+        <Text style={styles.hintText}>
+          Enter name exactly as per bank records
+        </Text>
 
         <FloatingInput
           label="Account number"
           value={accountNumber}
-          required
           keyboardType="number-pad"
-          onChange={setAccountNumber}
+          required
+          error={errors.account}
+          onChange={(v) => {
+            setAccountNumber(v);
+            if (errors.account)
+              setErrors((e) => ({ ...e, account: undefined }));
+          }}
         />
+        <Text style={styles.hintText}>
+          Enter 9–18 digit bank account number
+        </Text>
 
         <FloatingInput
           label="IFSC Code"
           value={ifscCode}
-          required
           autoCapitalize="characters"
-          onChange={setIfscCode}
+          maxLength={11}
+          required
+          error={errors.ifsc}
+          onChange={(v) => {
+            setIfscCode(v.toUpperCase());
+            if (errors.ifsc) setErrors((e) => ({ ...e, ifsc: undefined }));
+          }}
         />
+        <Text style={styles.hintText}>Format: SBIN0001234</Text>
       </View>
 
       {/* -------- PAYMENT SETUP -------- */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Select Your Time- Period</Text>
+        <Text style={styles.sectionTitle}>Select Your Time Period</Text>
 
         {PAYMENT_OPTIONS.map((item) => (
           <SelectionItem
@@ -106,7 +151,7 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
       </View>
 
       <Text style={styles.infoText}>
-        Your payment will be Credited by 11:59 pm
+        Your payment will be credited by 11:59 PM
       </Text>
 
       {/* -------- SUBMIT -------- */}
@@ -121,6 +166,8 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
 };
 
 export default BanknPayForm;
+
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   container: {
@@ -139,13 +186,16 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     marginBottom: 12,
   },
+  hintText: {
+    fontSize: 12,
+    color: Colors.gray600,
+    marginTop: 4,
+    marginBottom: 10,
+  },
   infoText: {
     fontSize: 13,
     color: Colors.primary,
     textAlign: "center",
     marginVertical: 20,
-  },
-  button: {
-    marginBottom: 24,
   },
 });

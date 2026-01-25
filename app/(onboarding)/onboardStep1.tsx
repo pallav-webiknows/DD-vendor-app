@@ -44,13 +44,24 @@ export default function OnboardStep1() {
     addVendorWorking,
     workingModeLoading,
     getSelectedWorkingMode,
+    selectedWorkingModeLoading,
+    selectedWorkingMode,
   } = useOnboardingStore();
 
   /* ---------------- FETCH MODES ---------------- */
 
   useEffect(() => {
     fetchAllWorkingModes();
+    getSelectedWorkingMode();
   }, []);
+  useEffect(() => {
+    if (selectedWorkingModeLoading) return;
+
+    // ✅ If working mode already selected → go Step-2
+    if (selectedWorkingMode?.length > 0) {
+      router.replace("/(onboarding)/onboardStep2");
+    }
+  }, [selectedWorkingModeLoading, selectedWorkingMode]);
 
   /* ---------------- HANDLERS ---------------- */
 

@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Colors, fontStyle, Typography } from "@/theme";
 
 type FoodCardProps = {
   image: any;
@@ -35,164 +36,199 @@ export default function FoodCard({
   onSecondaryPress,
 }: FoodCardProps) {
   return (
-    <View style={styles.card}>
-      {/* IMAGE */}
-      <Image source={image} style={styles.image} />
+    <TouchableOpacity activeOpacity={0.9}>
+      <View style={styles.card}>
+        {/* LEFT — 30% */}
+        <View style={styles.left}>
+          <Image source={image} style={styles.image} />
 
-      {/* CONTENT */}
-      <View style={styles.content}>
-        {/* TITLE */}
-        <Text style={styles.title}>{title}</Text>
+          {discountText && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{discountText}</Text>
+            </View>
+          )}
 
-        {/* DESCRIPTION */}
-        <Text style={styles.description} numberOfLines={2}>
-          {description}
-        </Text>
+          <View style={styles.priceRow}>
+            {oldPrice && <Text style={styles.oldPrice}>₹{oldPrice}</Text>}
+            <Text style={styles.price}>₹{price}</Text>
+          </View>
 
-        {/* META */}
-        <View style={styles.metaRow}>
-          {time && <Text style={styles.metaText}>{time}</Text>}
-          {distance && <Text style={styles.metaText}>• {distance}</Text>}
+          <View style={styles.metaRow}>
+            {time && <Text style={styles.metaText}>{time}</Text>}
+            {distance && <Text style={styles.metaText}> • {distance}</Text>}
+          </View>
         </View>
 
-        {/* PRICE */}
-        <View style={styles.priceRow}>
-          {oldPrice && <Text style={styles.oldPrice}>₹{oldPrice}</Text>}
-          <Text style={styles.price}>₹{price}</Text>
-        </View>
+        {/* RIGHT — 70% */}
+        <View style={styles.right}>
+          <View>
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
 
-        {/* DISCOUNT */}
-        {discountText && <Text style={styles.discount}>{discountText}</Text>}
+            <Text style={styles.description} numberOfLines={2}>
+              {description}
+            </Text>
+          </View>
 
-        {/* RATING */}
-        <View style={styles.ratingRow}>
-          <Ionicons name="star" size={14} color="#2E7D32" />
-          <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
-          <Text style={styles.ratingCount}>({ratingCount})</Text>
-        </View>
+          <View>
+            <View style={styles.ratingRow}>
+              <Ionicons name="star" size={14} color={Colors.primary} />
+              <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+              <Text style={styles.ratingCount}>({ratingCount})</Text>
+            </View>
 
-        {/* ACTIONS */}
-        <View style={styles.actions}>
-          <TouchableOpacity onPress={onSecondaryPress}>
-            <Text style={styles.deleteText}>{secondaryActionText}</Text>
-          </TouchableOpacity>
+            <View style={styles.actions}>
+              <TouchableOpacity onPress={onSecondaryPress}>
+                <Text style={styles.deleteText}>{secondaryActionText}</Text>
+              </TouchableOpacity>
 
-          <TouchableOpacity style={styles.editBtn} onPress={onPrimaryPress}>
-            <Text style={styles.editText}>{primaryActionText}</Text>
-          </TouchableOpacity>
+              <TouchableOpacity style={styles.editBtn} onPress={onPrimaryPress}>
+                <Text style={styles.editText}>{primaryActionText}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    backgroundColor: "#EFFFF0",
     borderRadius: 16,
-    padding: 12,
+    overflow: "hidden",
     marginBottom: 16,
+    backgroundColor: Colors.lightBackground,
+    elevation: 3,
+  },
+
+  /* LEFT */
+  left: {
+    flex: 3,
+    backgroundColor: Colors.lightBackground,
+    padding: 10,
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 16,
+    elevation: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
 
   image: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginRight: 12,
+    width: 100,
+    height: 100,
+    resizeMode: "contain",
   },
 
-  content: {
-    flex: 1,
+  badge: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
 
-  title: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1C1C1C",
-  },
-
-  description: {
-    fontSize: 12,
-    color: "#666",
-    marginVertical: 4,
-  },
-
-  metaRow: {
-    flexDirection: "row",
-    marginBottom: 6,
-  },
-
-  metaText: {
+  badgeText: {
     fontSize: 11,
-    color: "#999",
+    color: "#FFF",
+    fontFamily: fontStyle.medium,
   },
 
   priceRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
 
   oldPrice: {
-    fontSize: 12,
-    color: "#999",
+    fontSize: Typography.h3,
+    color: Colors.gray600,
     textDecorationLine: "line-through",
   },
 
   price: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1C1C1C",
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 
-  discount: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#2E7D32",
-    marginVertical: 4,
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  metaText: {
+    fontSize: 11,
+    color: Colors.gray600,
+  },
+
+  /* RIGHT */
+  right: {
+    flex: 7,
+    padding: 14,
+    justifyContent: "space-between",
+  },
+
+  title: {
+    fontSize: Typography.h2,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    marginBottom: 4,
+  },
+
+  description: {
+    fontSize: Typography.body,
+    color: Colors.gray600,
+    lineHeight: 18,
   },
 
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-start",
     gap: 4,
   },
 
   ratingText: {
     fontSize: 12,
-    fontWeight: "600",
-    color: "#2E7D32",
+    fontFamily: fontStyle.medium,
+    color: Colors.primary,
   },
 
   ratingCount: {
     fontSize: 11,
-    color: "#777",
+    color: Colors.gray600,
   },
 
   actions: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
     marginTop: 8,
   },
 
   deleteText: {
-    fontSize: 13,
-    color: "#E53935",
-    fontWeight: "600",
+    fontSize: Typography.body,
+    color: Colors.brandRed,
+    fontFamily: fontStyle.medium,
   },
 
   editBtn: {
-    borderWidth: 1,
-    borderColor: "#4CAF50",
+    backgroundColor: Colors.lightBackground,
     paddingHorizontal: 16,
-    paddingVertical: 6,
+    paddingVertical: 4,
     borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.primary,
   },
 
   editText: {
-    fontSize: 13,
-    color: "#2E7D32",
-    fontWeight: "600",
+    fontSize: Typography.body,
+    color: Colors.primary,
+    fontFamily: fontStyle.medium,
   },
 });

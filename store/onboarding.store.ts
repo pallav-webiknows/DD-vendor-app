@@ -76,11 +76,14 @@ interface OnboardingState {
     pan: string;
     gstin?: string;
     noGstin: boolean;
+    noFssai: boolean;
+    needFssaiHelp: boolean;
     fssaiFile?: any;
     hygieneFile?: any;
     tradeFile?: any;
     aadhaarFile?: any;
   }) => Promise<void>;
+
   addVendorMenuSetup: (payload: FormData) => Promise<void>;
   getVendorMenuSetupStatus: () => Promise<void>;
   reset: () => void;
@@ -336,6 +339,8 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     pan,
     gstin,
     noGstin,
+    noFssai,
+    needFssaiHelp,
     fssaiFile,
     hygieneFile,
     tradeFile,
@@ -344,39 +349,28 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     try {
       set({ actionLoading: true });
 
-      if (!pan?.trim()) {
-        throw new Error("PAN number is required");
-      }
-
       const formData = new FormData();
 
-      /* ---------------- TEXT FIELDS ---------------- */
-      formData.append("pan_number", pan.trim());
-      formData.append("no_gstin", noGstin ? "1" : "0"); // 👈 Fix: String boolean
+      formData.append("pan_number", pan);
+      formData.append("no_gstin", noGstin ? "1" : "0");
+      formData.append("no_fssai", noFssai ? "1" : "0");
+      formData.append("need_help", needFssaiHelp ? "1" : "0");
 
-      if (!noGstin && gstin?.trim()) {
-        formData.append("gstin", gstin.trim());
+      if (!noGstin && gstin) {
+        formData.append("gstin", gstin);
       }
 
-      /* ---------------- FILE FIELDS (Normalized) ---------------- */
-      appendFileIfExists(formData, "food_safety_license", fssaiFile);
+      if (!noFssai) {
+        appendFileIfExists(formData, "food_safety_license", fssaiFile);
+      }
+
       appendFileIfExists(formData, "trade_license", tradeFile);
       appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
       appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
 
-      /* ---------------- DEBUG LOGGING ---------------- */
-      console.log("📤 Legal Docs FormData:");
-      for (const [key, value] of formData.entries() as any) {
-        console.log(key, typeof value === "object" ? value.uri : value);
-      }
+      await onboardApi.add_vendor_legal_docs(formData);
 
-      /* ---------------- API CALL ---------------- */
-      const res = await onboardApi.add_vendor_legal_docs(formData);
-
-      set({
-        legalDocsCompleted: true,
-        actionLoading: false,
-      });
+      set({ legalDocsCompleted: true, actionLoading: false });
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -386,6 +380,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   addVendorBusinessInfo: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
+      console.log(formData);
       await onboardApi.add_vendor_BusinessInfo(formData);
 
       set({ actionLoading: false });
@@ -412,26 +407,34 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   // --------------------------------
   // ADD MULTIPLE BRANCHES (looped)
   // --------------------------------
-  addVendorBranches: async (
-    branches: {
-      branch_name: string;
-      address: string;
-      latitude: string;
-      longitude: string;
-    }[],
-  ) => {
-    try {
-      set({ actionLoading: true });
+  addVendorBranches: async (branches: VendorBranch[]) => {
+    set({ actionLoading: true });
 
-      // Send ONE branch at a time (backend inserts one row)
-      for (const branch of branches) {
-        await onboardApi.add_vendor_Branches(branch);
+    try {
+      for (let i = 0; i < branches.length; i++) {
+        const branch = branches[i];
+
+        // 🔒 HARD GUARD
+        if (!branch.branch_name?.trim() || !branch.address?.trim()) {
+          console.warn(`⚠️ Skipping invalid branch at index ${i}`, branch);
+          continue;
+        }
+
+        console.log(`📡 Saving branch ${i + 1}:`, branch);
+
+        await onboardApi.add_vendor_Branches({
+          branch_name: branch.branch_name.trim(),
+          address: branch.address.trim(),
+          latitude: Number(branch.latitude),
+          longitude: Number(branch.longitude),
+        });
       }
 
       set({ actionLoading: false });
     } catch (e) {
       set({ actionLoading: false });
-      throw e;
+      console.error("❌ Branch API failed:", e?.response?.data || e);
+      // throw e;
     }
   },
 

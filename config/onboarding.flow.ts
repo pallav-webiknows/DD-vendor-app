@@ -41,7 +41,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
       {
         id: "branches",
         header: "step 2",
-        title: "Branch Information",
+        title: "Branch Management",
         shortDisc: "Add your restaurant branches Details",
         points: 10,
         Form: BranchInfoForm,
