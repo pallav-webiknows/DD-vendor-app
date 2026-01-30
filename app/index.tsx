@@ -6,20 +6,17 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 
 export default function Index() {
+  const { token, user, profileLoading, isAuthReady } = useAuthStore();
   const {
-    token,
-    user,
-    hydrated,
-    loading: authLoading,
-    isAuthReady,
-  } = useAuthStore();
-
-  const { selectedWorkingMode, getSelectedWorkingMode, workingModeLoading } =
-    useOnboardingStore();
+    selectedWorkingMode,
+    getSelectedWorkingMode,
+    workingModeLoading,
+    selectedWorkingModeLoading,
+  } = useOnboardingStore();
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
-
+  console.log(token);
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
@@ -37,14 +34,18 @@ export default function Index() {
     ) {
       getSelectedWorkingMode();
     }
-  }, [token, user?.id]);
+  }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
 
   /* ---------------- HARD GATE ---------------- */
-  if (!languageChecked || !isAuthReady()) {
+  if (!languageChecked) {
+    return <AppLoader label="Loading preferences..." />;
+  }
+
+  if (!isAuthReady()) {
     return (
       <AppLoader
         label={
-          authLoading ? "Getting your profile..." : "Preparing your app..."
+          profileLoading ? "Getting your profile..." : "Preparing your app..."
         }
       />
     );
@@ -61,20 +62,24 @@ export default function Index() {
   }
 
   /* ---------------- TERMS ---------------- */
-  if (user!.terms_accepted === 0) {
+  if (!user || user.terms_accepted === 0) {
     return <Redirect href="/(auth)/termCondition" />;
   }
 
   /* ---------------- ONBOARDING DONE ---------------- */
-  if (user!.onboarding_completed === 1) {
-    if (user!.isAdminVerified === 0) {
+  if (user.onboarding_completed === 1) {
+    if (user.isAdminVerified === 0) {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
     return <Redirect href="/(branch)" />;
   }
 
   /* ---------------- ONBOARDING IN PROGRESS ---------------- */
-  if (token && user?.onboarding_completed === 0 && workingModeLoading) {
+  if (
+    token &&
+    user?.onboarding_completed === 0 &&
+    (workingModeLoading || selectedWorkingModeLoading)
+  ) {
     return <AppLoader label="Preparing onboarding..." />;
   }
 

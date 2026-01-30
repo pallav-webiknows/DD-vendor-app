@@ -1,10 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
@@ -13,201 +16,223 @@ import AddItemModal from "@/components/common/AddItemBottomSheet";
 
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 
-type SectionType = "CATEGORY" | "SUB_CATEGORY" | "DISH_TYPE" | "DIETARY_TYPE";
+type ModalType = "CATEGORY" | "SUB_CATEGORY" | "DISH_TYPE" | "DIETARY_TYPE";
+
+const ICON_MAP = {
+  CATEGORY: "layers-outline",
+  "Sub-Categories": "albums-outline",
+  "Dish Types": "restaurant-outline",
+  "Dietary Types": "leaf-outline",
+};
 
 const EditCategory = () => {
-  const [category, setCategory] = useState([
-    "Main Food",
-    "Specialized",
-    "Soups",
-    "Beverages",
-    "Snacks",
-  ]);
-  const [subCategory, setSubCategory] = useState([
-    "Main Course",
-    "Desserts",
-    "Starters",
-  ]);
-  const [dishType, setDishType] = useState([
-    "Salads",
-    "Finger Foods",
-    "Grilled",
-    "Pasta",
-    "Rice",
-  ]);
-  const [dietaryType, setDietaryType] = useState([
-    "Veg",
-    "Non-Veg",
-    "Vegan",
-    "Gluten-Free",
-    "Keto",
-  ]);
+  const {
+    categories,
+    subCategories,
+    dishTypes,
+    dietaryTypes,
+    loading,
+    fetchCategories,
+    fetchSubCategories,
+    fetchDishTypes,
+    fetchDietaryTypes,
+    createCategory,
+    createSubCategory,
+    createDishType,
+    createDietaryType,
+  } = useCategoryManagementStore();
 
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [modalType, setModalType] = useState<ModalType>("CATEGORY");
   const [modalVisible, setModalVisible] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionType>("CATEGORY");
 
-  const openModal = (type: SectionType) => {
-    setActiveSection(type);
-    setModalVisible(true);
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    if (categories.length > 0 && !selectedCategory) {
+      selectCategory(categories[0].id);
+    }
+  }, [categories]);
+
+  const selectCategory = (categoryId: number) => {
+    setSelectedCategory(categoryId);
+    fetchSubCategories(categoryId);
+    fetchDishTypes(categoryId);
+    fetchDietaryTypes(categoryId);
   };
 
-  const handleAddItem = (value: string) => {
-    if (activeSection === "CATEGORY") setCategory((p) => [...p, value]);
-    else if (activeSection === "SUB_CATEGORY")
-      setSubCategory((p) => [...p, value]);
-    else if (activeSection === "DISH_TYPE") setDishType((p) => [...p, value]);
-    else setDietaryType((p) => [...p, value]);
+  const handleAdd = async (value: string) => {
+    const name = value.trim();
+    if (!name || !selectedCategory) return;
+
+    const actions = {
+      CATEGORY: () => createCategory(name),
+      SUB_CATEGORY: () => createSubCategory(selectedCategory, name),
+      DISH_TYPE: () => createDishType(selectedCategory, name),
+      DIETARY_TYPE: () => createDietaryType(selectedCategory, name),
+    };
+
+    await actions[modalType]();
+    setModalVisible(false);
   };
-
-  const handleDelete = (type: SectionType, item: string) => {
-    const remove = (arr: string[]) => arr.filter((i) => i !== item);
-
-    if (type === "CATEGORY") setCategory(remove);
-    else if (type === "SUB_CATEGORY") setSubCategory(remove);
-    else if (type === "DISH_TYPE") setDishType(remove);
-    else setDietaryType(remove);
-  };
-
-  const renderChip = (item: string, type: SectionType) => (
-    <View key={item} style={styles.chip}>
-      <Text style={styles.chipText}>{item}</Text>
-
-      <TouchableOpacity onPress={() => handleDelete(type, item)}>
-        <Ionicons name="close-circle" size={18} color={Colors.textLight} />
-      </TouchableOpacity>
-    </View>
-  );
 
   return (
     <GradientScreen>
       <CommonHeader title="Edit Category" />
 
-      <View style={styles.sheet}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={styles.sheet}
         >
+          {/* ================= CATEGORY ================= */}
+          <Text style={styles.sectionTitle}>Categories</Text>
+
+          <View style={styles.list}>
+            {categories.map((cat) => (
+              <TouchableOpacity
+                key={cat.id}
+                onPress={() => selectCategory(cat.id)}
+                style={[
+                  styles.chip,
+                  selectedCategory === cat.id && styles.activeChip,
+                ]}
+              >
+                <Text style={styles.chipText}>{cat.name}</Text>
+              </TouchableOpacity>
+            ))}
+
+            <AddButton
+              onPress={() => {
+                setModalType("CATEGORY");
+                setModalVisible(true);
+              }}
+            />
+          </View>
+
           <Section
-            title="Category"
-            icon="layers-outline"
-            data={category}
-            onAdd={() => openModal("CATEGORY")}
-            renderItem={(i) => renderChip(i, "CATEGORY")}
+            title="Sub-Categories"
+            data={subCategories}
+            loading={loading}
+            onAdd={() => {
+              setModalType("SUB_CATEGORY");
+              setModalVisible(true);
+            }}
           />
 
           <Section
-            title="Sub-Category"
-            icon="albums-outline"
-            data={subCategory}
-            onAdd={() => openModal("SUB_CATEGORY")}
-            renderItem={(i) => renderChip(i, "SUB_CATEGORY")}
+            title="Dish Types"
+            data={dishTypes}
+            loading={loading}
+            onAdd={() => {
+              setModalType("DISH_TYPE");
+              setModalVisible(true);
+            }}
           />
 
           <Section
-            title="Dish Type"
-            icon="restaurant-outline"
-            data={dishType}
-            onAdd={() => openModal("DISH_TYPE")}
-            renderItem={(i) => renderChip(i, "DISH_TYPE")}
-          />
-
-          <Section
-            title="Dietary Type"
-            icon="leaf-outline"
-            data={dietaryType}
-            onAdd={() => openModal("DIETARY_TYPE")}
-            renderItem={(i) => renderChip(i, "DIETARY_TYPE")}
+            title="Dietary Types"
+            data={dietaryTypes}
+            loading={loading}
+            onAdd={() => {
+              setModalType("DIETARY_TYPE");
+              setModalVisible(true);
+            }}
           />
         </ScrollView>
+      </KeyboardAvoidingView>
 
-        {/* Sticky CTA */}
-        <TouchableOpacity style={styles.saveBtn}>
-          <Text style={styles.saveText}>Save & Proceed</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Bottom Sheet */}
       <AddItemModal
         visible={modalVisible}
-        title={
-          activeSection === "CATEGORY"
-            ? "Add Category"
-            : activeSection === "SUB_CATEGORY"
-              ? "Add Sub-Category"
-              : activeSection === "DISH_TYPE"
-                ? "Add Dish Type"
-                : "Add Dietary Type"
-        }
+        title={`Add ${modalType.replace("_", " ")}`}
         placeholder="Enter name"
         onClose={() => setModalVisible(false)}
-        onSubmit={handleAddItem}
+        onSubmit={handleAdd}
       />
     </GradientScreen>
   );
 };
 
 export default EditCategory;
-const Section = ({ title, icon, data, onAdd, renderItem }: any) => (
-  <View style={styles.section}>
-    <View style={styles.sectionHeader}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <Ionicons name={icon} size={18} color={Colors.primary} />
-        <Text style={styles.title}>{title}</Text>
+
+/* ================= REUSABLE COMPONENTS ================= */
+
+const Section = ({ title, data, loading, onAdd }: any) => (
+  <View style={styles.sectionCard}>
+    <View style={styles.subHeader}>
+      <View style={styles.row}>
+        <Ionicons name={ICON_MAP[title]} size={24} color={Colors.darkGreen} />
+        <Text style={styles.sectionTitle}>{title}</Text>
       </View>
 
-      <TouchableOpacity onPress={onAdd} style={styles.addBtn}>
-        <Ionicons name="add" size={18} color={Colors.primary} />
-        <Text style={styles.addMore}>Add</Text>
-      </TouchableOpacity>
+      <AddButton inline onPress={onAdd} />
     </View>
 
-    <View style={styles.list}>{data.map(renderItem)}</View>
+    {loading ? (
+      <ActivityIndicator color={Colors.primary} />
+    ) : data.length === 0 ? (
+      <Text style={styles.emptyText}>No items added yet</Text>
+    ) : (
+      <View style={styles.list}>
+        {data.map((item: any) => (
+          <View key={item.id} style={styles.softChip}>
+            <Text style={styles.softChipText}>{item.name}</Text>
+          </View>
+        ))}
+      </View>
+    )}
   </View>
 );
+
+const AddButton = ({ onPress, inline }: any) => (
+  <TouchableOpacity
+    onPress={onPress}
+    style={[styles.addBtn, inline && styles.inlineBtn]}
+  >
+    <Ionicons name="add-circle-outline" size={24} color={Colors.darkGreen} />
+    <Text style={styles.addText}>Add</Text>
+  </TouchableOpacity>
+);
+
+/* ======================= STYLES ======================= */
+
 const styles = StyleSheet.create({
   sheet: {
-    flex: 1,
-    marginTop: 32,
-    backgroundColor: Colors.textLight,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
     padding: 20,
+    paddingBottom: 140,
   },
 
-  section: {
-    marginBottom: 24,
-  },
-
-  sectionHeader: {
+  row: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
+    gap: 6,
   },
 
-  title: {
+  sectionTitle: {
     fontSize: Typography.h3,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
-  addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-
-  addMore: {
-    fontSize: Typography.small,
-    color: Colors.primary,
-    fontFamily: fontStyle.medium,
+  sectionCard: {
+    marginTop: 28,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.primary,
   },
 
   list: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
+    marginTop: 12,
   },
 
   chip: {
@@ -215,31 +240,62 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: Colors.primary,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 8,
+  },
+
+  activeChip: {
+    shadowColor: Colors.lightBackground,
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 4,
   },
 
   chipText: {
-    color: Colors.textLight,
+    color: "#fff",
     fontFamily: fontStyle.medium,
     fontSize: Typography.small,
   },
 
-  saveBtn: {
-    position: "absolute",
-    bottom: 16,
-    left: 20,
-    right: 20,
+  softChip: {
     backgroundColor: Colors.primary,
-    paddingVertical: 16,
-    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
 
-  saveText: {
-    textAlign: "center",
-    color: "#fff",
+  softChipText: {
+    color: Colors.textLight,
+    fontFamily: fontStyle.medium,
+  },
+
+  addBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 6,
+  },
+
+  inlineBtn: {
+    paddingVertical: 0,
+  },
+
+  addText: {
+    fontSize: Typography.small,
+    color: Colors.darkGreen,
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.body,
+  },
+
+  subHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  emptyText: {
+    marginTop: 10,
+    color: Colors.textDark,
+    opacity: 0.6,
   },
 });

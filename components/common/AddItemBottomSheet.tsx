@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   TextInput,
+  Keyboard, // Added for keyboard dismissal
 } from "react-native";
 import { Colors } from "@/theme";
 
@@ -38,7 +39,13 @@ const AddItemModal: React.FC<Props> = ({
     const trimmed = value.trim();
     if (!trimmed) return;
     onSubmit(trimmed);
+    setValue(""); // Clear before close
     onClose();
+  };
+
+  const handleSubmit = () => {
+    Keyboard.dismiss(); // Dismiss keyboard
+    handleAdd();
   };
 
   return (
@@ -49,7 +56,8 @@ const AddItemModal: React.FC<Props> = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
         style={styles.overlay}
       >
         <View style={styles.container}>
@@ -67,10 +75,18 @@ const AddItemModal: React.FC<Props> = ({
             onChangeText={setValue}
             placeholder={placeholder}
             style={styles.input}
+            returnKeyType="done"
+            onSubmitEditing={handleSubmit} // Submit on keyboard "Done"
+            blurOnSubmit={false}
           />
 
           <View style={styles.actions}>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity
+              onPress={() => {
+                Keyboard.dismiss();
+                onClose();
+              }}
+            >
               <Text style={styles.cancel}>Back</Text>
             </TouchableOpacity>
 
@@ -89,6 +105,7 @@ const AddItemModal: React.FC<Props> = ({
 };
 
 export default AddItemModal;
+
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
@@ -101,7 +118,8 @@ const styles = StyleSheet.create({
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    paddingBottom: 60,
+    paddingBottom: 100, // Increased for keyboard space
+    maxHeight: "40%", // Prevents full-screen takeover
   },
 
   chip: {
@@ -132,6 +150,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     backgroundColor: "#fff",
+    fontSize: 16, // Improves touch target
   },
 
   actions: {

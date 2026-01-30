@@ -41,7 +41,7 @@ export const CATEGORY_OPTIONS = [
   { label: "Home Chefs", value: "Home_chef" },
   {
     label: "Restaurants & Catering Services",
-    value: "restaurants_catering",
+    value: "Restaurant_catering",
   },
 ];
 
@@ -160,7 +160,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     loadBusinessInfo();
   }, []);
   const isRestaurantAndCatering =
-    businessCategory?.value === "restaurants_catering";
+    businessCategory?.value === "Restaurant_catering";
+
   // when user comes back from /address with params, update local state
   useEffect(() => {
     if (addressData) {
@@ -258,11 +259,18 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       return;
     }
 
-    //leter on after api changed
-    //     if (isRestaurantAndCatering) {
-    //   formData.append("restaurant_percentage", restaurantPercentage.value);
-    //   formData.append("catering_percentage", cateringPercentage.value);
-    // }
+    // ---------- BUSINESS PERCENTAGE ----------
+    if (isRestaurantAndCatering) {
+      formData.append(
+        "restaurant_percentage",
+        restaurantPercentage!.value, // e.g. "15"
+      );
+
+      formData.append(
+        "catering_percentage",
+        cateringPercentage!.value, // e.g. "20"
+      );
+    }
 
     // ---------- TEXT ----------
     formData.append("owner_full_name", ownerName);

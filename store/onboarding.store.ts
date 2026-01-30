@@ -381,7 +381,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     try {
       set({ actionLoading: true });
       console.log(formData);
-      await onboardApi.add_vendor_BusinessInfo(formData);
+      // await onboardApi.add_vendor_BusinessInfo(formData);
 
       set({ actionLoading: false });
     } catch (e) {
@@ -407,34 +407,24 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   // --------------------------------
   // ADD MULTIPLE BRANCHES (looped)
   // --------------------------------
-  addVendorBranches: async (branches: VendorBranch[]) => {
+  addVendorBranches: async (branches) => {
     set({ actionLoading: true });
 
     try {
-      for (let i = 0; i < branches.length; i++) {
-        const branch = branches[i];
-
-        // 🔒 HARD GUARD
-        if (!branch.branch_name?.trim() || !branch.address?.trim()) {
-          console.warn(`⚠️ Skipping invalid branch at index ${i}`, branch);
-          continue;
-        }
-
-        console.log(`📡 Saving branch ${i + 1}:`, branch);
-
-        await onboardApi.add_vendor_Branches({
-          branch_name: branch.branch_name.trim(),
-          address: branch.address.trim(),
-          latitude: Number(branch.latitude),
-          longitude: Number(branch.longitude),
-        });
-      }
-
+      await Promise.allSettled(
+        branches
+          .filter((b) => b.branch_name?.trim() && b.address?.trim())
+          .map((branch) =>
+            onboardApi.add_vendor_Branches({
+              branch_name: branch.branch_name.trim(),
+              address: branch.address.trim(),
+              latitude: Number(branch.latitude),
+              longitude: Number(branch.longitude),
+            }),
+          ),
+      );
+    } finally {
       set({ actionLoading: false });
-    } catch (e) {
-      set({ actionLoading: false });
-      console.error("❌ Branch API failed:", e?.response?.data || e);
-      // throw e;
     }
   },
 
@@ -514,16 +504,21 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   reset: () =>
     set({
       steps: [],
+      branches: [],
       onboardingCompleted: false,
+      mpinSet: null,
+
       workingModes: [],
+      selectedWorkingMode: [],
+      selectedWorkingModeLoading: false,
+
+      brandingLogo: null,
+      brandingCompleted: false,
       legalDocsCompleted: false,
       menuSetupCompleted: false,
-      selectedWorkingMode: [],
+
       statusLoading: false,
       workingModeLoading: false,
       actionLoading: false,
-      mpinSet: null,
-      brandingLogo: null,
-      brandingCompleted: false,
     }),
 }));

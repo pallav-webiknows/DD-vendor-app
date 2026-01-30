@@ -16,10 +16,11 @@ interface User {
 interface AuthState {
   token: string | null;
   user: User | null;
-  loading: boolean;
+  authLoading: boolean;
+  profileLoading: boolean;
   hydrated: boolean;
   isRegistered: boolean | null;
-
+  profileFetched: boolean;
   isAuthReady: () => boolean;
   hydrate: () => Promise<void>;
   sendOtp: (phone: string) => Promise<void>;
@@ -32,15 +33,17 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   token: null,
   user: null,
-  loading: false,
+  authLoading: false,
+  profileLoading: false,
   hydrated: false,
   isRegistered: null,
+  profileFetched: false,
 
   isAuthReady: () => {
-    const { hydrated, token, user } = get();
+    const { hydrated, token, profileFetched } = get();
     if (!hydrated) return false;
-    if (!token) return true; // unauthenticated but ready
-    return !!user; // authenticated AND profile loaded
+    if (!token) return true;
+    return profileFetched;
   },
 
   hydrate: async () => {
@@ -48,25 +51,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const token = await getToken();
 
       if (!token) {
-        set({ token: null, user: null, hydrated: true });
+        set({ token: null, user: null, hydrated: true, profileFetched: true });
         return;
       }
 
+      set({ token, profileFetched: false });
+
       await get().fetchVendorProfile();
-      set({ token, hydrated: true });
-    } catch (e) {
+
+      set({ hydrated: true, profileFetched: true });
+    } catch {
       await removeToken();
       set({
         token: null,
         user: null,
-        hydrated: true, // ✅ CRITICAL
+        hydrated: true,
+        profileFetched: true,
       });
     }
   },
 
   sendOtp: async (phone) => {
     try {
-      set({ loading: true });
+      set({ authLoading: true });
 
       const res = await authApi.login_register({
         mobile_number: phone,
@@ -74,10 +81,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({
         isRegistered: res.data.isRegistered ?? null,
-        loading: false,
+        authLoading: false,
       });
     } catch (e) {
-      set({ loading: false });
+      set({ authLoading: false });
       throw e;
     }
   },
@@ -86,7 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { isRegistered } = get();
 
     try {
-      set({ loading: true });
+      set({ authLoading: true });
 
       const res = await authApi.verifyOtp({
         mobile_number: phone,
@@ -102,20 +109,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 🔥 IMPORTANT
       await get().fetchVendorProfile();
 
-      set({ loading: false });
+      set({ authLoading: false, profileFetched: true });
     } catch (e) {
-      set({ loading: false });
+      set({ authLoading: false });
       throw e;
     }
   },
 
   fetchVendorProfile: async () => {
     try {
-      set({ loading: true });
+      set({ profileLoading: true });
       const res = await vendorApi.get_vendor_data();
       set({
         user: res.data.data,
-        loading: false,
+        profileLoading: false,
       });
     } catch (e: any) {
       console.log("❌ Failed to fetch vendor profile", e);
@@ -126,12 +133,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ token: null, user: null });
       }
 
-      set({ loading: false });
+      set({ profileLoading: false });
+    } finally {
+      set({ profileFetched: true });
     }
   },
   loginWithMpin: async (payload: { id: string; mpin: number }) => {
     try {
-      set({ loading: true });
+      set({ authLoading: true });
       const res = await authApi.login_with_mpin(payload);
       await saveToken(res.data.token);
       set({
@@ -145,7 +154,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       return res.data;
     } catch (e) {
-      set({ loading: false });
+      set({ authLoading: false });
       throw e;
     }
   },
@@ -157,6 +166,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       isRegistered: null,
       hydrated: true,
+      profileFetched: false,
+      authLoading: false,
+      profileLoading: false,
     });
   },
 }));

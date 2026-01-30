@@ -1,3 +1,6 @@
+import { CATEGORY_OPTIONS } from "@/components/OnboardingForms/CateringServices/BusinessInfoForm";
+import { get } from "react-native/Libraries/TurboModule/TurboModuleRegistry";
+
 const vendorApi = "/vendors";
 export const ENDPOINTS = {
   //first step for any vendor ======
@@ -40,7 +43,26 @@ export const ENDPOINTS = {
     GET_SUB_WORKING_OPTION: (id: number) => `/working-modes/options/${id}`,
     GET_ALL_MODE_OPTIONS: `/working-modes/with-options`,
   },
-
+  CATEGORY_MANAGEMENT: {
+    GET_CATEGORIES: `/category/list`,
+    CREATE_CATEGORY: `/category/create`,
+    GET_SINGLE_CATEGORY: (id: number) => `/category/${id}`,
+    UPDATE_CATEGORY: (id: number) => `${vendorApi}/categories/${id}`,
+    DELETE_CATEGORY: (id: number) => `${vendorApi}/categories/${id}`,
+    CREATE_SUBCATEGORY: `/category/sab-category/create`,
+    GET_SUBCATEGORIES: (categoryId: number) =>
+      `/category/sab-category/list?category_id=${categoryId}`,
+    DELETE_SUBCATEGORY: (id: number) => `${vendorApi}/sub-categories/${id}`,
+    UPDATE_SUBCATEGORY: (id: number) => `${vendorApi}/sub-categories/${id}`,
+    CREATE_DISH_TYPE: `/category/dish-type/create`,
+    GET_DISH_TYPES: (categoryId: number) =>
+      `/category/dish-type/list?category_id=${categoryId}`,
+    DELETE_DISH_TYPE: (id: number) => `/dish-types/${id}`,
+    UPDATE_DISH_TYPE: (id: number) => `/dish-types/${id}`,
+    CREATE_DIETARY_OPTION: `/category/dietary-type/create`,
+    GET_DIETARY_OPTIONS: (categoryId: number) =>
+      `/category/dietary-type/list?category_id=${categoryId}`,
+  },
   VENDOR: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
     GET_VENDOR_BRANCH: `${vendorApi}/branches`,
