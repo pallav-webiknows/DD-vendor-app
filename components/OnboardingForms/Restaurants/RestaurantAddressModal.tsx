@@ -25,12 +25,21 @@ export default function RestaurantAddressModal({
   /* ---------------- AUDIO PICKER ---------------- */
   const pickAudio = async () => {
     const res = await DocumentPicker.getDocumentAsync({
-      type: "audio/*",
+      type: "*/*",
       copyToCacheDirectory: true,
+      multiple: false,
     });
 
     if (!res.canceled) {
-      setAudio(res.assets[0]);
+      const file = res.assets[0];
+
+      // ✅ Validate audio
+      if (!file.mimeType?.startsWith("audio/")) {
+        alert("Please select an audio file");
+        return;
+      }
+
+      setAudio(file);
     }
   };
 

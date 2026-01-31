@@ -63,6 +63,13 @@ export const ENDPOINTS = {
     GET_DIETARY_OPTIONS: (categoryId: number) =>
       `/category/dietary-type/list?category_id=${categoryId}`,
   },
+  MENU_MANAGEMENT: {
+    CREATE_MENU_ITEM: `/menu/item/create`,
+    GET_MENU_ITEMS: `/menu/item/list?category=1&sub_category=2&dish_type=2&search=paneer`,
+    GET_SINGLE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
+    UPDATE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
+    DELETE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
+  },
   VENDOR: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
     GET_VENDOR_BRANCH: `${vendorApi}/branches`,

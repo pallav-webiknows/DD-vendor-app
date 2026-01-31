@@ -79,6 +79,47 @@ export const Validators = {
       return "Password must include upper, lower, number & symbol";
     return null;
   },
+  number(value: string, label = "Number") {
+    if (!value) return `${label} is required`;
+
+    const num = Number(value);
+    if (Number.isNaN(num)) return `${label} must be a valid number`;
+
+    return null;
+  },
+
+  positiveNumber(value: string, label = "Value") {
+    if (!value) return `${label} is required`;
+
+    const num = Number(value);
+    if (Number.isNaN(num)) return `${label} must be a valid number`;
+    if (num <= 0) return `${label} must be greater than 0`;
+
+    return null;
+  },
+
+  price(value: string) {
+    if (!value) return "Price is required";
+
+    const num = Number(value);
+    if (Number.isNaN(num)) return "Price must be a valid number";
+    if (num <= 0) return "Price must be greater than 0";
+
+    return null;
+  },
+
+  salePrice(price: string, sale: string) {
+    if (!sale) return null;
+
+    const priceNum = Number(price);
+    const saleNum = Number(sale);
+
+    if (Number.isNaN(saleNum)) return "Sale price must be a valid number";
+    if (saleNum <= 0) return "Sale price must be greater than 0";
+    if (saleNum >= priceNum) return "Sale price must be less than price";
+
+    return null;
+  },
 
   confirmPassword(password: string, confirm: string) {
     if (!confirm) return "Confirm password is required";
@@ -231,20 +272,3 @@ export const FileValidators = {
     return null;
   },
 };
-
-// useage type  how to use file validator
-
-// // Image upload
-// FileValidators.image(file.name);
-
-// // Vendor GST document
-// FileValidators.document(file.name);
-
-// // Delivery partner voice note
-// FileValidators.voiceRecording(file.name);
-
-// // Video upload
-// FileValidators.video(file.name);
-
-// // File size check
-// validateFileSize(file.size, 10);

@@ -93,13 +93,13 @@ export default function AddressPickerModal({
       StatusBar.setBarStyle("light-content");
       setLoading(true);
       setShowManualForm(false);
-      setManualAddress({
-        shop: "",
-        floor: "",
-        building: "",
-        pincode: "",
-        landmark: "",
-      });
+      // setManualAddress({
+      //   shop: "",
+      //   floor: "",
+      //   building: "",
+      //   pincode: "",
+      //   landmark: "",
+      // });
       setErrors({});
       setIsFormValid(false);
       loadLocation();

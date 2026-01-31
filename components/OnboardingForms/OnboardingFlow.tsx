@@ -27,7 +27,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
     useOnboardingStore();
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
+  const [prevCompletedIds, setPrevCompletedIds] = useState<string[]>([]);
   /* ---------------- RESOLVE FLOW SAFELY ---------------- */
 
   const flow = useMemo(() => {
@@ -41,6 +41,38 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   useEffect(() => {
     fetchOnboardStatus();
   }, []);
+
+  const completedUiStepIds = useMemo(() => {
+    if (!flow) return [];
+
+    return steps
+      .filter((s) => s.is_completed === 1)
+      .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
+      .filter(Boolean);
+  }, [steps, flow]);
+
+  useEffect(() => {
+    if (!flow) return;
+
+    const newlyCompleted = completedUiStepIds.filter(
+      (id) => !prevCompletedIds.includes(id),
+    );
+
+    if (newlyCompleted.length === 0) return;
+
+    newlyCompleted.forEach((uiStepId) => {
+      const step = flow.steps.find((s) => s.id === uiStepId);
+      if (!step || !step.points) return;
+
+      // 🎉 SHOW TOAST ONLY HERE
+      Toast.show({
+        type: "success",
+        text1: `You earned ${step.points} points ⭐`,
+      });
+    });
+
+    setPrevCompletedIds(completedUiStepIds);
+  }, [completedUiStepIds, flow]);
 
   /* ---------------- REDIRECT WHEN DONE ---------------- */
 
@@ -56,15 +88,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   }, [onboardingCompleted]);
 
   /* ---------------- BACKEND COMPLETED ---------------- */
-
-  const completedUiStepIds = useMemo(() => {
-    if (!flow) return [];
-
-    return steps
-      .filter((s) => s.is_completed === 1)
-      .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
-      .filter(Boolean);
-  }, [steps, flow]);
 
   const completedIndexes = useMemo(() => {
     if (!flow) return [];
@@ -95,18 +118,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
   /* ---------------- STEP SUCCESS ---------------- */
 
   const handleSuccess = async (index: number) => {
-    const step = flow?.steps[index];
-    if (!step) return;
-
-    const pointsEarned = step.points ?? 0;
-
-    if (pointsEarned > 0) {
-      Toast.show({
-        type: "success",
-        text1: `You earned ${pointsEarned} points ⭐`,
-      });
-    }
-
     await fetchOnboardStatus();
 
     setActiveIndex((prev) => {

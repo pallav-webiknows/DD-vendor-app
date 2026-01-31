@@ -120,6 +120,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ profileLoading: true });
       const res = await vendorApi.get_vendor_data();
+      console.log(res.data);
       set({
         user: res.data.data,
         profileLoading: false,

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
@@ -21,7 +21,15 @@ const createBranch = (): BranchForm => ({
   branchName: "",
   address: "",
 });
+const isValidCommaSeparatedAddress = (address: string) => {
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
 
+  // At least 2 meaningful parts required
+  return parts.length >= 2;
+};
 /* ---------------- COMPONENT ---------------- */
 
 const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
@@ -61,6 +69,10 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
 
       if (!b.address.trim()) {
         return `Branch ${i + 1}: Address is required`;
+      }
+
+      if (!isValidCommaSeparatedAddress(b.address)) {
+        return `Branch ${i + 1}: Address must be comma separated (e.g. Street, City)`;
       }
     }
 
@@ -130,6 +142,9 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
             value={branch.address}
             onChange={(v) => updateBranch(branch.id, "address", v)}
           />
+          <Text style={{ color: Colors.brandRed, fontSize: Typography.small }}>
+            Use comma separated format (e.g. Street, Area, City)
+          </Text>
         </View>
       ))}
 

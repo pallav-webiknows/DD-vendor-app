@@ -6,7 +6,8 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 
 export default function Index() {
-  const { token, user, profileLoading, isAuthReady } = useAuthStore();
+  const { token, user, profileLoading, authLoading, isAuthReady } =
+    useAuthStore();
   const {
     selectedWorkingMode,
     getSelectedWorkingMode,
@@ -16,7 +17,6 @@ export default function Index() {
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
-  console.log(token);
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
@@ -40,7 +40,7 @@ export default function Index() {
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
   }
-
+  console.log(profileLoading);
   if (!isAuthReady()) {
     return (
       <AppLoader

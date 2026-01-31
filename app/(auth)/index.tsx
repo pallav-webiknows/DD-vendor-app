@@ -30,8 +30,8 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
-  // const isPhoneValid = phone.length >= 10;
-  const { sendOtp, loading, verifyOtp } = useAuthStore();
+  const isPhoneValid = phone.length >= 10;
+  const { sendOtp, authLoading, verifyOtp } = useAuthStore();
   const isOtpComplete = otp.every((d) => d !== "");
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
@@ -162,8 +162,8 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             <PrimaryButton
               title="Continue"
               fullWidth
-              loading={loading}
-              // disabled={!isPhoneValid}
+              loading={authLoading}
+              disabled={!isPhoneValid}
               onPress={handleSendOTP}
             />
 
@@ -197,7 +197,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             <PrimaryButton
               title="Continue"
               fullWidth
-              loading={loading}
+              loading={authLoading}
               disabled={!isOtpComplete}
               onPress={handleVerifyOtp}
             />
@@ -219,7 +219,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const [mpin, setMpin] = useState<string[]>(Array(4).fill(""));
   const [error, setError] = useState<string | null>(null);
 
-  const { loginWithMpin, loading } = useAuthStore();
+  const { loginWithMpin, authLoading } = useAuthStore();
 
   const isVendorValid = vendorID.trim().length >= 1;
   const isMpinComplete = mpin.every((d) => d !== "");
@@ -292,7 +292,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         <PrimaryButton
           title="Continue"
           fullWidth
-          loading={loading}
+          loading={authLoading}
           disabled={!isVendorValid || !isMpinComplete}
           onPress={handleMpinLogin}
         />

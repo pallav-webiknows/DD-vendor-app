@@ -5,6 +5,10 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
+import RestaurantsImg from "@/assets/png/restaurant.png";
+import TiffinImg from "@/assets/png/tiffin.png";
+import CateringImg from "@/assets/png/catering.png";
+import HomeChefImg from "@/assets/png/home_chef.png";
 import {
   FlatList,
   Image,
@@ -15,7 +19,12 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-
+const WORKING_MODE_IMAGES: Record<number, any> = {
+  1: RestaurantsImg,
+  2: TiffinImg,
+  3: CateringImg,
+  4: HomeChefImg,
+};
 /* ---------------- CONSTANTS ---------------- */
 
 const IMAGE_BASE_URL = "https://deardabba.webiknows.cloud/";
@@ -123,7 +132,7 @@ export default function OnboardStep1() {
             }}
           >
             <Image
-              source={{ uri: getImageUrl(item.image) }}
+              source={WORKING_MODE_IMAGES[item.id]}
               style={styles.cardIcon}
             />
             <Text style={styles.cardTitle}>{item.name}</Text>

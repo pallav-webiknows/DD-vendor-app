@@ -1,168 +1,580 @@
-import { View, Text, ScrollView, TouchableOpacity, Switch } from "react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Switch,
+  Image,
+  StyleSheet,
+  Alert,
+} from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import Divider from "@/components/common/Divider";
 import { PrimaryButton } from "@/components/common/primaryButton";
-import SearchBar from "@/components/common/SearchBar";
+import CommonDropdown from "@/components/common/CommonDropDown";
+import { Validators, FileValidators } from "@/utils/validator";
+import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
+import { useMenuFlowStore } from "@/store/menuFlow.store";
+import { Colors, fontStyle, Typography } from "@/theme";
+import UploadButton from "@/components/common/UploadFile";
+import Toast from "react-native-toast-message";
+
+type Option = {
+  label: string;
+  value: string;
+};
+
+type ValidationErrors = {
+  title?: string | null;
+  description?: string | null;
+  price?: string | null;
+  salePrice?: string | null;
+  category?: string | null;
+  subCategory?: string | null;
+  dishType?: string | null;
+  dietaryType?: string | null;
+  image?: string | null;
+  [key: string]: string | null | undefined;
+};
+
+const SectionHeader = ({ title }: { title: string }) => (
+  <Text
+    style={{
+      fontSize: Typography.h3,
+      fontFamily: fontStyle.semiBold,
+      marginBottom: 12,
+      color: Colors.textDark,
+    }}
+  >
+    {title}
+  </Text>
+);
+
+const EmptyDropdown = ({ label }: { label: string }) => (
+  <View
+    style={{
+      height: 52,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: Colors.gray600,
+      justifyContent: "center",
+      paddingHorizontal: 16,
+      backgroundColor: "#f8fafc",
+    }}
+  >
+    <Text style={{ color: Colors.gray600, fontFamily: fontStyle.regular }}>
+      {label}
+    </Text>
+  </View>
+);
 
 const AddNewItem = () => {
-  const [availability, setAvailability] = useState<"in" | "out">("in");
-  const [nonVeg, setNonVeg] = useState(true);
-  const [search, setSearch] = useState("");
+  // Form state
+  const [availability, setAvailability] = useState<"in_stock" | "out_stock">(
+    "in_stock",
+  );
+  const [isVeg, setIsVeg] = useState(true);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [salePrice, setSalePrice] = useState("");
+  const [specialInstruction, setSpecialInstruction] = useState("");
+  const [ingredients, setIngredients] = useState("");
+  const [tags, setTags] = useState("");
+
+  // Dropdowns
+  const [category, setCategory] = useState<Option | null>(null);
+  const [subCategory, setSubCategory] = useState<Option | null>(null);
+  const [dishType, setDishType] = useState<Option | null>(null);
+  const [dietaryType, setDietaryType] = useState<Option | null>(null);
+
+  // File upload
+  const [image, setImage] = useState<DocumentPicker.DocumentPickerAsset | null>(
+    null,
+  );
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  // Validation state
+  const [errors, setErrors] = useState<ValidationErrors>({});
+
+  // Store
+  const {
+    categories,
+    subCategories,
+    dishTypes,
+    dietaryTypes,
+    fetchCategories,
+    fetchSubCategories,
+    fetchDishTypes,
+    fetchDietaryTypes,
+  } = useCategoryManagementStore();
+
+  const { createMenuItem, loading } = useMenuFlowStore();
+
+  // Effects
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    if (category) {
+      const id = Number(category.value);
+      fetchSubCategories(id);
+      fetchDishTypes(id);
+      fetchDietaryTypes(id);
+      // Reset dependent fields + clear their errors
+      setSubCategory(null);
+      setDishType(null);
+      setDietaryType(null);
+      setErrors((prev) => ({
+        ...prev,
+        subCategory: "Sub-category is required",
+        dishType: "Dish type is required",
+        dietaryType: "Dietary type is required",
+      }));
+    }
+  }, [category]);
+
+  // 🔥 REAL-TIME VALIDATION FUNCTIONS
+  const validateTitle = useCallback((value: string) => {
+    return Validators.required(value, "Dish name");
+  }, []);
+
+  const validateDescription = useCallback((value: string) => {
+    return Validators.required(value, "Description");
+  }, []);
+
+  const validatePrice = useCallback((value: string) => {
+    return Validators.price(value);
+  }, []);
+
+  const validateSalePrice = useCallback((priceVal: string, saleVal: string) => {
+    return Validators.salePrice(priceVal, saleVal);
+  }, []);
+
+  const validateimage = useCallback(
+    (file: DocumentPicker.DocumentPickerAsset | null) => {
+      if (!file) return "Dish image is required";
+      return FileValidators.image(file.name);
+    },
+    [],
+  );
+
+  // 🔥 INLINE VALIDATION HANDLERS
+  const handleTitleChange = (value: string) => {
+    setTitle(value);
+    const error = validateTitle(value);
+    setErrors((prev) => ({ ...prev, title: error }));
+  };
+
+  const handleDescriptionChange = (value: string) => {
+    setDescription(value);
+    const error = validateDescription(value);
+    setErrors((prev) => ({ ...prev, description: error }));
+  };
+
+  const handlePriceChange = (value: string) => {
+    setPrice(value);
+    const priceError = validatePrice(value);
+    setErrors((prev) => ({
+      ...prev,
+      price: priceError,
+      salePrice: salePrice
+        ? validateSalePrice(value, salePrice)
+        : prev.salePrice,
+    }));
+  };
+
+  const handleSalePriceChange = (value: string) => {
+    setSalePrice(value);
+    if (price) {
+      const error = validateSalePrice(price, value);
+      setErrors((prev) => ({ ...prev, salePrice: error }));
+    }
+  };
+
+  // 🔥 FULL FORM VALIDATION (for submit)
+  const validateForm = useCallback(() => {
+    const newErrors: ValidationErrors = {};
+
+    // Title
+    const titleError = validateTitle(title);
+    if (titleError) newErrors.title = titleError;
+
+    // Description
+    const descError = validateDescription(description);
+    if (descError) newErrors.description = descError;
+
+    // Price
+    const priceError = validatePrice(price);
+    if (priceError) newErrors.price = priceError;
+
+    // Sale Price
+    if (salePrice) {
+      const saleError = validateSalePrice(price, salePrice);
+      if (saleError) newErrors.salePrice = saleError;
+    }
+
+    // Dropdowns
+    if (!category) newErrors.category = "Category is required";
+    if (!subCategory) newErrors.subCategory = "Sub-category is required";
+    if (!dishType) newErrors.dishType = "Dish type is required";
+    if (!dietaryType) newErrors.dietaryType = "Dietary type is required";
+
+    // image
+    const imageErrorMsg = validateimage(image);
+    if (imageErrorMsg) newErrors.image = imageErrorMsg;
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }, [
+    title,
+    description,
+    price,
+    salePrice,
+    category,
+    subCategory,
+    dishType,
+    dietaryType,
+    image,
+    validateTitle,
+    validateDescription,
+    validatePrice,
+    validateSalePrice,
+    validateimage,
+  ]);
+
+  // Form submission
+  const handleSubmit = async () => {
+    const isValid = validateForm();
+    if (!isValid) {
+      Toast.show({
+        type: "error",
+        text1: "Validation Error",
+        text2: "Please fix all fields marked in red",
+      });
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+
+      formData.append("title", title.trim());
+      formData.append("description", description.trim());
+      formData.append("price", price);
+      if (salePrice) formData.append("sale_price", salePrice);
+      formData.append("category_id", String(category!.value));
+      formData.append("sub_category_id", String(subCategory!.value));
+      formData.append("dish_type", String(dishType!.value));
+      formData.append("dietary_type_id", String(dietaryType!.value));
+      formData.append("special_instruction", specialInstruction.trim());
+      formData.append("ingredients", ingredients.trim());
+      formData.append("tags", tags.trim());
+      formData.append("availability", availability);
+      formData.append("is_veg", isVeg ? "1" : "0");
+
+      if (image) {
+        formData.append("image", {
+          uri: image.uri!,
+          type: image.mimeType || "image/jpeg",
+          name: image.name || "dish.jpg",
+        } as any);
+      }
+
+      await createMenuItem(formData as any);
+
+      Toast.show({
+        type: "success",
+        text1: "Menu item created 🎉",
+        text2: "Your item is now live",
+      });
+      // reset form
+      setTitle("");
+      setDescription("");
+      setPrice("");
+      setSalePrice("");
+      setImage(null);
+      setCategory(null);
+      setSubCategory(null);
+      setDishType(null);
+      setDietaryType(null);
+      setSpecialInstruction("");
+      setIngredients("");
+      setTags("");
+      setAvailability("in_stock");
+      setIsVeg(true);
+      setErrors({});
+      setImageError(null);
+    } catch (error: any) {
+      console.error("Create menu item failed:", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to create item",
+        text2: error?.message || "Something went wrong. Please try again.",
+      });
+    }
+  };
+
+  // Memoized options
+  const categoryOptions = useMemo(
+    () => categories.map((c) => ({ label: c.name, value: String(c.id) })),
+    [categories],
+  );
+  const subCategoryOptions = useMemo(
+    () => subCategories.map((s) => ({ label: s.name, value: String(s.id) })),
+    [subCategories],
+  );
+  const dishTypeOptions = useMemo(
+    () => dishTypes.map((d) => ({ label: d.name, value: String(d.id) })),
+    [dishTypes],
+  );
+  const dietaryTypeOptions = useMemo(
+    () => dietaryTypes.map((d) => ({ label: d.name, value: String(d.id) })),
+    [dietaryTypes],
+  );
+
+  const previewUri = image?.uri || null;
+
+  // 🔥 FORM VALID STATE
+  const isFormValid = useMemo(() => {
+    return (
+      Object.values(errors).every((error) => !error) &&
+      title.trim() &&
+      description.trim() &&
+      price &&
+      category &&
+      subCategory &&
+      dishType &&
+      dietaryType &&
+      image
+    );
+  }, [
+    errors,
+    title,
+    description,
+    price,
+    category,
+    subCategory,
+    dishType,
+    dietaryType,
+    image,
+  ]);
 
   return (
     <GradientScreen>
-      <CommonHeader title="Add new item" />
-      {/* <SearchBar
-  value={search}
-  onChangeText={setSearch}
-  onSearchPress={() => console.log("Searching:", search)}
-  onMicPress={() => console.log("Voice search")}
- /> */}
+      <CommonHeader title="Add New Item" />
+
       <BottomDrawer heightPercent={0.9}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
         >
           {/* BASIC DETAILS */}
+          <SectionHeader title="Basic Details" />
+
           <FloatingInput
             label="Dish Name"
             required
-            value=""
-            onChange={() => ""}
+            value={title}
+            error={errors.title}
+            onChange={handleTitleChange}
           />
+
           <FloatingInput
             label="Description"
-            required
             multiline
-            value=""
-            onChange={() => ""}
-          />
-          <FloatingInput
-            label="Price"
-            type="number"
+            numberOfLines={3}
             required
-            value=""
-            onChange={() => ""}
+            value={description}
+            error={errors.description}
+            onChange={handleDescriptionChange}
           />
+
           <FloatingInput
-            label="Sale Price"
+            label="Price (₹)"
+            keyboardType="number-pad"
             required
-            value=""
-            onChange={() => ""}
+            value={price}
+            error={errors.price}
+            onChange={handlePriceChange}
           />
+
+          <FloatingInput
+            label="Sale Price (₹)"
+            keyboardType="number-pad"
+            value={salePrice}
+            error={errors.salePrice}
+            onChange={handleSalePriceChange}
+          />
+
+          {/* IMAGE UPLOAD */}
+          <UploadButton
+            textColor={Colors.primary}
+            bgColor={Colors.lightBackground}
+            iconColor={Colors.primary}
+            label="Upload Dish Image"
+            iconName="camera-outline"
+            onPick={setImage}
+          />
+
+          {previewUri && (
+            <Image source={{ uri: previewUri }} style={styles.preview} />
+          )}
 
           <Divider />
 
-          {/* CATEGORY */}
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginVertical: 12,
-            }}
-          >
-            <Text style={{ fontSize: 16, fontWeight: "700" }}>Category</Text>
-            <TouchableOpacity>
-              <Text style={{ color: "#63B82F", fontWeight: "700" }}>Add</Text>
-            </TouchableOpacity>
-          </View>
+          {/* CATEGORIES */}
+          <SectionHeader title="Category" />
+          {categoryOptions.length ? (
+            <CommonDropdown
+              label="Select Category"
+              value={category}
+              options={categoryOptions}
+              onSelect={(option) => {
+                setCategory(option);
+                setErrors((prev) => ({ ...prev, category: undefined }));
+              }}
+            />
+          ) : (
+            <EmptyDropdown label="Loading categories..." />
+          )}
 
+          {/* SUB CATEGORY */}
+          <SectionHeader title="Sub Category" />
+          {subCategoryOptions.length ? (
+            <CommonDropdown
+              label="Select Sub Category *"
+              value={subCategory}
+              options={subCategoryOptions}
+              onSelect={(option) => {
+                setSubCategory(option);
+                setErrors((prev) => ({ ...prev, subCategory: undefined }));
+              }}
+            />
+          ) : category ? (
+            <EmptyDropdown label="Select category first" />
+          ) : (
+            <EmptyDropdown label="No sub-categories" />
+          )}
+
+          {/* DISH TYPE */}
+          <SectionHeader title="Dish Type" />
+          {dishTypeOptions.length ? (
+            <CommonDropdown
+              label="Select Dish Type *"
+              value={dishType}
+              options={dishTypeOptions}
+              onSelect={(option) => {
+                setDishType(option);
+                setErrors((prev) => ({ ...prev, dishType: undefined }));
+              }}
+            />
+          ) : category ? (
+            <EmptyDropdown label="Select category first" />
+          ) : (
+            <EmptyDropdown label="No dish types" />
+          )}
+
+          {/* DIETARY TYPE */}
+          <SectionHeader title="Dietary Type" />
+          {dietaryTypeOptions.length ? (
+            <CommonDropdown
+              label="Select Dietary Type *"
+              value={dietaryType}
+              options={dietaryTypeOptions}
+              onSelect={(option) => {
+                setDietaryType(option);
+                setErrors((prev) => ({ ...prev, dietaryType: undefined }));
+              }}
+            />
+          ) : category ? (
+            <EmptyDropdown label="Select category first" />
+          ) : (
+            <EmptyDropdown label="No dietary types" />
+          )}
+
+          <Divider />
+
+          {/* ADDITIONAL INFO */}
+          <SectionHeader title="Additional Info" />
           <FloatingInput
-            label="Special Instruction"
-            value=""
+            label="Special Instructions"
             type="message"
-            onChange={() => ""}
+            numberOfLines={3}
+            value={specialInstruction}
+            onChange={setSpecialInstruction}
           />
           <FloatingInput
             label="Ingredients"
             type="message"
-            value=""
-            onChange={() => ""}
+            numberOfLines={3}
+            value={ingredients}
+            onChange={setIngredients}
           />
-          <FloatingInput label="Tags" value="" onChange={() => ""} />
+          <FloatingInput
+            label="Tags (comma separated)"
+            value={tags}
+            onChange={setTags}
+          />
 
           <Divider />
 
           {/* AVAILABILITY */}
-          <Text
-            style={{
-              fontSize: 16,
-              fontWeight: "700",
-              marginBottom: 12,
-            }}
-          >
-            Availability
-          </Text>
-
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <TouchableOpacity
-              onPress={() => setAvailability("out")}
-              style={{
-                flex: 1,
-                paddingVertical: 14,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: availability === "out" ? "#E11D48" : "#CBD5E1",
-                backgroundColor: availability === "out" ? "#FEE2E2" : "#FFF",
-                alignItems: "center",
-              }}
-            >
-              <Text
-                style={{
-                  color: availability === "out" ? "#E11D48" : "#64748B",
-                  fontWeight: "700",
-                }}
+          <SectionHeader title="Availability" />
+          <View style={styles.toggleGroup}>
+            {[
+              { value: "in_stock" as const, label: "In Stock" },
+              { value: "out_stock" as const, label: "Out of Stock" },
+            ].map(({ value, label }) => (
+              <TouchableOpacity
+                key={value}
+                onPress={() => setAvailability(value)}
+                style={[
+                  styles.toggleButton,
+                  availability === value && styles.toggleButtonActive,
+                ]}
               >
-                out of stock
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setAvailability("in")}
-              style={{
-                flex: 1,
-                paddingVertical: 14,
-                borderRadius: 12,
-                backgroundColor: "#D1FAE5",
-                alignItems: "center",
-              }}
-            >
-              <Text
-                style={{
-                  color: "#15803D",
-                  fontWeight: "700",
-                }}
-              >
-                in stock
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.toggleButtonText,
+                    availability === value && styles.toggleButtonTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           <Divider />
 
-          {/* NON-VEG */}
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 20,
-            }}
-          >
-            <Text style={{ fontSize: 16, fontWeight: "700" }}>Non-Veg</Text>
+          {/* VEG/NON-VEG */}
+          <View style={styles.switchContainer}>
+            <Text style={styles.switchLabel}>Veg</Text>
             <Switch
-              value={nonVeg}
-              onValueChange={setNonVeg}
-              trackColor={{ true: "#63B82F" }}
+              value={isVeg}
+              onValueChange={setIsVeg}
+              trackColor={{ true: Colors.primary, false: Colors.gray300 }}
+              thumbColor={isVeg ? "#fff" : Colors.gray300}
             />
           </View>
 
-          <PrimaryButton title="Save & Proceed" fullWidth onPress={() => {}} />
+          {/* SUBMIT BUTTON */}
+          <PrimaryButton
+            title={loading ? "Creating..." : "Create Menu Item"}
+            fullWidth
+            loading={loading}
+            disabled={loading || !isFormValid}
+            onPress={handleSubmit}
+          />
         </ScrollView>
       </BottomDrawer>
     </GradientScreen>
@@ -170,3 +582,80 @@ const AddNewItem = () => {
 };
 
 export default AddNewItem;
+
+const styles = StyleSheet.create({
+  uploadContainer: {
+    backgroundColor: Colors.lightBackground,
+    borderRadius: 12,
+    padding: 20,
+    alignItems: "center",
+    marginVertical: 12,
+    borderWidth: 2,
+    borderColor: Colors.gray300,
+    borderStyle: "dashed",
+  },
+  uploadContainerError: {
+    borderColor: Colors.brandRed,
+  },
+  uploadText: {
+    fontSize: 16,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.primary,
+    marginBottom: 4,
+  },
+  errorText: {
+    fontSize: 12,
+    color: Colors.brandRed,
+    fontFamily: fontStyle.medium,
+    textAlign: "center",
+  },
+  preview: {
+    width: "100%",
+    height: 140,
+    borderRadius: 12,
+    marginVertical: 12,
+    resizeMode: "contain",
+    backgroundColor: Colors.gray100,
+    borderWidth: 1,
+    borderColor: Colors.gray300,
+  },
+  toggleGroup: {
+    flexDirection: "row",
+    gap: 12,
+    marginVertical: 8,
+  },
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: Colors.gray300,
+    backgroundColor: "#fff",
+    alignItems: "center",
+  },
+  toggleButtonActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary + "10",
+  },
+  toggleButtonText: {
+    fontSize: 16,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.gray600,
+  },
+  toggleButtonTextActive: {
+    color: Colors.primary,
+  },
+  switchContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray100,
+  },
+  switchLabel: {
+    fontSize: 18,
+    fontFamily: fontStyle.bold,
+    color: Colors.textDark,
+  },
+});

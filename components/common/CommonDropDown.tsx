@@ -65,7 +65,7 @@ export default function CommonDropdown({
       onSelect(item);
       closeDropdown();
     },
-    [onSelect]
+    [onSelect],
   );
 
   // -------------------------------
@@ -88,7 +88,7 @@ export default function CommonDropdown({
         </TouchableOpacity>
       );
     },
-    [value?.value, handleSelect]
+    [value?.value, handleSelect],
   );
 
   // -------------------------------
@@ -111,7 +111,7 @@ export default function CommonDropdown({
           <Ionicons
             name={visible ? "chevron-up" : "chevron-forward"}
             size={24}
-            color={Colors.gray600}
+            color="#606060"
           />
         </TouchableOpacity>
       </View>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: Colors.gray600,
+    borderColor: Colors.gray300,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

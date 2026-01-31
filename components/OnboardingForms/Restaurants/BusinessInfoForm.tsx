@@ -19,6 +19,7 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import RestaurantAddressModal from "./RestaurantAddressModal";
 import { Validators } from "@/utils/validator";
+import Toast from "react-native-toast-message";
 
 const ALL_DAYS = [
   "Monday",
@@ -57,7 +58,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
-  const [isVeg, setIsVeg] = useState<boolean | null>(null);
+  const [isVeg, setIsVeg] = useState<boolean>(true);
   const [latitude, setLatitude] = useState<string | null>(null);
   const [longitude, setLongitude] = useState<string | null>(null);
   const [mediaData, setMediaData] = useState<{
@@ -254,10 +255,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     }
 
     const formData = new FormData();
-    if (isVeg === null) {
-      alert("Please select food type (Veg / Non-Veg)");
-      return;
-    }
 
     // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
@@ -293,7 +290,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("floor", "0");
     formData.append("pincode", "400001");
     formData.append("landmark", "Near main road");
-
+    console.log(mediaData);
     // ---------- OPTIONAL MEDIA ----------
     appendIfExists(formData, "front_pic", mediaData?.images?.front);
     appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
@@ -308,6 +305,141 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       alert(e?.response?.data?.message || "Failed");
     }
   };
+
+  // const handleSave = async () => {
+  //   const newErrors: typeof errors = {};
+  //   let hasBlockingError = false;
+  //   let toastMessage: string | null = null;
+
+  //   // ---------- BASIC ----------
+  //   const ownerErr = Validators.name(ownerName, "Owner name");
+  //   if (ownerErr) newErrors.ownerName = ownerErr;
+
+  //   const restErr = Validators.required(restaurantName, "Restaurant name");
+  //   if (restErr) newErrors.restaurantName = restErr;
+
+  //   // ---------- ADDRESS ----------
+  //   if (!address.trim()) {
+  //     hasBlockingError = true;
+  //     toastMessage = "Please select address";
+  //   } else {
+  //     const addressParts = address
+  //       .split(",")
+  //       .map((p) => p.trim())
+  //       .filter(Boolean);
+
+  //     if (addressParts.length < 2) {
+  //       hasBlockingError = true;
+  //       toastMessage =
+  //         "Address must be comma separated (e.g. Street, Area, City)";
+  //     }
+  //   }
+
+  //   // ---------- CATEGORY ----------
+  //   if (!businessCategory && !toastMessage) {
+  //     hasBlockingError = true;
+  //     toastMessage = "Please select business category";
+  //   }
+
+  //   // ---------- CONTACT ----------
+  //   const emailErr = Validators.email(email);
+  //   if (emailErr) newErrors.email = emailErr;
+
+  //   const mobileErr = Validators.mobile(mobile);
+  //   if (mobileErr) newErrors.mobile = mobileErr;
+
+  //   if (!whatsappSame) {
+  //     const waErr = Validators.mobile(whatsappNumber);
+  //     if (waErr) newErrors.whatsapp = waErr;
+  //   }
+
+  //   // ---------- WORKING DAYS ----------
+  //   if (workingDays.length === 0 && !toastMessage) {
+  //     hasBlockingError = true;
+  //     toastMessage = "Please select at least one working day";
+  //   }
+
+  //   // ---------- BUSINESS PERCENTAGE ----------
+  //   if (
+  //     isRestaurantAndCatering &&
+  //     (!restaurantPercentage || !cateringPercentage) &&
+  //     !toastMessage
+  //   ) {
+  //     hasBlockingError = true;
+  //     toastMessage =
+  //       "Please select business percentage for both Restaurant and Catering";
+  //   }
+
+  //   // ---------- TIMINGS ----------
+  //   const timingError = validateTimings(openingTime, closingTime);
+  //   if (timingError && !toastMessage) {
+  //     setTimeError(timingError);
+  //     hasBlockingError = true;
+  //     toastMessage = timingError;
+  //   } else {
+  //     setTimeError(null);
+  //   }
+
+  //   // ---------- APPLY INLINE ERRORS ----------
+  //   setErrors(newErrors);
+
+  //   // ---------- STOP IF ANY ERROR ----------
+  //   if (hasBlockingError || Object.keys(newErrors).length > 0) {
+  //     Toast.show({
+  //       type: "error",
+  //       text1: "Action required",
+  //       text2:
+  //         toastMessage || "Please fix the highlighted fields and try again",
+  //     });
+  //     return;
+  //   }
+
+  //   // ---------- FORM DATA (UNCHANGED) ----------
+  //   const formData = new FormData();
+
+  //   if (isRestaurantAndCatering) {
+  //     formData.append("restaurant_percentage", restaurantPercentage!.value);
+  //     formData.append("catering_percentage", cateringPercentage!.value);
+  //   }
+
+  //   formData.append("owner_full_name", ownerName);
+  //   formData.append("restaurant_name", restaurantName);
+  //   formData.append("email", email);
+  //   formData.append("mobile_number", mobile);
+  //   formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
+  //   formData.append("business_category", businessCategory.value);
+  //   formData.append("is_veg", isVeg ? "1" : "0");
+  //   formData.append("address", address);
+  //   formData.append("building_complex_name", address || "NA");
+  //   formData.append("latitude", latitude ?? "19.0760");
+  //   formData.append("longitude", longitude ?? "72.8777");
+
+  //   formData.append("working_days", JSON.stringify(workingDays));
+  //   formData.append("opening_time", formatTime(openingTime));
+  //   formData.append("closing_time", formatTime(closingTime));
+
+  //   formData.append("shop_num", "NA");
+  //   formData.append("floor", "0");
+  //   formData.append("pincode", "400001");
+  //   formData.append("landmark", "Near main road");
+
+  //   appendIfExists(formData, "front_pic", mediaData?.images?.front);
+  //   appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
+  //   appendIfExists(formData, "left_angle_pic", mediaData?.images?.left);
+  //   appendIfExists(formData, "kitchen_pic", mediaData?.images?.kitchen);
+  //   appendIfExists(formData, "audio", mediaData?.audio);
+
+  //   try {
+  //     await addVendorBusinessInfo(formData);
+  //     onSuccess();
+  //   } catch (e: any) {
+  //     Toast.show({
+  //       type: "error",
+  //       text1: "Save failed",
+  //       text2: e?.response?.data?.message || "Something went wrong",
+  //     });
+  //   }
+  // };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
