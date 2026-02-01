@@ -8,7 +8,6 @@ import {
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import SearchBar from "@/components/common/SearchBar";
@@ -17,7 +16,6 @@ import { UnderLinedTabBar } from "@/components/ui/UnderLinedTabBar";
 import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
-import AppLoader from "@/components/common/AppLoader";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 /* -------------------- Screen -------------------- */
@@ -103,7 +101,7 @@ const EditItemDetail = () => {
         item?.title && item.title.toLowerCase().includes(query.toLowerCase()),
     );
   }, [items, searchText]);
-
+  const BASE_URL = "https://deardabba.webiknows.cloud/";
   /* -------------------- Render -------------------- */
   return (
     <GradientScreen>
@@ -164,11 +162,8 @@ const EditItemDetail = () => {
             }
             renderItem={({ item }) => {
               const imageUrl =
-                item.product_image && process.env.IMAGE_URL_BASE_URL
-                  ? `${process.env.IMAGE_URL_BASE_URL}${item.product_image.replace(
-                      /\\/g,
-                      "/",
-                    )}`
+                item.product_image && BASE_URL
+                  ? `${BASE_URL}${item.product_image.replace(/\\/g, "/")}`
                   : undefined;
 
               return (
