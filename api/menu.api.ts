@@ -1,11 +1,13 @@
 import { api } from "./client";
 import { ENDPOINTS } from "./endpoints";
+export interface GetMenuItemsParams {
+  category?: number;
+  sub_category?: number;
+  dish_type?: number;
+  search?: string;
+}
 
 export const menuApi = {
-  /**
-   * CREATE MENU ITEM
-   * Accepts FormData ONLY (multipart/form-data)
-   */
   createMenuItem: (formData: FormData) =>
     api.post(ENDPOINTS.MENU_MANAGEMENT.CREATE_MENU_ITEM, formData, {
       headers: {
@@ -13,13 +15,8 @@ export const menuApi = {
       },
     }),
 
-  getMenuItems: (params: {
-    category?: number;
-    sub_category?: number;
-    dish_type?: number;
-    search?: string;
-  }) => api.get(ENDPOINTS.MENU_MANAGEMENT.GET_MENU_ITEMS, { params }),
-
+  getMenuItems: (params?: GetMenuItemsParams) =>
+    api.get(ENDPOINTS.MENU_MANAGEMENT.GET_MENU_ITEMS, { params }),
   getSingleMenuItem: (id: number) =>
     api.get(ENDPOINTS.MENU_MANAGEMENT.GET_SINGLE_MENU_ITEM(id)),
 

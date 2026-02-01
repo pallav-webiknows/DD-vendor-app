@@ -1,5 +1,5 @@
 import { Colors, fontStyle, Typography } from "@/theme";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -16,26 +16,24 @@ type Tab = {
 
 type Props = {
   tabs: Tab[];
-  onTabChange?: (key: string) => void;
-  initialTabKey?: string;
+  activeKey: string; // ✅ controlled
+  onTabChange: (key: string) => void;
 };
 
 export const ChipFilledTabBar: React.FC<Props> = ({
   tabs,
+  activeKey,
   onTabChange,
-  initialTabKey,
 }) => {
-  const initialIndex = Math.max(
-    0,
-    initialTabKey ? tabs.findIndex((t) => t.key === initialTabKey) : 0,
-  );
-
-  const [activeIndex, setActiveIndex] = useState(initialIndex);
-
   const scrollRef = useRef<ScrollView>(null);
   const tabLayouts = useRef<{ x: number; width: number }[]>([]);
 
+  const activeIndex = tabs.findIndex((t) => t.key === activeKey);
+
+  /* 🔄 Keep active chip in view */
   useEffect(() => {
+    if (activeIndex < 0) return;
+
     const layout = tabLayouts.current[activeIndex];
     if (!layout) return;
 
@@ -43,8 +41,6 @@ export const ChipFilledTabBar: React.FC<Props> = ({
       x: Math.max(layout.x - 24, 0),
       animated: true,
     });
-
-    onTabChange?.(tabs[activeIndex].key);
   }, [activeIndex]);
 
   const onTabLayout = (index: number, e: LayoutChangeEvent) => {
@@ -61,12 +57,12 @@ export const ChipFilledTabBar: React.FC<Props> = ({
         contentContainerStyle={styles.scrollContent}
       >
         {tabs.map((tab, index) => {
-          const isActive = index === activeIndex;
+          const isActive = tab.key === activeKey;
 
           return (
             <TouchableOpacity
               key={tab.key}
-              onPress={() => setActiveIndex(index)}
+              onPress={() => onTabChange(tab.key)} // ✅ user action only
               onLayout={(e) => onTabLayout(index, e)}
               activeOpacity={0.85}
               style={[styles.chip, isActive && styles.activeChip]}
@@ -84,17 +80,12 @@ export const ChipFilledTabBar: React.FC<Props> = ({
   );
 };
 const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-  },
-  scrollContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
+  container: { width: "100%", marginVertical: 4 },
+  scrollContent: { paddingHorizontal: 12, paddingVertical: 6 },
   chip: {
     paddingVertical: 4,
     paddingHorizontal: 16,
-    borderRadius: 10,
+    borderRadius: 6,
     marginRight: 10,
     borderWidth: 1.5,
     borderColor: "transparent",
@@ -111,8 +102,5 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     color: Colors.darkGreen,
   },
-  activeChipText: {
-    fontFamily: fontStyle.medium,
-    color: Colors.textDark,
-  },
+  activeChipText: { fontFamily: fontStyle.medium, color: Colors.textDark },
 });

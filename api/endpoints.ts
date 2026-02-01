@@ -65,7 +65,7 @@ export const ENDPOINTS = {
   },
   MENU_MANAGEMENT: {
     CREATE_MENU_ITEM: `/menu/item/create`,
-    GET_MENU_ITEMS: `/menu/item/list?category=1&sub_category=2&dish_type=2&search=paneer`,
+    GET_MENU_ITEMS: `/menu/item/list`,
     GET_SINGLE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
     UPDATE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
     DELETE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,

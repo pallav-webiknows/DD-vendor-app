@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  View,
-  TextInput,
-  StyleSheet,
-  TouchableOpacity,
-  ViewStyle,
-  TextStyle,
-} from "react-native";
+import { View, TextInput, StyleSheet, TouchableOpacity } from "react-native";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle } from "@/theme";
 
@@ -17,9 +10,7 @@ interface SearchBarProps {
 
   onSearchPress?: () => void;
   onMicPress?: () => void;
-
-  containerStyle?: ViewStyle;
-  inputStyle?: TextStyle;
+  onClearPress?: () => void;
 
   showSearchIcon?: boolean;
   showMicIcon?: boolean;
@@ -31,28 +22,44 @@ const SearchBar: React.FC<SearchBarProps> = ({
   placeholder = "Search",
   onSearchPress,
   onMicPress,
-  containerStyle,
-  inputStyle,
+  onClearPress,
   showSearchIcon = true,
   showMicIcon = true,
 }) => {
   return (
-    <View style={[styles.container, containerStyle]}>
-  
+    <View style={styles.container}>
+      {showSearchIcon && (
+        <Ionicons name="search" size={24} color={Colors.gray300} />
+      )}
 
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={Colors.gray300}
-        style={[styles.input, inputStyle]}
+        style={styles.input}
         returnKeyType="search"
         onSubmitEditing={onSearchPress}
       />
 
+      {value.length > 0 && (
+        <TouchableOpacity
+          onPress={() => {
+            onChangeText("");
+            onClearPress?.();
+          }}
+        >
+          <Ionicons name="close-circle" size={24} color={Colors.gray300} />
+        </TouchableOpacity>
+      )}
+
       {showMicIcon && (
         <TouchableOpacity onPress={onMicPress}>
-          <FontAwesome5 name="microphone-alt" size={24} color={Colors.primary} />
+          <FontAwesome5
+            name="microphone-alt"
+            size={20}
+            color={Colors.primary}
+          />
         </TouchableOpacity>
       )}
     </View>
@@ -61,21 +68,21 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
 export default SearchBar;
 
-
 const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.gray100,
     borderRadius: 10,
-    paddingHorizontal: 16,
-    height: 48,
+    paddingHorizontal: 14,
+    marginVertical: 4,
+    height: 52,
     gap: 10,
   },
   input: {
     flex: 1,
     fontSize: 16,
-    color:Colors.textDark,
-    fontFamily:fontStyle.regular
+    color: Colors.textDark,
+    fontFamily: fontStyle.regular,
   },
 });

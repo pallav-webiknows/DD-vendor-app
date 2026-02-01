@@ -1,6 +1,13 @@
-import { View, StyleSheet, FlatList } from "react-native";
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  Text,
+  ActivityIndicator,
+} from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
@@ -8,137 +15,240 @@ import SearchBar from "@/components/common/SearchBar";
 import FoodCard from "@/components/common/FoodCard";
 import { UnderLinedTabBar } from "@/components/ui/UnderLinedTabBar";
 import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
-
-/* -------------------- Dummy Data -------------------- */
-
-const foodList = [
-  {
-    id: "1",
-    image: require("@/assets/png/dish.png"),
-    title: "Tomato Soup",
-    description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
-    price: 150,
-    oldPrice: 200,
-    discountText: "25% OFF",
-    rating: 4.5,
-    ratingCount: 334,
-    time: "15 mins",
-    distance: "1 km",
-  },
-  {
-    id: "2",
-    image: require("@/assets/png/dish.png"),
-    title: "Veg Burger",
-    description: "Crispy veg patty with fresh lettuce and sauce.",
-    price: 120,
-    oldPrice: 160,
-    discountText: "20% OFF",
-    rating: 4.2,
-    ratingCount: 210,
-    time: "20 mins",
-    distance: "1.5 km",
-  },
-  {
-    id: "3",
-    image: require("@/assets/png/dish.png"),
-    title: "Paneer Tikka",
-    description: "Grilled paneer cubes with Indian spices.",
-    price: 220,
-    oldPrice: 260,
-    discountText: "15% OFF",
-    rating: 4.7,
-    ratingCount: 540,
-    time: "25 mins",
-    distance: "2 km",
-  },
-];
-
-/* -------------------- Tabs -------------------- */
-
-const underlineTabs = [
-  { key: "all", title: "All Items" },
-  { key: "available", title: "Available" },
-  { key: "out_of_stock", title: "Out of Stock" },
-];
-
-const chipTabs = [
-  { key: "veg", title: "Veg" },
-  { key: "non_veg", title: "Non-Veg" },
-  { key: "snacks", title: "Snacks" },
-  { key: "drinks", title: "Drinks" },
-];
+import { useMenuFlowStore } from "@/store/menuFlow.store";
+import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
+import AppLoader from "@/components/common/AppLoader";
+import { Colors, fontStyle, Typography } from "@/theme";
 
 /* -------------------- Screen -------------------- */
 
 const EditItemDetail = () => {
-  const { title } = useLocalSearchParams();
+  const { categoryId, categoryName } = useLocalSearchParams<{
+    categoryId: string;
+    categoryName: string;
+  }>();
 
-  const [activeMainTab, setActiveMainTab] = useState("all");
-  const [activeChipTab, setActiveChipTab] = useState("veg");
+  const { fetchMenuItems, items, loading } = useMenuFlowStore();
+  const {
+    subCategories,
+    dishTypes,
+    loading: categoryLoading,
+    fetchSubCategories,
+    fetchDishTypes,
+  } = useCategoryManagementStore();
 
+  /* -------------------- Local State -------------------- */
+  const [searchText, setSearchText] = useState("");
+
+  // ✅ Controlled tab states
+  const [activeSubCategoryKey, setActiveSubCategoryKey] = useState("all");
+  const [activeDishTypeKey, setActiveDishTypeKey] = useState("all");
+
+  const selectedSubCategory =
+    activeSubCategoryKey === "all" ? null : Number(activeSubCategoryKey);
+
+  const selectedDishType =
+    activeDishTypeKey === "all" ? null : Number(activeDishTypeKey);
+
+  /* -------------------- Fetch Categories -------------------- */
+  useEffect(() => {
+    if (!categoryId) return;
+
+    fetchSubCategories(Number(categoryId));
+    fetchDishTypes(Number(categoryId));
+  }, [categoryId]);
+
+  /* -------------------- Fetch Items -------------------- */
+  useEffect(() => {
+    if (!categoryId) return;
+
+    fetchMenuItems({
+      category: Number(categoryId),
+      sub_category: selectedSubCategory ?? undefined,
+      dish_type: selectedDishType ?? undefined,
+    });
+  }, [categoryId, selectedSubCategory, selectedDishType]);
+
+  /* -------------------- Tabs -------------------- */
+  const subCategoryTabs = useMemo(
+    () => [
+      { key: "all", title: "All" },
+      ...subCategories.map((item) => ({
+        key: String(item.id),
+        title: item.name,
+      })),
+    ],
+    [subCategories],
+  );
+
+  const dishTypeTabs = useMemo(
+    () => [
+      { key: "all", title: "All Items" },
+      ...dishTypes.map((item) => ({
+        key: String(item.id),
+        title: item.name,
+      })),
+    ],
+    [dishTypes],
+  );
+
+  /* -------------------- Search Filter -------------------- */
+  const filteredItems = useMemo(() => {
+    const query = searchText?.trim() ?? "";
+
+    if (!query) return items;
+
+    return items.filter(
+      (item) =>
+        item?.title && item.title.toLowerCase().includes(query.toLowerCase()),
+    );
+  }, [items, searchText]);
+
+  /* -------------------- Render -------------------- */
   return (
     <GradientScreen>
-      <CommonHeader title={String(title)} />
+      <CommonHeader title={String(categoryName)} />
 
       <View style={styles.container}>
+        {/* 🔍 Search */}
         <SearchBar
           placeholder="Search items"
-          value=""
-          onChangeText={() => {}}
+          value={searchText}
+          onChangeText={setSearchText}
           showSearchIcon
           showMicIcon={false}
         />
 
+        {/* 🧩 Sub Categories (CONTROLLED) */}
         <ChipFilledTabBar
-          tabs={chipTabs}
-          onTabChange={(key) => setActiveChipTab(key)}
+          tabs={subCategoryTabs}
+          activeKey={activeSubCategoryKey}
+          onTabChange={setActiveSubCategoryKey}
         />
 
-        {/* 🔹 Underlined Tabs */}
+        {/* 📌 Dish Types (CONTROLLED) */}
         <UnderLinedTabBar
-          tabs={underlineTabs}
-          onTabChange={(key) => setActiveMainTab(key)}
+          tabs={dishTypeTabs}
+          activeKey={activeDishTypeKey}
+          onTabChange={setActiveDishTypeKey}
         />
 
-        {/* 🔹 Chip Tabs */}
+        {loading || categoryLoading ? (
+          <View style={styles.LoaderContainer}>
+            <ActivityIndicator size="large" color={Colors.darkGreen} />
+            <Text style={styles.label}>Loading Items...</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={filteredItems}
+            keyExtractor={(item) => String(item.id)}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[
+              styles.listContent,
+              filteredItems.length === 0 && styles.centerContent,
+            ]}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Ionicons
+                  name="fast-food-outline"
+                  size={56}
+                  color={Colors.darkGreen}
+                />
+                <Text style={styles.emptyTitle}>No items found</Text>
+                <Text style={styles.emptyText}>
+                  {searchText
+                    ? "Try searching with a different keyword"
+                    : "No items available in this category"}
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const imageUrl =
+                item.product_image && process.env.IMAGE_URL_BASE_URL
+                  ? `${process.env.IMAGE_URL_BASE_URL}${item.product_image.replace(
+                      /\\/g,
+                      "/",
+                    )}`
+                  : undefined;
 
-        {/* 🔹 Food List */}
-        <FlatList
-          data={foodList}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingVertical: 12, flexGrow: 1 }}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <FoodCard
-              image={item.image}
-              title={item.title}
-              description={item.description}
-              price={item.price}
-              oldPrice={item.oldPrice}
-              discountText={item.discountText}
-              rating={item.rating}
-              ratingCount={item.ratingCount}
-              time={item.time}
-              distance={item.distance}
-              primaryActionText="Edit"
-              secondaryActionText="Delete"
-              onPrimaryPress={() => console.log("Edit", item.id)}
-              onSecondaryPress={() => console.log("Delete", item.id)}
-            />
-          )}
-        />
+              return (
+                <FoodCard
+                  image={imageUrl ? { uri: imageUrl } : undefined}
+                  title={item.title}
+                  description={item.description}
+                  price={Number(item.sale_price ?? item.price)}
+                  oldPrice={item.sale_price ? Number(item.price) : undefined}
+                  discountText={
+                    item.discount ? `${item.discount}% OFF` : undefined
+                  }
+                  rating={item.rating ?? 0}
+                  ratingCount={item.review ?? 0}
+                  time="--"
+                  distance="--"
+                  primaryActionText="Edit"
+                  secondaryActionText="Delete"
+                  onPrimaryPress={() => console.log("Edit", item.id)}
+                  onSecondaryPress={() => console.log("Delete", item.id)}
+                />
+              );
+            }}
+          />
+        )}
       </View>
     </GradientScreen>
   );
 };
 
 export default EditItemDetail;
+
+/* -------------------- Styles -------------------- */
+
 const styles = StyleSheet.create({
   container: {
     padding: 16,
     flex: 1,
   },
-  list: {
+  listContent: {
     paddingVertical: 12,
+    flexGrow: 1,
+  },
+  centerContent: {
+    justifyContent: "center",
+  },
+  LoaderContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    flex: 1,
+  },
+  label: {
+    marginTop: 8,
+    fontSize: Typography.h3,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.semiBold,
+  },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  emptyContainer: {
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  listWrapper: {
+    flex: 1,
+    marginTop: 8,
+  },
+  emptyTitle: {
+    marginTop: 12,
+    fontSize: Typography.h2,
+    fontWeight: "600",
+    color: Colors.darkGreen,
+  },
+  emptyText: {
+    marginTop: 6,
+    fontSize: 14,
+    color: Colors.darkGreen,
+    textAlign: "center",
   },
 });
