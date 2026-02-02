@@ -30,7 +30,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
-  const isPhoneValid = phone.length >= 10;
+  const isPhoneValid = phone.value.length === 10;
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
   const isOtpComplete = otp.every((d) => d !== "");
   const handleSendOTP = async () => {
@@ -145,6 +145,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             label="Phone Number"
             keyboardType="phone-pad"
             value={phone.value}
+             maxLength={10}
             error={phone.error ?? undefined}
             returnKeyType="done"
             onSubmitEditing={handleSendOTP}

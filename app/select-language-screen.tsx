@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     marginBottom: 64,
   },
   logo: {
-    width: 240,
-    height: 240,
+    width: 260,
+    height: 260,
   },
   dropdownContainer: {
     width: "100%",

@@ -34,7 +34,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Business Information",
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
-        points: 10,
+        points: 20,
         Form: BusinessInfoForm,
         lockUntilPrevComplete: false,
       },
@@ -79,7 +79,6 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-        points: 5,
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -88,7 +87,6 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-        points: 5,
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
@@ -103,7 +101,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Business Information",
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
-        points: 10,
+        points: 20,
         Form: BusinessInfoForm,
         lockUntilPrevComplete: false,
       },
@@ -148,7 +146,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-        points: 5,
+      
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -157,7 +155,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-        points: 5,
+   
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
@@ -172,7 +170,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Business Information",
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
-        points: 10,
+        points: 20,
         Form: CateringBusinessInfoForm,
         lockUntilPrevComplete: false,
       },
@@ -217,7 +215,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-        points: 5,
+   
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -226,7 +224,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-        points: 5,
+   
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
@@ -242,7 +240,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Business Information",
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
-        points: 10,
+        points: 20,
         Form: BusinessInfoForm,
         lockUntilPrevComplete: false,
       },
@@ -251,7 +249,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 2",
         title: "Branch Information",
         shortDisc: "Add your restaurant branches Details",
-        points: 10,
+        points: 20,
         Form: BranchInfoForm,
         lockUntilPrevComplete: true,
       },
@@ -287,7 +285,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-        points: 5,
+     
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -296,22 +294,10 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-        points: 5,
+     
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
     ],
   },
-  // // future
-  // 4: {
-  //   name: "Home Chef",
-  //   singleStep: true,
-  //   steps: [
-  //     {
-  //       id: "basic",
-  //       title: "Basic Information",
-  //       Form: HomeChefForm,
-  //     },
-  //   ],
-  // },
 };

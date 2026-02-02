@@ -65,10 +65,10 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
       if (!step || !step.points) return;
 
       // 🎉 SHOW TOAST ONLY HERE
-      Toast.show({
-        type: "success",
-        text1: `You earned ${step.points} points ⭐`,
-      });
+      // Toast.show({
+      //   type: "success",
+      //   text1: `You earned ${step.points} points ⭐`,
+      // });
     });
 
     setPrevCompletedIds(completedUiStepIds);
@@ -78,8 +78,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
 
   useEffect(() => {
     if (!onboardingCompleted) return;
-
-    // Delay ensures hooks settle before unmount
     const t = setTimeout(() => {
       router.replace("/verify-vendor" as any);
     }, 0);

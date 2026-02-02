@@ -299,7 +299,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     appendIfExists(formData, "audio", mediaData?.audio);
 
     try {
-      await addVendorBusinessInfo(formData);
+    const res=  await addVendorBusinessInfo(formData);
+           Toast.show({
+              type: "success",
+              text1:`${res?.message}`,
+              text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+            });
       onSuccess();
     } catch (e: any) {
       alert(e?.response?.data?.message || "Failed");

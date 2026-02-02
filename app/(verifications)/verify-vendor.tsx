@@ -1,9 +1,29 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { useAuthStore } from "@/store/auth.store";
+import { useRouter } from "expo-router";
 
 const ApprovalPendingScreen = () => {
+  const router = useRouter();
+  const { user, fetchVendorProfile } = useAuthStore();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchVendorProfile();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+
+    // ✅ Approved
+    if (user.isAdminVerified === 1) {
+      router.replace("/(branch)");
+    }
+  }, [user?.isAdminVerified]);
   return (
     <GradientScreen>
       <View style={styles.container}>
@@ -12,7 +32,6 @@ const ApprovalPendingScreen = () => {
     </GradientScreen>
   );
 };
-
 const MessageCard = () => {
   return (
     <View style={styles.card}>

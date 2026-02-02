@@ -173,16 +173,17 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: Typography.h2,
+    fontSize: Typography.h3,
+    lineHeight:Typography.h3,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 4,
+    marginBottom: 12,
   },
 
   description: {
     fontSize: Typography.body,
+     lineHeight:Typography.h2,
     color: Colors.gray600,
-    lineHeight: 18,
   },
 
   ratingRow: {

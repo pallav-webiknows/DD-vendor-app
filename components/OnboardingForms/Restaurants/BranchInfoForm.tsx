@@ -5,6 +5,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import Toast from "react-native-toast-message";
 
 /* ---------------- TYPES ---------------- */
 
@@ -95,8 +96,14 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
     }));
 
     try {
-      await addVendorBranches(payload); // API called N times internally
+    const res =  await addVendorBranches(payload); 
       setBranches([createBranch()]);
+       Toast.show({
+           type: "success",
+           text1:`${res?.message}`,
+           text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+         });
+    
       onSuccess();
     } catch (e: any) {
       Alert.alert(

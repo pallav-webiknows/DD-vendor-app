@@ -228,12 +228,13 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     try {
       set({ actionLoading: true });
 
-      await onboardApi.add_vendor_MPIN({ mpin });
+    const res =  await onboardApi.add_vendor_MPIN({ mpin });
 
       set({
         mpinSet: true,
         actionLoading: false,
       });
+      return res.data
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -253,11 +254,12 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     try {
       set({ actionLoading: true });
 
-      await onboardApi.add_vendor_payment(payload);
-
+     const res= await onboardApi.add_vendor_payment(payload);
+  
       set({
         actionLoading: false,
       });
+       return res.data;
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -269,7 +271,6 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       set({ statusLoading: true });
 
       const res = await onboardApi.get_payment_status();
-
       set({
         statusLoading: false,
         // optional if backend sends something like `is_payment_done`
@@ -309,6 +310,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
         brandingCompleted: true,
         actionLoading: false,
       });
+      return res.data;
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -368,9 +370,10 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
       appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
       appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
 
-      await onboardApi.add_vendor_legal_docs(formData);
+    const res =   await onboardApi.add_vendor_legal_docs(formData);
 
       set({ legalDocsCompleted: true, actionLoading: false });
+      return res.data;
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -380,10 +383,9 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   addVendorBusinessInfo: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
-      console.log(formData);
-      // await onboardApi.add_vendor_BusinessInfo(formData);
-
+    const res =  await onboardApi.add_vendor_BusinessInfo(formData);
       set({ actionLoading: false });
+       return res.data;
     } catch (e) {
       set({ actionLoading: false });
       throw e;
@@ -411,7 +413,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     set({ actionLoading: true });
 
     try {
-      await Promise.allSettled(
+    const res=  await Promise.allSettled(
         branches
           .filter((b) => b.branch_name?.trim() && b.address?.trim())
           .map((branch) =>
@@ -423,6 +425,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
             }),
           ),
       );
+      return res.data;
     } finally {
       set({ actionLoading: false });
     }
@@ -450,21 +453,19 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
   addVendorMenuSetup: async (formData: FormData) => {
     try {
       set({ actionLoading: true });
-
-      console.log("📤 Menu Setup FormData:");
-
-      await onboardApi.add_vendor_MenuSetup(formData);
+    const res= await onboardApi.add_vendor_MenuSetup(formData);
 
       set({
         menuSetupCompleted: true,
         actionLoading: false,
       });
+      return res.data
     } catch (e) {
       set({ actionLoading: false });
       throw e;
     }
   },
-
+ 
   getVendorMenuSetupStatus: async () => {
     try {
       set({ statusLoading: true });

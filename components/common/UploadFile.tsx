@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 20,
-    marginBottom: 16,
+    marginVertical: 8,
   },
   text: {
     fontFamily: fontStyle.regular,

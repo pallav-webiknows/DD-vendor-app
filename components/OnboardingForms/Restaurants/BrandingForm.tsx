@@ -5,6 +5,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import Toast from "react-native-toast-message";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -59,7 +60,11 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
     try {
       // Always pass the logo object (new or existing)
       const res = await addVendorBranding(logo || { uri: previewUri });
-      console.log(res);
+           Toast.show({
+              type: "success",
+              text1:`${res?.message}`,
+              // text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+            });
       onSuccess();
     } catch (e: any) {
       console.log(e.message);

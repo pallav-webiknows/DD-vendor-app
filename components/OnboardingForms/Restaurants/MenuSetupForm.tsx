@@ -19,7 +19,9 @@ import RNFS from "react-native-fs";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 
+
 import { SAMPLE_MENU_CSV } from "@/constants/sampleMenuCSV";
+import Toast from "react-native-toast-message";
 
 /* ================= TYPES ================= */
 
@@ -34,7 +36,8 @@ type NormalizedFile = {
 };
 
 /* ================= COMPONENT ================= */
-
+const CSV_URL =
+  "https://deardabba.webiknows.cloud/uploads/menu_items_file-1753954981313-473542471.csv";
 const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const {
     addVendorMenuSetup,
@@ -161,9 +164,13 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         formData.append("menu_items_file", csvFile as any);
       }
 
-      await addVendorMenuSetup(formData);
+     const res = await addVendorMenuSetup(formData);
 
-      Alert.alert("Success", "Menu setup completed successfully");
+        Toast.show({
+        type: "success",
+        text1:`${res?.message}`,
+        text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+      });
       onSuccess();
     } catch (e: any) {
       Alert.alert("Upload Failed", "Something went wrong");
@@ -172,34 +179,27 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 
   /* ================= CSV DOWNLOAD ================= */
 
-  const downloadSampleCsv = async () => {
-    try {
-      const fileName = "sample-menu-items.csv";
-      const fileUri = FileSystem.documentDirectory + fileName;
 
-      // 1️⃣ Write CSV file
-      await FileSystem.writeAsStringAsync(fileUri, SAMPLE_MENU_CSV, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
+const downloadCsv = async () => {
+  try {
+    const fileUri =
+      FileSystem.documentDirectory + "sample-menu-items.csv";
 
-      // 2️⃣ Open share dialog
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(fileUri, {
-          mimeType: "text/csv",
-          dialogTitle: "Sample Menu CSV",
-          UTI: "public.comma-separated-values-text",
-        });
-      } else {
-        Alert.alert(
-          "File Ready",
-          "CSV saved locally. Please open via file manager.",
-        );
-      }
-    } catch (error) {
-      console.log("CSV Download Error:", error);
-      Alert.alert("Error", "Unable to generate CSV file");
-    }
-  };
+    await FileSystem.downloadAsync(
+      "https://deardabba.webiknows.cloud/uploads/menu_items/menu_items_file-1753954981313-473542471.csv",
+      fileUri
+    );
+
+    await Sharing.shareAsync(fileUri, {
+      mimeType: "text/csv",
+      dialogTitle: "Download CSV",
+    });
+  } catch (error) {
+    console.log("Download error:", error);
+    Alert.alert("Error", "Failed to download CSV");
+  }
+};;
+
 
   /* ================= UI ================= */
 
@@ -262,7 +262,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         Upload CSV to add menu items in bulk.
       </Text>
 
-      <TouchableOpacity onPress={downloadSampleCsv}>
+      <TouchableOpacity onPress={downloadCsv}>
         <Text style={styles.downloadText}>Download sample CSV</Text>
       </TouchableOpacity>
 

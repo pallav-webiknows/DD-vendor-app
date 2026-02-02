@@ -48,7 +48,7 @@ const SectionHeader = ({ title }: { title: string }) => (
     style={{
       fontSize: Typography.h3,
       fontFamily: fontStyle.semiBold,
-      marginBottom: 12,
+      marginVertical:6,
       color: Colors.textDark,
     }}
   >

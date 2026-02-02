@@ -40,7 +40,7 @@ export default function Index() {
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
   }
-  console.log(profileLoading);
+
   if (!isAuthReady()) {
     return (
       <AppLoader

@@ -6,6 +6,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { SelectionItem } from "@/components/common/selections";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { Validators } from "@/utils/validator";
+import Toast from "react-native-toast-message";
 
 /* ---------------- TYPES ---------------- */
 type PaymentPeriod = "daily" | "weekly" | "fortnightly" | "monthly";
@@ -70,7 +71,12 @@ const BanknPayForm = ({ onSuccess }: StepFormProps) => {
     };
 
     try {
-      await addVendorPayment(payload);
+     const res = await addVendorPayment(payload);
+         Toast.show({
+            type: "success",
+            text1:`${res?.message}`,
+            text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+          });
       onSuccess();
     } catch (e: any) {
       Alert.alert(

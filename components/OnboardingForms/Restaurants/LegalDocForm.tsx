@@ -8,6 +8,7 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { Validators, FileValidators } from "@/utils/validator";
+import Toast from "react-native-toast-message";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -126,7 +127,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
     }
 
     try {
-      await addVendorLegalDocs({
+    const res=  await addVendorLegalDocs({
         pan: pan.trim(),
         gstin: gstin.trim(),
         noGstin,
@@ -137,7 +138,11 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         noFssai, // ✅ ADD
         needFssaiHelp,
       });
-
+     Toast.show({
+        type: "success",
+        text1:`${res?.message}`,
+        text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+      });
       onSuccess();
     } catch (e: any) {
       Alert.alert(
