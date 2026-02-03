@@ -7,7 +7,7 @@ import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
-
+import ConfirmModal from "@/components/ui/ConfirmModel";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
   const logout = useAuthStore((state) => state.logout);
@@ -99,8 +99,13 @@ const ProfileScreen = () => {
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
 
-      <LogoutConfirmModal
+      <ConfirmModal
         visible={showLogout}
+        title="Are you sure you want to logout?"
+        image={require("@/assets/png/logout.png")}
+        confirmText="Logout"
+        cancelText="Cancel"
+        confirmColor="#ff4545"
         onConfirm={handleLogout}
         onCancel={() => setShowLogout(false)}
       />

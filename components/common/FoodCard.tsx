@@ -31,7 +31,7 @@ export default function FoodCard({
   time,
   distance,
   primaryActionText = "Edit",
-  secondaryActionText = "Delete",
+  secondaryActionText,
   onPrimaryPress,
   onSecondaryPress,
 }: FoodCardProps) {
@@ -141,16 +141,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    paddingVertical: 6,
   },
 
   oldPrice: {
-    fontSize: Typography.h3,
+    fontSize: Typography.body,
     color: Colors.gray600,
+    fontFamily: fontStyle.semiBold,
     textDecorationLine: "line-through",
   },
 
   price: {
-    fontSize: Typography.h2,
+    fontSize: Typography.body,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
@@ -168,21 +170,22 @@ const styles = StyleSheet.create({
   /* RIGHT */
   right: {
     flex: 7,
-    padding: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     justifyContent: "space-between",
   },
 
   title: {
     fontSize: Typography.h3,
-    lineHeight:Typography.h3,
+    lineHeight: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 12,
+    marginBottom: 6,
   },
 
   description: {
-    fontSize: Typography.body,
-     lineHeight:Typography.h2,
+    fontSize: Typography.small,
+    lineHeight: Typography.h2,
     color: Colors.gray600,
   },
 
@@ -220,15 +223,15 @@ const styles = StyleSheet.create({
 
   editBtn: {
     backgroundColor: Colors.lightBackground,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
+    paddingHorizontal: 24,
+    paddingVertical: 2,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: Colors.primary,
   },
 
   editText: {
-    fontSize: Typography.body,
+    fontSize: Typography.small,
     color: Colors.primary,
     fontFamily: fontStyle.medium,
   },

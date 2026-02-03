@@ -17,6 +17,7 @@ import AddItemModal from "@/components/common/AddItemBottomSheet";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
+import BottomDrawer from "@/components/ui/BottomDrawer";
 
 type ModalType = "CATEGORY" | "SUB_CATEGORY" | "DISH_TYPE" | "DIETARY_TYPE";
 
@@ -83,71 +84,72 @@ const EditCategory = () => {
   return (
     <GradientScreen>
       <CommonHeader title="Edit Category" />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.sheet}
+      <BottomDrawer heightPercent={0.9}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={{ flex: 1 }}
         >
-          {/* ================= CATEGORY ================= */}
-          <Text style={styles.sectionTitle}>Categories</Text>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sheet}
+          >
+            {/* ================= CATEGORY ================= */}
+            <Text style={styles.sectionTitle}>Categories</Text>
 
-          <View style={styles.list}>
-            {categories.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                onPress={() => selectCategory(cat.id)}
-                style={[
-                  styles.chip,
-                  selectedCategory === cat.id && styles.activeChip,
-                ]}
-              >
-                <Text style={styles.chipText}>{cat.name}</Text>
-              </TouchableOpacity>
-            ))}
+            <View style={styles.list}>
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  onPress={() => selectCategory(cat.id)}
+                  style={[
+                    styles.chip,
+                    selectedCategory === cat.id && styles.activeChip,
+                  ]}
+                >
+                  <Text style={styles.chipText}>{cat.name}</Text>
+                </TouchableOpacity>
+              ))}
 
-            <AddButton
-              onPress={() => {
-                setModalType("CATEGORY");
+              <AddButton
+                onPress={() => {
+                  setModalType("CATEGORY");
+                  setModalVisible(true);
+                }}
+              />
+            </View>
+
+            <Section
+              title="Sub-Categories"
+              data={subCategories}
+              loading={loading}
+              onAdd={() => {
+                setModalType("SUB_CATEGORY");
                 setModalVisible(true);
               }}
             />
-          </View>
 
-          <Section
-            title="Sub-Categories"
-            data={subCategories}
-            loading={loading}
-            onAdd={() => {
-              setModalType("SUB_CATEGORY");
-              setModalVisible(true);
-            }}
-          />
+            <Section
+              title="Dish Types"
+              data={dishTypes}
+              loading={loading}
+              onAdd={() => {
+                setModalType("DISH_TYPE");
+                setModalVisible(true);
+              }}
+            />
 
-          <Section
-            title="Dish Types"
-            data={dishTypes}
-            loading={loading}
-            onAdd={() => {
-              setModalType("DISH_TYPE");
-              setModalVisible(true);
-            }}
-          />
-
-          <Section
-            title="Dietary Types"
-            data={dietaryTypes}
-            loading={loading}
-            onAdd={() => {
-              setModalType("DIETARY_TYPE");
-              setModalVisible(true);
-            }}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
+            <Section
+              title="Dietary Types"
+              data={dietaryTypes}
+              loading={loading}
+              onAdd={() => {
+                setModalType("DIETARY_TYPE");
+                setModalVisible(true);
+              }}
+            />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </BottomDrawer>
 
       <AddItemModal
         visible={modalVisible}
@@ -205,7 +207,6 @@ const AddButton = ({ onPress, inline }: any) => (
 
 const styles = StyleSheet.create({
   sheet: {
-    padding: 20,
     paddingBottom: 140,
   },
 
@@ -216,16 +217,17 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: Typography.h3,
+    fontSize: Typography.body,
+    lineHeight: Typography.h1,
     fontFamily: fontStyle.semiBold,
-    color: Colors.textDark,
+    color: Colors.darkGreen,
   },
 
   sectionCard: {
     marginTop: 28,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: Colors.primary,
+    borderTopColor: Colors.gray300,
   },
 
   list: {

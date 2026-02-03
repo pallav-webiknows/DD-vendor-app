@@ -1,5 +1,5 @@
 import { Colors, fontStyle, Typography } from "@/theme";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ type Tab = {
 
 type Props = {
   tabs: Tab[];
-  activeKey: string; // ✅ controlled
+  activeKey: string; // controlled
   onTabChange: (key: string) => void;
 };
 
@@ -27,21 +27,33 @@ export const UnderLinedTabBar: React.FC<Props> = ({
   onTabChange,
 }) => {
   const indicatorX = useRef(new Animated.Value(0)).current;
-
   const scrollRef = useRef<ScrollView>(null);
+
   const tabLayouts = useRef<{ x: number; width: number }[]>([]);
+  const [layoutsReady, setLayoutsReady] = useState(false);
 
   const activeIndex = tabs.findIndex((t) => t.key === activeKey);
 
+  /* 🔹 Measure tabs */
+  const onTabLayout = (index: number, e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    tabLayouts.current[index] = { x, width };
+
+    // Check if all tabs are measured
+    if (tabLayouts.current.filter(Boolean).length === tabs.length) {
+      setLayoutsReady(true);
+    }
+  };
+
   /* 🔹 Animate underline & auto-scroll */
   useEffect(() => {
-    if (activeIndex < 0) return;
+    if (!layoutsReady || activeIndex < 0) return;
 
     const layout = tabLayouts.current[activeIndex];
     if (!layout) return;
 
     Animated.timing(indicatorX, {
-      toValue: layout.x + 20, // center underline
+      toValue: layout.x + 20,
       duration: 220,
       useNativeDriver: true,
     }).start();
@@ -50,15 +62,10 @@ export const UnderLinedTabBar: React.FC<Props> = ({
       x: Math.max(layout.x - 40, 0),
       animated: true,
     });
-  }, [activeIndex]);
-
-  const onTabLayout = (index: number, e: LayoutChangeEvent) => {
-    const { x, width } = e.nativeEvent.layout;
-    tabLayouts.current[index] = { x, width };
-  };
+  }, [activeIndex, layoutsReady]);
 
   const indicatorWidth =
-    activeIndex >= 0
+    layoutsReady && activeIndex >= 0
       ? Math.max(tabLayouts.current[activeIndex]?.width - 40, 20)
       : 0;
 
@@ -77,7 +84,7 @@ export const UnderLinedTabBar: React.FC<Props> = ({
             return (
               <TouchableOpacity
                 key={tab.key}
-                onPress={() => onTabChange(tab.key)} // ✅ user action only
+                onPress={() => onTabChange(tab.key)}
                 onLayout={(e) => onTabLayout(index, e)}
                 style={styles.tab}
                 activeOpacity={0.8}
@@ -92,15 +99,17 @@ export const UnderLinedTabBar: React.FC<Props> = ({
           })}
 
           {/* 🔹 Underline indicator */}
-          <Animated.View
-            style={[
-              styles.indicator,
-              {
-                width: indicatorWidth,
-                transform: [{ translateX: indicatorX }],
-              },
-            ]}
-          />
+          {layoutsReady && (
+            <Animated.View
+              style={[
+                styles.indicator,
+                {
+                  width: indicatorWidth,
+                  transform: [{ translateX: indicatorX }],
+                },
+              ]}
+            />
+          )}
         </View>
       </ScrollView>
     </View>
@@ -135,8 +144,8 @@ const styles = StyleSheet.create({
   indicator: {
     position: "absolute",
     bottom: 8,
-    height: 2.5,
     left: 0,
+    height: 2.5,
     backgroundColor: Colors.darkGreen,
     borderRadius: 2,
   },

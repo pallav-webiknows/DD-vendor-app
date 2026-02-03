@@ -64,7 +64,7 @@ const PriceDiscountPage = () => {
       <CommonHeader title="Pricing & Discounts" />
 
       <BottomDrawer
-        heightPercent={0.85}
+        heightPercent={0.8}
         headerTitle="Add discounts or promotional prices."
       >
         <View style={styles.container}>

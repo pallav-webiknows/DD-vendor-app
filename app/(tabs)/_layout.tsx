@@ -76,7 +76,7 @@ export default function TabsLayout() {
         "bar-chart-outline",
         "bar-chart",
         "Insights",
-        tabWidth
+        tabWidth,
       )}
       {renderTab("orders", "receipt-outline", "receipt", "Orders", tabWidth)}
       {renderTab(
@@ -84,7 +84,7 @@ export default function TabsLayout() {
         "chatbubble-ellipses-outline",
         "chatbubble-ellipses",
         "Reviews",
-        tabWidth
+        tabWidth,
       )}
       {renderTab("profile", "person-outline", "person", "Profile", tabWidth)}
     </Tabs>
@@ -99,7 +99,7 @@ function renderTab(
   inactiveIcon: string,
   activeIcon: string,
   label: string,
-  tabWidth: number
+  tabWidth: number,
 ) {
   return (
     <Tabs.Screen

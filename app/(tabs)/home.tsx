@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { AnimatedCircularProgress } from "react-native-circular-progress";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
@@ -25,11 +33,16 @@ const menuItems = [
     icon: "pricetag-outline",
     onPress: () => router.push("/(stack)/price"),
   },
+  {
+    icon: "calendar-outline",
+    label: "Dining Request",
+    onPress: () => router.push("/(stack)/dining-request"),
+  },
 ];
 
 export default function MenuInsightsScreen() {
-  const [menuVisible, setMenuVisible] = useState(false);
-
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 360;
   return (
     <GradientScreen>
       <View style={styles.screen}>
@@ -48,8 +61,8 @@ export default function MenuInsightsScreen() {
 
             <View style={styles.scoreRow}>
               <AnimatedCircularProgress
-                size={140}
-                width={14}
+                size={isSmallScreen ? 110 : 140}
+                width={isSmallScreen ? 10 : 14}
                 fill={80}
                 tintColor={Colors.primary}
                 backgroundColor={Colors.gray300}
@@ -120,57 +133,6 @@ export default function MenuInsightsScreen() {
             />
           </View>
         </View>
-
-        {/* POPOVER MENU */}
-        <Modal
-          visible={menuVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setMenuVisible(false)}
-        >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setMenuVisible(false)}
-          >
-            <View style={styles.menuPopover}>
-              <MenuItem
-                icon="cube-outline"
-                label="Track Inventory"
-                onPress={() => {
-                  setMenuVisible(false);
-                  router.push("/(stack)/inventory");
-                }}
-              />
-
-              <MenuItem
-                icon="pricetag-outline"
-                label="Pricing & Discount"
-                onPress={() => {
-                  setMenuVisible(false);
-                  router.push("/(stack)/price");
-                }}
-              />
-
-              <MenuItem
-                icon="restaurant-outline"
-                label="View Menu"
-                onPress={() => {
-                  setMenuVisible(false);
-                  router.push("/(stack)/view-menu");
-                }}
-              />
-
-              <MenuItem
-                icon="calendar-outline"
-                label="Dining Request"
-                onPress={() => {
-                  setMenuVisible(false);
-                  router.push("/(stack)/dining-request");
-                }}
-              />
-            </View>
-          </Pressable>
-        </Modal>
       </View>
     </GradientScreen>
   );
@@ -188,7 +150,11 @@ function ActionCard({
   onPressButton?: () => void;
 }) {
   return (
-    <Pressable onPress={onPressButton} style={styles.actionCard}>
+    <Pressable
+      onPress={onPressButton}
+      android_ripple={{ color: Colors.primary + "20" }}
+      style={({ pressed }) => [styles.actionCard, pressed && { opacity: 0.85 }]}
+    >
       <View style={styles.iconWrap}>{icon}</View>
       <Text style={styles.actionTitle}>{label}</Text>
     </Pressable>
@@ -213,42 +179,16 @@ function Legend({
   );
 }
 
-function MenuItem({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: any;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable style={styles.menuItem} onPress={onPress}>
-      <Ionicons name={icon} size={18} color={Colors.textDark} />
-      <Text style={styles.menuItemText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /* ===== STYLES ===== */
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
 
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
-  },
-
   content: {
     flex: 1,
     paddingHorizontal: 20,
     paddingBottom: 24,
+    paddingTop: 20,
   },
 
   insightsCard: {
@@ -265,26 +205,28 @@ const styles = StyleSheet.create({
 
   title: {
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h1,
+    fontSize: Typography.h2,
+    lineHeight: Typography.h2,
     color: Colors.textDark,
+    marginBottom: 6,
   },
 
   subtitle: {
-    fontSize: Typography.body,
+    fontSize: Typography.small,
+    lineHeight: Typography.h3,
     color: Colors.gray600,
-    marginTop: 4,
+    marginBottom: 6,
   },
 
   meta: {
     fontSize: Typography.tiny,
     color: Colors.gray600,
-    marginTop: 6,
   },
 
   divider: {
     height: 1,
-    backgroundColor: Colors.gray300 + "40",
-    marginVertical: 20,
+    backgroundColor: Colors.gray300,
+    marginVertical: 16,
   },
 
   scoreRow: {
@@ -335,11 +277,12 @@ const styles = StyleSheet.create({
   actionGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 14,
   },
 
   actionCard: {
-    width: "48%",
+    flexBasis: "48%",
+    flexGrow: 1,
     backgroundColor: Colors.textLight,
     borderRadius: CARD_RADIUS,
     paddingVertical: 20,
@@ -375,11 +318,11 @@ const styles = StyleSheet.create({
 
   menuPopover: {
     position: "absolute",
-    top: 130,
+    top: Platform.OS === "ios" ? 80 : 80,
     right: 16,
     backgroundColor: Colors.textLight,
     borderRadius: 14,
-    padding: 12,
+    padding: 14,
     minWidth: 180,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 6 },

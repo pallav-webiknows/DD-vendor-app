@@ -66,9 +66,14 @@ export const ENDPOINTS = {
   MENU_MANAGEMENT: {
     CREATE_MENU_ITEM: `/menu/item/create`,
     GET_MENU_ITEMS: `/menu/item/list`,
-    GET_SINGLE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
-    UPDATE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
-    DELETE_MENU_ITEM: (id: number) => `${vendorApi}/menu-items/${id}`,
+    UPDATE_MENU_ITEM: (id: number) => `/menu/item/update/${id}`,
+    DELETE_MENU_ITEM: (id: number) => `/menu/item/delete/${id}`,
+  },
+  ITEM_HIGHLIGHT_FLOW: {
+    ADD_ITEM_HIGHLIGHT: `/menu/item/heighlight`,
+    GET_HIGHLIGHT_ITEM: `/menu/item/highlight-items`,
+    CLEAR_ITEM_HIGHLIGHT: (id: number) =>
+      `/menu/item/remove/highlight-item/${id}`,
   },
   VENDOR: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,

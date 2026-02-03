@@ -35,7 +35,7 @@ export default function Index() {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
-
+  console.log(token);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;

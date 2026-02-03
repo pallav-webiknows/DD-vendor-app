@@ -19,7 +19,6 @@ import RNFS from "react-native-fs";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 
-
 import { SAMPLE_MENU_CSV } from "@/constants/sampleMenuCSV";
 import Toast from "react-native-toast-message";
 
@@ -164,11 +163,11 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
         formData.append("menu_items_file", csvFile as any);
       }
 
-     const res = await addVendorMenuSetup(formData);
+      const res = await addVendorMenuSetup(formData);
 
-        Toast.show({
+      Toast.show({
         type: "success",
-        text1:`${res?.message}`,
+        text1: `${res?.message}`,
         text2: `You earned ${res?.starsEarned?.points} points ⭐`,
       });
       onSuccess();
@@ -179,27 +178,24 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 
   /* ================= CSV DOWNLOAD ================= */
 
+  const downloadCsv = async () => {
+    try {
+      const fileUri = FileSystem.documentDirectory + "sample-menu-items.csv";
 
-const downloadCsv = async () => {
-  try {
-    const fileUri =
-      FileSystem.documentDirectory + "sample-menu-items.csv";
+      await FileSystem.downloadAsync(
+        "https://deardabba.webiknows.cloud/uploads/menu_items/bulk-restaurant-sample.csv",
+        fileUri,
+      );
 
-    await FileSystem.downloadAsync(
-      "https://deardabba.webiknows.cloud/uploads/menu_items/menu_items_file-1753954981313-473542471.csv",
-      fileUri
-    );
-
-    await Sharing.shareAsync(fileUri, {
-      mimeType: "text/csv",
-      dialogTitle: "Download CSV",
-    });
-  } catch (error) {
-    console.log("Download error:", error);
-    Alert.alert("Error", "Failed to download CSV");
-  }
-};;
-
+      await Sharing.shareAsync(fileUri, {
+        mimeType: "text/csv",
+        dialogTitle: "Download CSV",
+      });
+    } catch (error) {
+      console.log("Download error:", error);
+      Alert.alert("Error", "Failed to download CSV");
+    }
+  };
 
   /* ================= UI ================= */
 

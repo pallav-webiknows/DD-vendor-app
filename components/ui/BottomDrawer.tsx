@@ -67,12 +67,13 @@ const styles = StyleSheet.create({
 
   header: {
     paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingBottom: 14,
   },
 
   headerText: {
     color: Colors.textDark,
     fontSize: Typography.h2,
+    lineHeight: Typography.h1,
     fontFamily: fontStyle.semiBold,
   },
 

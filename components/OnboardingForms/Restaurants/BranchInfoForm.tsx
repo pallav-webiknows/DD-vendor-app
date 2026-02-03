@@ -91,19 +91,19 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
     const payload = branches.map((b) => ({
       branch_name: b.branchName.trim(),
       address: b.address.trim(),
-      latitude: 19.076,
-      longitude: 72.8777,
+      latitude: 28.6915,
+      longitude: 77.201,
     }));
 
     try {
-    const res =  await addVendorBranches(payload); 
+      const res = await addVendorBranches(payload);
       setBranches([createBranch()]);
-       Toast.show({
-           type: "success",
-           text1:`${res?.message}`,
-           text2: `You earned ${res?.starsEarned?.points} points ⭐`,
-         });
-    
+      Toast.show({
+        type: "success",
+        text1: `Branch Created Successfully`,
+        text2: `You earned ${10} points ⭐`,
+      });
+
       onSuccess();
     } catch (e: any) {
       Alert.alert(

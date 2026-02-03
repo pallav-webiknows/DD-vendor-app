@@ -5,8 +5,9 @@ import {
   FlatList,
   Text,
   ActivityIndicator,
+  Alert,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
@@ -17,6 +18,8 @@ import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { Colors, fontStyle, Typography } from "@/theme";
+import Toast from "react-native-toast-message";
+import ConfirmModal from "@/components/ui/ConfirmModel";
 
 /* -------------------- Screen -------------------- */
 
@@ -26,7 +29,7 @@ const EditItemDetail = () => {
     categoryName: string;
   }>();
 
-  const { fetchMenuItems, items, loading } = useMenuFlowStore();
+  const { fetchMenuItems, items, loading, deleteMenuItem } = useMenuFlowStore();
   const {
     subCategories,
     dishTypes,
@@ -41,7 +44,7 @@ const EditItemDetail = () => {
   // ✅ Controlled tab states
   const [activeSubCategoryKey, setActiveSubCategoryKey] = useState("all");
   const [activeDishTypeKey, setActiveDishTypeKey] = useState("all");
-
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const selectedSubCategory =
     activeSubCategoryKey === "all" ? null : Number(activeSubCategoryKey);
 
@@ -89,6 +92,35 @@ const EditItemDetail = () => {
     ],
     [dishTypes],
   );
+  const handleDelete = (id: number) => {
+    Alert.alert(
+      "Delete Item",
+      "Are you sure you want to delete this menu item? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteMenuItem(id);
+
+              Toast.show({
+                type: "success",
+                text1: "Item deleted 🗑️",
+              });
+            } catch (error: any) {
+              Toast.show({
+                type: "error",
+                text1: "Delete failed",
+                text2: error?.message || "Something went wrong",
+              });
+            }
+          },
+        },
+      ],
+    );
+  };
 
   /* -------------------- Search Filter -------------------- */
   const filteredItems = useMemo(() => {
@@ -178,17 +210,51 @@ const EditItemDetail = () => {
                   }
                   rating={item.rating ?? 0}
                   ratingCount={item.review ?? 0}
-                  time="--"
-                  distance="--"
                   primaryActionText="Edit"
                   secondaryActionText="Delete"
-                  onPrimaryPress={() => console.log("Edit", item.id)}
-                  onSecondaryPress={() => console.log("Delete", item.id)}
+                  onPrimaryPress={() =>
+                    router.push({
+                      pathname: "/edit-item-form",
+                      params: {
+                        item: JSON.stringify(item),
+                      },
+                    })
+                  }
+                  onSecondaryPress={() => setDeleteId(item.id)}
                 />
               );
             }}
           />
         )}
+        <ConfirmModal
+          visible={deleteId !== null}
+          title="Delete Item?"
+          description="This action cannot be undone."
+          image={require("@/assets/png/delete_popup.png")}
+          confirmText="Delete"
+          cancelText="Cancel"
+          confirmColor="#dc2626"
+          onCancel={() => setDeleteId(null)}
+          onConfirm={async () => {
+            if (!deleteId) return;
+
+            try {
+              await deleteMenuItem(deleteId);
+              Toast.show({
+                type: "success",
+                text1: "Item deleted",
+              });
+            } catch (error: any) {
+              Toast.show({
+                type: "error",
+                text1: "Delete failed",
+                text2: error?.message || "Something went wrong",
+              });
+            } finally {
+              setDeleteId(null);
+            }
+          }}
+        />
       </View>
     </GradientScreen>
   );

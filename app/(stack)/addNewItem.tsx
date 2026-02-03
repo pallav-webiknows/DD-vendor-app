@@ -48,7 +48,7 @@ const SectionHeader = ({ title }: { title: string }) => (
     style={{
       fontSize: Typography.h3,
       fontFamily: fontStyle.semiBold,
-      marginVertical:6,
+      marginVertical: 6,
       color: Colors.textDark,
     }}
   >
@@ -76,7 +76,7 @@ const EmptyDropdown = ({ label }: { label: string }) => (
 
 const AddNewItem = () => {
   // Form state
-  const [availability, setAvailability] = useState<"in_stock" | "out_stock">(
+  const [availability, setAvailability] = useState<"in_stock" | "out_of_stock">(
     "in_stock",
   );
   const [isVeg, setIsVeg] = useState(true);

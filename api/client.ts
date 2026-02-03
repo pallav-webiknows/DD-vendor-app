@@ -15,14 +15,9 @@ export const uploadApi = axios.create({
 });
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("auth_token");
-  console.log("➡️ UPLOAD REQUEST");
-  console.log("METHOD:", config.method?.toUpperCase());
-  console.log("URL:", config.baseURL + config.url);
-
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-
   return config;
 });
 

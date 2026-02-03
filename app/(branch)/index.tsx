@@ -55,7 +55,7 @@ const Index = () => {
   return (
     <GradientScreen>
       <View style={{ flex: 1 }}>
-        <BottomDrawer heightPercent={0.65} headerTitle="Select Branch">
+        <BottomDrawer heightPercent={0.8} headerTitle="Select Branch">
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
 
   textActive: {
-    fontFamily: fontStyle.semiBold,
+    fontFamily: fontStyle.medium,
     color: Colors.textDark,
   },
 });

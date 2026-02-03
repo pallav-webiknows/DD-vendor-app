@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 6,
+    backgroundColor: Colors.textLight,
+    borderRadius: 8,
     paddingVertical: 18,
     paddingHorizontal: 16,
     marginBottom: 14,
@@ -77,9 +77,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   text: {
-    fontSize: Typography.h2,
+    fontSize: Typography.h3,
+    lineHeight: Typography.h3,
     color: Colors.textDark,
-    fontFamily: fontStyle.regular,
+    fontFamily: fontStyle.medium,
   },
   empty: {
     alignItems: "center",

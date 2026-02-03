@@ -17,12 +17,20 @@ export const menuApi = {
 
   getMenuItems: (params?: GetMenuItemsParams) =>
     api.get(ENDPOINTS.MENU_MANAGEMENT.GET_MENU_ITEMS, { params }),
-  getSingleMenuItem: (id: number) =>
-    api.get(ENDPOINTS.MENU_MANAGEMENT.GET_SINGLE_MENU_ITEM(id)),
-
   updateMenuItem: (id: number, payload: any) =>
-    api.put(ENDPOINTS.MENU_MANAGEMENT.UPDATE_MENU_ITEM(id), payload),
+    api.put(ENDPOINTS.MENU_MANAGEMENT.UPDATE_MENU_ITEM(id), payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 
   deleteMenuItem: (id: number) =>
     api.delete(ENDPOINTS.MENU_MANAGEMENT.DELETE_MENU_ITEM(id)),
+
+  addHighlightItem: (formData: any) =>
+    api.post(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.ADD_ITEM_HIGHLIGHT, formData),
+  getHighlightItem: () =>
+    api.get(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.GET_HIGHLIGHT_ITEM),
+  clearHighlightItem: (id: number) =>
+    api.delete(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.CLEAR_ITEM_HIGHLIGHT(id)),
 };

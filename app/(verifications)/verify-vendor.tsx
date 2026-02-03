@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
@@ -9,46 +9,50 @@ const ApprovalPendingScreen = () => {
   const router = useRouter();
   const { user, fetchVendorProfile } = useAuthStore();
 
+  const [approved, setApproved] = useState(false);
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      fetchVendorProfile();
-    }, 15000);
+    if (approved) return;
+
+    const interval = setInterval(fetchVendorProfile, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [approved]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!approved && user?.isAdminVerified === 1) {
+      setApproved(true);
 
-    // ✅ Approved
-    if (user.isAdminVerified === 1) {
-      router.replace("/(branch)");
+      const timeout = setTimeout(() => {
+        router.replace("/(branch)");
+      }, 2000);
+
+      return () => clearTimeout(timeout);
     }
   }, [user?.isAdminVerified]);
+
   return (
     <GradientScreen>
       <View style={styles.container}>
-        <MessageCard />
+        <View style={styles.card}>
+          <View style={styles.logoCircle}>
+            <Image
+              source={require("../../assets/png/app-logo.png")}
+              style={styles.logo}
+            />
+          </View>
+
+          <Text style={styles.message}>
+            {approved
+              ? "🎉 Your account has been approved!\nRedirecting to dashboard..."
+              : "Please wait while we verify your details.\nThis usually takes 48 hours."}
+          </Text>
+        </View>
       </View>
     </GradientScreen>
   );
 };
-const MessageCard = () => {
-  return (
-    <View style={styles.card}>
-      <View style={styles.logoCircle}>
-        <Image
-          source={require("../../assets/png/app-logo.png")}
-          style={styles.logo}
-        />
-      </View>
 
-      <Text style={styles.message}>
-        Please wait while we verify your details.{"\n"}
-        This usually takes 48 hours.
-      </Text>
-    </View>
-  );
-};
+export default ApprovalPendingScreen;
 
 const styles = StyleSheet.create({
   container: {
@@ -91,5 +95,3 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 });
-
-export default ApprovalPendingScreen;

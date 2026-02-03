@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  Modal,
+  StyleSheet,
+  Platform,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { Colors, Typography, fontStyle } from "@/theme";
@@ -53,9 +60,7 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
         )}
 
         {/* TITLE */}
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
 
         {/* MENU */}
         {menuItems.length > 0 ? (
@@ -132,7 +137,6 @@ function MenuItem({ icon, label, onPress, destructive }: HeaderMenuItem) {
 
 const styles = StyleSheet.create({
   header: {
-    height: 56,
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
@@ -140,7 +144,6 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    flex: 1,
     textAlign: "center",
     fontSize: Typography.h2,
     fontFamily: fontStyle.regular,
@@ -159,11 +162,11 @@ const styles = StyleSheet.create({
 
   menuPopover: {
     position: "absolute",
-    top: 90,
+    top: Platform.OS === "ios" ? 80 : 100,
     right: 16,
     backgroundColor: Colors.textLight,
     borderRadius: 14,
-    padding: 12,
+    padding: 14,
     minWidth: 180,
     elevation: 10,
   },
@@ -179,8 +182,9 @@ const styles = StyleSheet.create({
   },
 
   menuItemText: {
-    marginLeft: 10,
+    marginLeft: 12,
     fontSize: Typography.body,
+    lineHeight: Typography.h2,
     fontFamily: fontStyle.regular,
     color: Colors.textDark,
   },
