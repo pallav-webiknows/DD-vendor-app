@@ -138,6 +138,7 @@ function MenuItem({ icon, label, onPress, destructive }: HeaderMenuItem) {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 16,
+    marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

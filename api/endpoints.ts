@@ -1,9 +1,5 @@
-import { CATEGORY_OPTIONS } from "@/components/OnboardingForms/CateringServices/BusinessInfoForm";
-import { get } from "react-native/Libraries/TurboModule/TurboModuleRegistry";
-
 const vendorApi = "/vendors";
 export const ENDPOINTS = {
-  //first step for any vendor ======
   AUTH: {
     LOGIN_REGISTER: `${vendorApi}/login-or-register`,
     VERIFY_OTP: `${vendorApi}/verify-otp`,
@@ -12,13 +8,11 @@ export const ENDPOINTS = {
     LOGIN_WITH_MPIN: `${vendorApi}/mpin/login`,
   },
 
-  // 2nd step must for any vendor ======
   WORKING_MODE: {
     SET_VENDOR_WORKING_MODE: `/working-modes/vendor`,
     GET_SELECTED_MODE: `/working-modes/vendor`,
     DELETE_SELECTED_MODE: (id: number) => `/working-modes/vendor/${id}`,
   },
-  // 3rd step must for any vendor
 
   VENDOR_ONBOARD: {
     ADD_BUSINESS_INFO: `${vendorApi}/business-information`,
@@ -71,6 +65,7 @@ export const ENDPOINTS = {
     GET_MENU_ITEMS: `/menu/item/list`,
     UPDATE_MENU_ITEM: (id: number) => `/menu/item/update/${id}`,
     DELETE_MENU_ITEM: (id: number) => `/menu/item/delete/${id}`,
+    CREATE_DISCOUNT_ITEMS: `/vendor/menu/discount`,
   },
   ITEM_HIGHLIGHT_FLOW: {
     ADD_ITEM_HIGHLIGHT: `/menu/item/heighlight`,

@@ -17,6 +17,7 @@ interface MenuFlowState {
   addHighlightItem: (payload: any) => Promise<void>;
   fetchHighlightItems: () => Promise<void>;
   clearHighlightItem: (id: number) => Promise<void>;
+  createDiscount: (payload: any) => Promise<void>;
   reset: () => void;
 }
 
@@ -68,8 +69,6 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
       throw error;
     }
   },
-
-  /* ---------------- DELETE ---------------- */
   deleteMenuItem: async (id) => {
     try {
       set({ loading: true });
@@ -89,12 +88,13 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
   addHighlightItem: async (payload) => {
     try {
       set({ loading: true });
-      await menuApi.addHighlightItem(payload);
-
+      const res = await menuApi.addHighlightItem(payload);
+      console.log(res.data);
       // optionally refetch highlights
       await get().fetchHighlightItems();
 
       set({ loading: false });
+      return res.data;
     } catch (error) {
       set({ loading: false });
       throw error;
@@ -126,6 +126,18 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
         highlightItems: highlightItems.filter((item) => item.id !== id),
         loading: false,
       });
+    } catch (error) {
+      set({ loading: false });
+      throw error;
+    }
+  },
+  createDiscount: async (payload) => {
+    try {
+      set({ loading: true });
+
+      const res = await menuApi.createItemsDiscount(payload);
+      set({ loading: false });
+      return res.data;
     } catch (error) {
       set({ loading: false });
       throw error;

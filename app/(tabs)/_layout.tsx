@@ -141,7 +141,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: Colors.glassGreen,
     elevation: 0,
-    marginVertical: 10,
   },
   tabButton: {
     flex: 1,

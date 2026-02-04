@@ -317,20 +317,34 @@ const HighlightCard = ({ item, onClear }: any) => {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Availability</Text>
 
-        {item.days.map((day: any) => (
-          <View key={day.day_of_week} style={styles.dayBlock}>
-            <Text style={styles.dayTitle}>{day.day_of_week}</Text>
-
-            {day.slots.map((slot: any, index: number) => (
-              <View key={index} style={styles.slotRow}>
-                <Ionicons name="time-outline" size={12} color="#6b7280" />
-                <Text style={styles.slotText}>
-                  {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
-                </Text>
-              </View>
-            ))}
+        {!item.days || item.days.length === 0 ? (
+          /* ---------------- ALL TIME ---------------- */
+          <View style={styles.allTimeRow}>
+            <Ionicons name="time-outline" size={14} color="#6b7280" />
+            <Text style={styles.allTimeText}>All Days • All Time</Text>
           </View>
-        ))}
+        ) : (
+          /* ---------------- DAY WISE ---------------- */
+          item.days.map((day: any) => (
+            <View key={day.day_of_week} style={styles.dayBlock}>
+              <Text style={styles.dayTitle}>{day.day_of_week}</Text>
+
+              {day.slots?.length ? (
+                day.slots.map((slot: any, index: number) => (
+                  <View key={index} style={styles.slotRow}>
+                    <Ionicons name="time-outline" size={12} color="#6b7280" />
+                    <Text style={styles.slotText}>
+                      {formatTime(slot.start_time)} –{" "}
+                      {formatTime(slot.end_time)}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.allDayText}>All Day</Text>
+              )}
+            </View>
+          ))
+        )}
       </View>
 
       {/* ---------- ACTION ---------- */}
@@ -403,6 +417,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#555",
   },
+  allTimeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+  },
+
+  allTimeText: {
+    color: "#6b7280",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+
+  allDayText: {
+    color: "#9ca3af",
+    fontSize: 12,
+    marginTop: 4,
+  },
+
   activeTab: {
     backgroundColor: "#16a34a",
     borderRadius: 10,
