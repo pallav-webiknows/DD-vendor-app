@@ -15,7 +15,7 @@ type StepFormProps = {
 const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   const [mpin, setMpin] = useState<string[]>(Array(MPIN_LENGTH).fill(""));
   const [confirmMpin, setConfirmMpin] = useState<string[]>(
-    Array(MPIN_LENGTH).fill("")
+    Array(MPIN_LENGTH).fill(""),
   );
   const [error, setError] = useState("");
 
@@ -34,14 +34,13 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
 
     try {
       setError("");
-   const res =   await addVendorMpin(Number(mpinValue));
-        Toast.show({
-           type: "success",
-           text1:`${res?.message}`,
-          //  text2: `You earned ${res?.starsEarned?.points} points ⭐`,
-         });
-   // ✅ API CALL
-      onSuccess(); // ✅ move onboarding forward
+      const res = await addVendorMpin(Number(mpinValue));
+      Toast.show({
+        type: "success",
+        text1: `${res?.message}`,
+      });
+
+      onSuccess();
     } catch (e) {
       setError("Failed to set MPIN. Try again.");
     }

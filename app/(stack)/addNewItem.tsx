@@ -532,7 +532,7 @@ const AddNewItem = () => {
           <View style={styles.toggleGroup}>
             {[
               { value: "in_stock" as const, label: "In Stock" },
-              { value: "out_stock" as const, label: "Out of Stock" },
+              { value: "out_of_stock" as const, label: "Out of Stock" },
             ].map(({ value, label }) => (
               <TouchableOpacity
                 key={value}
@@ -626,9 +626,9 @@ const styles = StyleSheet.create({
   },
   toggleButton: {
     flex: 1,
-    paddingVertical: 16,
-    borderRadius: 12,
-    borderWidth: 2,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1.5,
     borderColor: Colors.gray300,
     backgroundColor: "#fff",
     alignItems: "center",

@@ -167,7 +167,23 @@ export const Validators = {
 
   gst(value: string) {
     if (!value) return "GST number is required";
-    if (!REGEX.gst.test(value)) return "Enter a valid GST number";
+
+    const gst = value.toUpperCase().trim();
+
+    if (gst.length !== 15) return "GST number must be exactly 15 characters";
+
+    if (!/^\d{2}/.test(gst))
+      return "First 2 characters must be digits (state code)";
+
+    if (!/^[A-Z]{5}\d{4}[A-Z]/.test(gst.slice(2, 12)))
+      return "Invalid PAN format (AAAAA9999A)";
+
+    if (!/[1-9A-Z]/.test(gst[12])) return "13th character must be 1–9 or A–Z";
+
+    if (gst[13] !== "Z") return "14th character must be 'Z'";
+
+    if (!/[0-9A-Z]/.test(gst[14])) return "Last character must be alphanumeric";
+
     return null;
   },
 

@@ -23,9 +23,6 @@ api.interceptors.request.use(async (config) => {
 
 uploadApi.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("auth_token");
-  console.log("➡️ UPLOAD REQUEST");
-  console.log("METHOD:", config.method?.toUpperCase());
-  console.log("URL:", config.baseURL + config.url);
 
   // Always set multipart header for uploads
   config.headers["Content-Type"] = "multipart/form-data";

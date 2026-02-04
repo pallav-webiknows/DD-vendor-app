@@ -120,14 +120,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ profileLoading: true });
       const res = await vendorApi.get_vendor_data();
- 
+
       set({
         user: res.data.data,
         profileLoading: false,
       });
     } catch (e: any) {
-      console.log("❌ Failed to fetch vendor profile", e);
-
       if (e?.response?.status === 401) {
         // Token invalid / expired
         await removeToken();

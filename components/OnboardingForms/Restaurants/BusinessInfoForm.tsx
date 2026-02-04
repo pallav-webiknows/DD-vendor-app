@@ -216,6 +216,18 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     return null;
   };
+  const isMediaComplete = () => {
+    const images = mediaData?.images;
+
+    return (
+      images?.front &&
+      images?.right &&
+      images?.left &&
+      images?.kitchen &&
+      mediaData?.audio
+    );
+  };
+
   const handleSave = async () => {
     const newErrors: typeof errors = {};
 
@@ -235,6 +247,30 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       const waErr = Validators.mobile(whatsappNumber);
       if (waErr) newErrors.whatsapp = waErr;
     }
+    if (!isMediaComplete()) {
+      Toast.show({
+        type: "error",
+        text1: "Please open More Details and upload all images & audio",
+      });
+      setTimeout(() => {
+        setOpen(true);
+      }, 1000);
+
+      return;
+    }
+    if (!address || !latitude || !longitude) {
+      Toast.show({ type: "error", text1: "Please select address" });
+      return;
+    }
+
+    if (!businessCategory) {
+      Toast.show({ type: "error", text1: "Please select business category" });
+      return;
+    }
+    if (workingDays.length === 0) {
+      Toast.show({ type: "error", text1: "Select at least one working day" });
+      return;
+    }
     const timingError = validateTimings(openingTime, closingTime);
     if (timingError) {
       setTimeError(timingError);
@@ -247,9 +283,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     if (Object.keys(newErrors).length > 0) return;
     if (isRestaurantAndCatering) {
       if (!restaurantPercentage || !cateringPercentage) {
-        alert(
-          "Please select business percentage for both Restaurant and Catering",
-        );
+        Toast.show({
+          type: "info",
+          text1:
+            "Please select business percentage for both Restaurant and Catering",
+        });
         return;
       }
     }
@@ -307,7 +345,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       });
       onSuccess();
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed");
+      Toast.show({
+        type: "error",
+        text1: e?.response?.data?.message || "Failed",
+      });
     }
   };
 
@@ -383,11 +424,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <FloatingInput
         label="Mobile Number"
         required
+        maxLength={10}
         keyboardType="phone-pad"
         value={mobile}
         error={errors.mobile}
         onChange={(v) => {
-          setMobile(v);
+          setMobile(v.replace(/\D/g, ""));
           if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
         }}
       />
@@ -416,10 +458,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
             label="WhatsApp Number"
             required
             keyboardType="phone-pad"
+            maxLength={10}
             value={whatsappNumber}
             error={errors.whatsapp}
             onChange={(v) => {
-              setWhatsappNumber(v);
+              setWhatsappNumber(v.replace(/\D/g, ""));
               if (errors.whatsapp)
                 setErrors((e) => ({ ...e, whatsapp: undefined }));
             }}
@@ -450,12 +493,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         options={CATEGORY_OPTIONS}
         onSelect={(item) => setBusinessCategory(item)}
       />
-      {/* <FloatingInput
-        label="Business Category"
-        required
-        value={businessCategory}
-        onChange={(e) => setBusinessCategory(e.nativeEvent.text)}
-      /> */}
 
       {isRestaurantAndCatering && (
         <>

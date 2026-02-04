@@ -24,7 +24,7 @@ const ApprovalPendingScreen = () => {
 
       const timeout = setTimeout(() => {
         router.replace("/(branch)");
-      }, 2000);
+      }, 4000);
 
       return () => clearTimeout(timeout);
     }
@@ -92,6 +92,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
-    lineHeight: 20,
+    lineHeight: Typography.h1,
   },
 });

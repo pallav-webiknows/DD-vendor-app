@@ -15,11 +15,10 @@ import UploadButton from "@/components/common/UploadFile";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import RNFS from "react-native-fs";
+
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 
-import { SAMPLE_MENU_CSV } from "@/constants/sampleMenuCSV";
 import Toast from "react-native-toast-message";
 
 /* ================= TYPES ================= */
@@ -34,9 +33,6 @@ type NormalizedFile = {
   type: string;
 };
 
-/* ================= COMPONENT ================= */
-const CSV_URL =
-  "https://deardabba.webiknows.cloud/uploads/menu_items_file-1753954981313-473542471.csv";
 const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const {
     addVendorMenuSetup,
@@ -49,7 +45,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
   const [csvFile, setCsvFile] = useState<NormalizedFile | null>(null);
   const [error, setError] = useState<string>("");
-
+  console.log(menuCards);
   /* ================= EFFECT ================= */
 
   useEffect(() => {
@@ -80,7 +76,11 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const validateFileSize = (file: any, maxMB = 5): boolean => {
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
     if (asset?.fileSize && asset.fileSize > maxMB * 1024 * 1024) {
-      Alert.alert("File too large", `Maximum ${maxMB}MB allowed`);
+      Toast.show({
+        type: "error",
+        text1: `File too large`,
+        text2: `Maximum ${maxMB}MB allowed`,
+      });
       return false;
     }
     return true;
@@ -92,7 +92,11 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
     if (!validateFileSize(file)) return;
 
     if (menuCards.length >= 10) {
-      Alert.alert("Limit reached", "Maximum 10 menu cards allowed");
+      Toast.show({
+        type: "error",
+        text1: `Limit reached`,
+        text2: "Maximum 10 menu cards allowed",
+      });
       return;
     }
 
@@ -113,7 +117,11 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 
     const name = asset.fileName || asset.name || "";
     if (!name.toLowerCase().endsWith(".csv")) {
-      Alert.alert("Invalid file", "Only CSV files are allowed");
+      Toast.show({
+        type: "error",
+        text1: `Invalid file`,
+        text2: "Only CSV files are allowed",
+      });
       return;
     }
 
@@ -172,7 +180,10 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       });
       onSuccess();
     } catch (e: any) {
-      Alert.alert("Upload Failed", "Something went wrong");
+      Toast.show({
+        type: "error",
+        text1: `${e?.message}`,
+      });
     }
   };
 
@@ -263,13 +274,18 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       </TouchableOpacity>
 
       <UploadButton
-        label={csvFile ? csvFile.name : "Upload CSV"}
+        label={
+          csvFile
+            ? csvFile.name.length > 22
+              ? csvFile.name.slice(0, 18) + "..."
+              : csvFile.name
+            : "Upload CSV"
+        }
         bgColor={Colors.primary}
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}
         onPick={handleCsvPick}
-        disabled={!!csvFile}
       />
 
       {csvFile && (

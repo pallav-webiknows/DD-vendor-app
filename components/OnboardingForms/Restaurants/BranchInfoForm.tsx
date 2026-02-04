@@ -164,7 +164,7 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
         <MaterialIcons
           name="add-circle-outline"
           size={20}
-          color={Colors.primary}
+          color={Colors.darkGreen}
         />
         <Text style={styles.addText}>Add another branch</Text>
       </TouchableOpacity>
@@ -214,9 +214,8 @@ const styles = StyleSheet.create({
   },
   addText: {
     marginLeft: 6,
-    fontSize: 13,
-    color: Colors.primary,
+    fontSize: Typography.body,
+    color: Colors.darkGreen,
     fontFamily: fontStyle.medium,
   },
 });
-``;

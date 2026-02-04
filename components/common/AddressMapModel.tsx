@@ -140,7 +140,6 @@ export default function AddressPickerModal({
         longitudeDelta: 0.005,
       });
     } catch (error) {
-      console.log("Location error:", error);
       // Chennai fallback
       setRegion({
         latitude: 13.0827,

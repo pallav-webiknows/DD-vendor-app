@@ -1,7 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
 import {
-  Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,7 +11,6 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
 import {
   FontAwesome6,
-  Ionicons,
   MaterialCommunityIcons,
   MaterialIcons,
 } from "@expo/vector-icons";
@@ -21,6 +18,8 @@ import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
 
 const CARD_RADIUS = 20;
+const H_PADDING = 20 * 2;
+const GAP = 14;
 
 const menuItems = [
   {
@@ -42,19 +41,26 @@ const menuItems = [
 
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
+
   const isSmallScreen = width < 360;
+
+  /* ✅ PERFECT 2-COLUMN WIDTH */
+  const cardWidth = (width - H_PADDING - GAP) / 2;
+
   return (
     <GradientScreen>
       <View style={styles.screen}>
         <CommonHeader menuItems={menuItems as any} />
-        {/* CONTENT */}
+
         <View style={styles.content}>
-          {/* INSIGHTS CARD */}
+          {/* ================= INSIGHTS CARD ================= */}
           <View style={styles.insightsCard}>
             <Text style={styles.title}>Your menu score</Text>
+
             <Text style={styles.subtitle}>
               Top restaurants in your area score around 90%
             </Text>
+
             <Text style={styles.meta}>Last edited on 01/10/2004</Text>
 
             <View style={styles.divider} />
@@ -85,9 +91,10 @@ export default function MenuInsightsScreen() {
             </View>
           </View>
 
-          {/* ACTION GRID */}
+          {/* ================= ACTION GRID ================= */}
           <View style={styles.actionGrid}>
             <ActionCard
+              style={{ width: cardWidth }}
               icon={
                 <MaterialIcons
                   name="assignment-add"
@@ -98,7 +105,9 @@ export default function MenuInsightsScreen() {
               label="Add new item"
               onPressButton={() => router.push("/(stack)/addNewItem")}
             />
+
             <ActionCard
+              style={{ width: cardWidth }}
               icon={
                 <MaterialCommunityIcons
                   name="note-edit"
@@ -109,7 +118,9 @@ export default function MenuInsightsScreen() {
               label="Edit items"
               onPressButton={() => router.push("/(stack)/edit-item")}
             />
+
             <ActionCard
+              style={{ width: cardWidth }}
               icon={
                 <MaterialCommunityIcons
                   name="shape"
@@ -120,7 +131,9 @@ export default function MenuInsightsScreen() {
               label="Edit category"
               onPressButton={() => router.push("/(stack)/edit-category")}
             />
+
             <ActionCard
+              style={{ width: cardWidth }}
               icon={
                 <FontAwesome6
                   name="ranking-star"
@@ -138,22 +151,27 @@ export default function MenuInsightsScreen() {
   );
 }
 
-/* ===== COMPONENTS ===== */
+/* ================= COMPONENTS ================= */
 
 function ActionCard({
   icon,
   label,
   onPressButton = () => {},
+  style,
 }: {
   icon: React.ReactNode;
   label: string;
   onPressButton?: () => void;
+  style?: any;
 }) {
   return (
     <Pressable
       onPress={onPressButton}
-      android_ripple={{ color: Colors.primary + "20" }}
-      style={({ pressed }) => [styles.actionCard, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [
+        styles.actionCard,
+        style,
+        pressed && { opacity: 0.85 },
+      ]}
     >
       <View style={styles.iconWrap}>{icon}</View>
       <Text style={styles.actionTitle}>{label}</Text>
@@ -179,7 +197,7 @@ function Legend({
   );
 }
 
-/* ===== STYLES ===== */
+/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
@@ -187,33 +205,26 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingBottom: 24,
     paddingTop: 20,
+    paddingBottom: 24,
   },
 
   insightsCard: {
     backgroundColor: Colors.textLight,
     padding: 24,
     borderRadius: CARD_RADIUS,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    elevation: 8,
     marginBottom: 28,
   },
 
   title: {
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h2,
-    lineHeight: Typography.h2,
     color: Colors.textDark,
     marginBottom: 6,
   },
 
   subtitle: {
     fontSize: Typography.small,
-    lineHeight: Typography.h3,
     color: Colors.gray600,
     marginBottom: 6,
   },
@@ -274,24 +285,20 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
   },
 
+  /* ✅ FIXED GRID */
   actionGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 14,
+    justifyContent: "space-between",
   },
 
   actionCard: {
-    flexBasis: "48%",
-    flexGrow: 1,
     backgroundColor: Colors.textLight,
     borderRadius: CARD_RADIUS,
     paddingVertical: 20,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
+    marginBottom: GAP,
+    elevation: 5,
   },
 
   iconWrap: {
@@ -309,45 +316,5 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textDark,
     textAlign: "center",
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.25)",
-  },
-
-  menuPopover: {
-    position: "absolute",
-    top: Platform.OS === "ios" ? 80 : 80,
-    right: 16,
-    backgroundColor: Colors.textLight,
-    borderRadius: 14,
-    padding: 14,
-    minWidth: 180,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-
-  menuTitle: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    marginBottom: 8,
-  },
-
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-  },
-
-  menuItemText: {
-    marginLeft: 10,
-    fontFamily: fontStyle.regular,
-    fontSize: Typography.body,
-    color: Colors.textDark,
   },
 });

@@ -35,6 +35,12 @@ export const onboardApi = {
         "Content-Type": "multipart/form-data",
       },
     }),
+  add_csv_Branch: (payload: any) =>
+    api.post(ENDPOINTS.VENDOR_ONBOARD.ADD_CSV_BASED_BRANCH, payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
   get_vendor_BusinessInfo: () =>
     api.get(ENDPOINTS.VENDOR_ONBOARD.GET_BUSINESS_INFO),
   add_vendor_Branches: (payload: any) =>

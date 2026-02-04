@@ -106,7 +106,14 @@ const EditCategory = () => {
                     selectedCategory === cat.id && styles.activeChip,
                   ]}
                 >
-                  <Text style={styles.chipText}>{cat.name}</Text>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      selectedCategory === cat.id && styles.activeChipText,
+                    ]}
+                  >
+                    {cat.name}
+                  </Text>
                 </TouchableOpacity>
               ))}
 
@@ -242,24 +249,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+    borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 6,
   },
 
   activeChip: {
-    shadowColor: Colors.lightBackground,
+    backgroundColor: Colors.lightBackground,
+    borderColor: Colors.primary,
+    borderWidth: 1,
     shadowOpacity: 0.4,
     shadowRadius: 6,
     elevation: 4,
   },
 
   chipText: {
-    color: "#fff",
+    color: Colors.textLight,
     fontFamily: fontStyle.medium,
     fontSize: Typography.small,
   },
-
+  activeChipText: {
+    color: Colors.darkGreen,
+  },
   softChip: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,

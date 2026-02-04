@@ -14,7 +14,7 @@ type StepFormProps = {
   onSuccess: () => void;
 };
 
-const MAX_FILE_MB = 10;
+const MAX_FILE_MB = 5;
 
 const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   /* ---------------- STATES ---------------- */
@@ -67,15 +67,17 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
     if (panError) return panError;
 
     // GST
-    if (!noGstin && !gstin.trim()) {
-      return "Please enter GSTIN or select 'I don’t have GSTIN'";
-    }
+    const gstValue = gstin.trim();
 
     if (!noGstin) {
-      const gstError = Validators.gst(gstin.trim());
-      if (gstError) return "Invalid GSTIN format";
+      if (!gstValue) return "Please enter GSTIN";
+      const gstError = Validators.gst(gstValue);
+      if (gstError) return gstError;
     }
-
+    if (!noFssai && !needFssaiHelp) {
+      if (!fssaiFile) return "Upload FSSAI or choose help option";
+    }
+    if (!aadhaarFile) return "Please upload Aadhaar";
     // FSSAI
     if (!noFssai) {
       if (!fssaiFile)
@@ -122,12 +124,12 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   const handleSubmit = async () => {
     const error = validateForm();
     if (error) {
-      Alert.alert("Validation Error", error);
+      Toast.show({ type: "error", text1: error });
       return;
     }
 
     try {
-    const res=  await addVendorLegalDocs({
+      const res = await addVendorLegalDocs({
         pan: pan.trim(),
         gstin: gstin.trim(),
         noGstin,
@@ -138,9 +140,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         noFssai, // ✅ ADD
         needFssaiHelp,
       });
-     Toast.show({
+      Toast.show({
         type: "success",
-        text1:`${res?.message}`,
+        text1: `${res?.message}`,
         text2: `You earned ${res?.starsEarned?.points} points ⭐`,
       });
       onSuccess();
@@ -232,7 +234,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
 
       {/* ================= OTHER DOCS ================= */}
       <Section title="Trade License">
-        <Text style={styles.hintText}>**Only PDF Allowed</Text>
+        <Text style={styles.hintText}>
+          Only PDF Allowed (max 5 MB Allowed)*
+        </Text>
         <UploadButton
           label="Upload Trade License"
           bgColor={Colors.lightBackground}
@@ -245,7 +249,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       </Section>
 
       <Section title="Owner ID Proof (Aadhaar)">
-        <Text style={styles.hintText}>**Only PNG/JPG Allowed</Text>
+        <Text style={styles.hintText}>
+          Only PNG/JPG Allowed (max 5 MB Allowed)*
+        </Text>
         <UploadButton
           label="Upload Aadhaar Card"
           bgColor={Colors.lightBackground}
@@ -256,9 +262,10 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           <Preview uri={getPreviewUri(aadhaarFile)} file={aadhaarFile} />
         )}
       </Section>
-
       <Section title="Basic Food Hygiene Certificate">
-        <Text style={styles.hintText}>**Only PDF Allowed</Text>
+        <Text style={styles.hintText}>
+          Only PDF Allowed (max 5 MB Allowed)*
+        </Text>
         <UploadButton
           label="Upload Certificate"
           bgColor={Colors.lightBackground}

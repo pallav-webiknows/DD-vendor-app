@@ -20,6 +20,7 @@ import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import Toast from "react-native-toast-message";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+import { useFocusEffect } from "expo-router";
 
 /* -------------------- Screen -------------------- */
 
@@ -60,16 +61,17 @@ const EditItemDetail = () => {
   }, [categoryId]);
 
   /* -------------------- Fetch Items -------------------- */
-  useEffect(() => {
-    if (!categoryId) return;
+  useFocusEffect(
+    React.useCallback(() => {
+      if (!categoryId) return;
 
-    fetchMenuItems({
-      category: Number(categoryId),
-      sub_category: selectedSubCategory ?? undefined,
-      dish_type: selectedDishType ?? undefined,
-    });
-  }, [categoryId, selectedSubCategory, selectedDishType]);
-
+      fetchMenuItems({
+        category: Number(categoryId),
+        sub_category: selectedSubCategory ?? undefined,
+        dish_type: selectedDishType ?? undefined,
+      });
+    }, [categoryId, selectedSubCategory, selectedDishType]),
+  );
   /* -------------------- Tabs -------------------- */
   const subCategoryTabs = useMemo(
     () => [
