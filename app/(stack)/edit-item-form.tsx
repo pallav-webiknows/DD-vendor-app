@@ -330,6 +330,7 @@ const EditItemForm = () => {
 
           <UploadButton
             label="Upload Dish Image"
+            fileType="image"
             onPick={(file) => {
               setImage(file);
               setExistingImageUrl(null);

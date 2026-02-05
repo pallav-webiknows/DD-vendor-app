@@ -60,11 +60,11 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
     try {
       // Always pass the logo object (new or existing)
       const res = await addVendorBranding(logo || { uri: previewUri });
-           Toast.show({
-              type: "success",
-              text1:`${res?.message}`,
-              // text2: `You earned ${res?.starsEarned?.points} points ⭐`,
-            });
+      Toast.show({
+        type: "success",
+        text1: `${res?.message}`,
+        // text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+      });
       onSuccess();
     } catch (e: any) {
       console.log(e.message);
@@ -88,6 +88,7 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
           iconName="camera-outline"
           iconColor={Colors.primary}
           onPick={setLogo}
+          fileType="image"
           textColor={Colors.primary}
         />
 

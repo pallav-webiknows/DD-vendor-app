@@ -219,13 +219,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const isMediaComplete = () => {
     const images = mediaData?.images;
 
-    return (
-      images?.front &&
-      images?.right &&
-      images?.left &&
-      images?.kitchen &&
-      mediaData?.audio
-    );
+    return images?.front;
   };
 
   const handleSave = async () => {
@@ -485,7 +479,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           marginBottom: 8,
         }}
       >
-        For Example: Restaurants & cafes
+        For Example: Restaurants
       </Text>
       <CommonDropdown
         label="Select Category"

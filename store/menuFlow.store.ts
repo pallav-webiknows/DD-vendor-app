@@ -89,7 +89,7 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
     try {
       set({ loading: true });
       const res = await menuApi.addHighlightItem(payload);
-      console.log(res.data);
+
       // optionally refetch highlights
       await get().fetchHighlightItems();
 

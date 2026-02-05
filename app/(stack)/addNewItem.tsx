@@ -422,6 +422,7 @@ const AddNewItem = () => {
             iconColor={Colors.primary}
             label="Upload Dish Image"
             iconName="camera-outline"
+            fileType="image"
             onPick={setImage}
           />
 

@@ -170,93 +170,82 @@ export default function AddressPickerModal({
       }
     }, 800);
   }, []);
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
 
-  // Validation for individual fields
   const validateField = useCallback(
-    (field: keyof ManualAddress, value: string) => {
-      let error = null;
+    (field: keyof ManualAddress, value: string, nextAddress: ManualAddress) => {
+      let error: string | undefined;
 
       switch (field) {
         case "building":
+          if (!value) error = "Building / Complex name is required";
+          break;
+
         case "landmark":
-          error = Validators.required(
-            value,
-            field.charAt(0).toUpperCase() + field.slice(1),
-          );
+          if (!value) error = "Please enter a nearby landmark";
           break;
+
         case "pincode":
-          error = Validators.required(value, "Pincode");
-          if (!error && !/^\d{6}$/.test(value)) {
-            error = "Enter valid 6-digit pincode";
-          }
-          break;
-        case "shop":
-        case "floor":
+          if (!value) error = "Pincode is required";
+          else if (!/^\d{6}$/.test(value))
+            error = "Pincode must be exactly 6 digits";
           break;
       }
 
-      setErrors((prev) => ({
-        ...prev,
-        [field]: error,
-      }));
+      setErrors((prev) => {
+        const nextErrors = { ...prev, [field]: error };
 
-      const hasErrors = Object.values({ ...errors, [field]: error }).some(
-        (e) => e,
-      );
-      setIsFormValid(!hasErrors);
+        const hasEmptyRequired =
+          !nextAddress.building ||
+          !nextAddress.landmark ||
+          !nextAddress.pincode;
+
+        const hasErrors = Object.values(nextErrors).some(Boolean);
+
+        setIsFormValid(!hasEmptyRequired && !hasErrors);
+
+        return nextErrors;
+      });
     },
-    [errors],
+    [],
   );
 
   const handleManualInputChange = useCallback(
     (field: keyof ManualAddress, value: string) => {
-      setManualAddress((prev) => ({ ...prev, [field]: value }));
-      // Debounce validation for better UX
-      setTimeout(() => validateField(field, value), 300);
+      const clean =
+        field === "pincode" ? value.replace(/\D/g, "") : value.trim();
+
+      setManualAddress((prev) => {
+        const nextAddress = { ...prev, [field]: clean };
+
+        // validate immediately using next values
+        validateField(field, clean, nextAddress);
+
+        return nextAddress;
+      });
     },
     [validateField],
   );
 
-  const validateForm = useCallback(() => {
-    const newErrors: ValidationErrors = {};
-
-    newErrors.building = Validators.required(
-      manualAddress.building,
-      "Building name",
-    );
-    newErrors.landmark = Validators.required(
-      manualAddress.landmark,
-      "Landmark",
-    );
-    newErrors.pincode = Validators.required(manualAddress.pincode, "Pincode");
-
-    if (manualAddress.pincode && !/^\d{6}$/.test(manualAddress.pincode)) {
-      newErrors.pincode = "Enter valid 6-digit pincode";
-    }
-
-    setErrors(newErrors);
-    const isValid = Object.values(newErrors).every((e) => !e);
-    setIsFormValid(isValid);
-
-    return isValid;
-  }, [manualAddress]);
-
   const handleSaveManual = useCallback(() => {
-    if (validateForm()) {
-      const fullAddress = Object.values(manualAddress)
-        .filter(Boolean)
-        .join(", ");
+    if (!isFormValid) return;
 
-      setAddressData({
-        address: fullAddress || "Manual address",
-        latitude: region?.latitude?.toString() || "13.0827",
-        longitude: region?.longitude?.toString() || "80.2707",
-      });
-      setShowManualForm(false);
-      Keyboard.dismiss();
-      onClose();
-    }
-  }, [validateForm, manualAddress, region, setAddressData, onClose]);
+    const fullAddress = Object.values(manualAddress).filter(Boolean).join(", ");
+
+    setAddressData({
+      address: fullAddress || "Manual address",
+      latitude: region?.latitude?.toString() || "13.0827",
+      longitude: region?.longitude?.toString() || "80.2707",
+    });
+
+    setShowManualForm(false);
+    Keyboard.dismiss();
+    onClose();
+  }, [isFormValid, manualAddress, region, setAddressData, onClose]);
 
   const handleDoneWithMap = useCallback(() => {
     if (!region) return;
@@ -377,134 +366,117 @@ export default function AddressPickerModal({
                 Keyboard.dismiss();
               }}
             />
-            <View
-              style={[
-                styles.manualSheet,
-                {
-                  marginBottom: keyboardHeight,
-                },
-              ]}
-            >
-              <View style={styles.manualSheet}>
-                <View style={styles.sheetHandle} />
-                <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle}>Restaurant Address</Text>
-                  <TouchableOpacity
-                    style={styles.cancelHeaderBtn}
-                    onPress={() => {
-                      setShowManualForm(false);
-                      Keyboard.dismiss();
-                    }}
-                  >
-                    <Text style={styles.cancelHeaderText}>Cancel</Text>
-                  </TouchableOpacity>
+
+            <View style={styles.manualSheet}>
+              <View />
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>Restaurant Address</Text>
+                <TouchableOpacity
+                  style={styles.cancelHeaderBtn}
+                  onPress={() => {
+                    setShowManualForm(false);
+                    Keyboard.dismiss();
+                  }}
+                >
+                  <Text style={styles.cancelHeaderText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.formContent}
+                bounces={false}
+              >
+                <View style={styles.inputRow}>
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      placeholder="Shop/Plot No."
+                      style={[styles.input, styles.halfInput]}
+                      value={manualAddress.shop}
+                      placeholderTextColor={Colors.gray600}
+                      onChangeText={(text) =>
+                        handleManualInputChange("shop", text)
+                      }
+                    />
+                  </View>
+
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      placeholder="Floor"
+                      style={[styles.input, styles.halfInput]}
+                      value={manualAddress.floor}
+                      placeholderTextColor={Colors.gray600}
+                      onChangeText={(text) =>
+                        handleManualInputChange("floor", text)
+                      }
+                    />
+                  </View>
                 </View>
 
-                <ScrollView
-                  showsVerticalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={styles.formContent}
-                  bounces={false}
+                <View style={styles.inputWrapper}>
+                  <TextInput
+                    placeholder="Building / Mall / Complex name *"
+                    style={[styles.input, errors.building && styles.inputError]}
+                    value={manualAddress.building}
+                    placeholderTextColor={Colors.gray600}
+                    onChangeText={(text) =>
+                      handleManualInputChange("building", text)
+                    }
+                    returnKeyType="next"
+                  />
+                  {errors.building && (
+                    <Text style={styles.errorText}>{errors.building}</Text>
+                  )}
+                </View>
+
+                <View style={styles.inputWrapper}>
+                  <TextInput
+                    placeholder="Pincode *"
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    style={[styles.input, errors.pincode && styles.inputError]}
+                    value={manualAddress.pincode}
+                    placeholderTextColor={Colors.gray600}
+                    onChangeText={(text) =>
+                      handleManualInputChange("pincode", text)
+                    }
+                    returnKeyType="next"
+                  />
+                  {errors.pincode && (
+                    <Text style={styles.errorText}>{errors.pincode}</Text>
+                  )}
+                </View>
+
+                <View style={styles.inputWrapper}>
+                  <TextInput
+                    placeholder="Landmark *"
+                    style={[styles.input, errors.landmark && styles.inputError]}
+                    value={manualAddress.landmark}
+                    placeholderTextColor={Colors.gray600}
+                    onChangeText={(text) =>
+                      handleManualInputChange("landmark", text)
+                    }
+                    returnKeyType="done"
+                    blurOnSubmit={false}
+                    onSubmitEditing={handleSaveManual}
+                  />
+                  {errors.landmark && (
+                    <Text style={styles.errorText}>{errors.landmark}</Text>
+                  )}
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.saveBtn,
+                    !isFormValid && styles.saveBtnDisabled,
+                  ]}
+                  onPress={handleSaveManual}
+                  disabled={!isFormValid}
                 >
-                  <View style={styles.inputRow}>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        placeholder="Shop/Plot No."
-                        style={[styles.input, styles.halfInput]}
-                        value={manualAddress.shop}
-                        placeholderTextColor={Colors.gray600}
-                        onChangeText={(text) =>
-                          handleManualInputChange("shop", text)
-                        }
-                      />
-                    </View>
-
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        placeholder="Floor"
-                        style={[styles.input, styles.halfInput]}
-                        value={manualAddress.floor}
-                        placeholderTextColor={Colors.gray600}
-                        onChangeText={(text) =>
-                          handleManualInputChange("floor", text)
-                        }
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.inputWrapper}>
-                    <TextInput
-                      placeholder="Building / Mall / Complex name *"
-                      style={[
-                        styles.input,
-                        errors.building && styles.inputError,
-                      ]}
-                      value={manualAddress.building}
-                      placeholderTextColor={Colors.gray600}
-                      onChangeText={(text) =>
-                        handleManualInputChange("building", text)
-                      }
-                      returnKeyType="next"
-                    />
-                    {errors.building && (
-                      <Text style={styles.errorText}>{errors.building}</Text>
-                    )}
-                  </View>
-
-                  <View style={styles.inputWrapper}>
-                    <TextInput
-                      placeholder="Pincode *"
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      style={[
-                        styles.input,
-                        errors.pincode && styles.inputError,
-                      ]}
-                      value={manualAddress.pincode}
-                      placeholderTextColor={Colors.gray600}
-                      onChangeText={(text) =>
-                        handleManualInputChange("pincode", text)
-                      }
-                      returnKeyType="next"
-                    />
-                    {errors.pincode && (
-                      <Text style={styles.errorText}>{errors.pincode}</Text>
-                    )}
-                  </View>
-
-                  <View style={styles.inputWrapper}>
-                    <TextInput
-                      placeholder="Landmark *"
-                      style={[
-                        styles.input,
-                        errors.landmark && styles.inputError,
-                      ]}
-                      value={manualAddress.landmark}
-                      placeholderTextColor={Colors.gray600}
-                      onChangeText={(text) =>
-                        handleManualInputChange("landmark", text)
-                      }
-                      returnKeyType="done"
-                      blurOnSubmit={false}
-                      onSubmitEditing={handleSaveManual}
-                    />
-                    {errors.landmark && (
-                      <Text style={styles.errorText}>{errors.landmark}</Text>
-                    )}
-                  </View>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.saveBtn,
-                      !isFormValid && styles.saveBtnDisabled,
-                    ]}
-                    onPress={handleSaveManual}
-                    disabled={!isFormValid}
-                  >
-                    <Text style={styles.saveBtnText}>Save & Proceed</Text>
-                  </TouchableOpacity>
-                </ScrollView>
-              </View>
+                  <Text style={styles.saveBtnText}>Save & Proceed</Text>
+                </TouchableOpacity>
+              </ScrollView>
             </View>
           </View>
         )}
@@ -639,10 +611,11 @@ const styles = StyleSheet.create({
   },
   manualSheet: {
     backgroundColor: "#FFF",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     maxHeight: screenHeight * 0.85,
-    padding: 10,
+    padding: 20,
+    zIndex: 20,
   },
   sheetHeader: {
     flexDirection: "row",

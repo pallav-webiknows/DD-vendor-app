@@ -149,7 +149,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({
         user: profileRes.data.data,
-        loading: false,
+        authLoading: false,
+        profileFetched: true,
       });
       return res.data;
     } catch (e) {

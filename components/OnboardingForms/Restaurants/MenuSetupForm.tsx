@@ -45,7 +45,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
   const [csvFile, setCsvFile] = useState<NormalizedFile | null>(null);
   const [error, setError] = useState<string>("");
-  console.log(menuCards);
+
   /* ================= EFFECT ================= */
 
   useEffect(() => {
@@ -282,6 +282,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
             : "Upload CSV"
         }
         bgColor={Colors.primary}
+        fileType="csv"
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}

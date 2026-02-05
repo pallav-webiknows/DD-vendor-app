@@ -25,14 +25,12 @@ const ProfileScreen = () => {
   const handleLogout = async () => {
     setShowLogout(false);
     await logout();
-    router.replace("/");
+    router.replace("/(auth)");
   };
 
   return (
     <GradientScreen>
       <CommonHeader title="My Profile" />
-
-      {/* ---------------- Profile Card ---------------- */}
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
           <Text style={styles.greeting}>

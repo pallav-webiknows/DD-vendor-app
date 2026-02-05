@@ -287,76 +287,75 @@ const HighLightItems = () => {
 
 export default HighLightItems;
 const HighlightCard = ({ item, onClear }: any) => {
+  const hasDays = item.days && item.days.length > 0;
+
   return (
     <View style={styles.card}>
-      {/* ---------- HEADER ---------- */}
-      <View style={styles.headerRow}>
-        <View style={styles.titleRow}>
-          <Ionicons name="star" size={16} color="#facc15" />
+      {/* ================= HEADER ================= */}
+      <View style={styles.header}>
+        <View style={styles.titleWrap}>
           <Text style={styles.title} numberOfLines={1}>
             {item.menu_item_name}
           </Text>
         </View>
 
-        <View style={styles.tagBadge}>
-          <Text style={styles.tagText}>
-            {item.tag.replace("_", " ").toUpperCase()}
-          </Text>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{item.tag.replace("_", " ")}</Text>
         </View>
       </View>
 
-      {/* ---------- DATE RANGE ---------- */}
-      <View style={styles.dateRow}>
+      {/* ================= DATE ================= */}
+      <View style={styles.infoRow}>
         <Ionicons name="calendar-outline" size={14} color="#6b7280" />
-        <Text style={styles.date}>
-          Active: {formatDate(item.start_date)} – {formatDate(item.end_date)}
+        <Text style={styles.infoText}>
+          {formatDate(item.start_date)} – {formatDate(item.end_date)}
         </Text>
       </View>
 
-      {/* ---------- AVAILABILITY ---------- */}
+      {/* ================= AVAILABILITY ================= */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Availability</Text>
 
-        {!item.days || item.days.length === 0 ? (
-          /* ---------------- ALL TIME ---------------- */
-          <View style={styles.allTimeRow}>
-            <Ionicons name="time-outline" size={14} color="#6b7280" />
-            <Text style={styles.allTimeText}>All Days • All Time</Text>
+        {!hasDays ? (
+          <View style={styles.fullTimePill}>
+            <Ionicons name="time-outline" size={13} color="#059669" />
+            <Text style={styles.fullTimeText}>All Days • All Time</Text>
           </View>
         ) : (
-          /* ---------------- DAY WISE ---------------- */
-          item.days.map((day: any) => (
-            <View key={day.day_of_week} style={styles.dayBlock}>
-              <Text style={styles.dayTitle}>{day.day_of_week}</Text>
+          <View style={styles.daysWrap}>
+            {item.days.map((day: any) => (
+              <View key={day.day_of_week} style={styles.dayCard}>
+                <Text style={styles.dayName}>{day.day_of_week}</Text>
 
-              {day.slots?.length ? (
-                day.slots.map((slot: any, index: number) => (
-                  <View key={index} style={styles.slotRow}>
-                    <Ionicons name="time-outline" size={12} color="#6b7280" />
-                    <Text style={styles.slotText}>
-                      {formatTime(slot.start_time)} –{" "}
-                      {formatTime(slot.end_time)}
-                    </Text>
+                {day.slots?.length ? (
+                  day.slots.map((slot: any, i: number) => (
+                    <View key={i} style={styles.timeChip}>
+                      <Text style={styles.timeText}>
+                        {formatTime(slot.start_time)} –{" "}
+                        {formatTime(slot.end_time)}
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <View style={styles.timeChip}>
+                    <Text style={styles.timeText}>All Day</Text>
                   </View>
-                ))
-              ) : (
-                <Text style={styles.allDayText}>All Day</Text>
-              )}
-            </View>
-          ))
+                )}
+              </View>
+            ))}
+          </View>
         )}
       </View>
 
-      {/* ---------- ACTION ---------- */}
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.clearBtn}
-          onPress={() => onClear(item.id)}
-        >
-          <Ionicons name="trash-outline" size={14} color="#ef4444" />
-          <Text style={styles.clearText}>Remove Highlight</Text>
-        </TouchableOpacity>
-      </View>
+      {/* ================= ACTION ================= */}
+      <TouchableOpacity
+        style={styles.deleteBtn}
+        activeOpacity={0.85}
+        onPress={() => onClear(item.id)}
+      >
+        <Ionicons name="trash-outline" size={15} color="#ef4444" />
+        <Text style={styles.deleteText}>Remove Highlight</Text>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -425,9 +424,9 @@ const styles = StyleSheet.create({
   },
 
   allTimeText: {
-    color: "#6b7280",
-    fontSize: 13,
-    fontWeight: "500",
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.small,
   },
 
   allDayText: {
@@ -437,19 +436,20 @@ const styles = StyleSheet.create({
   },
 
   activeTab: {
-    backgroundColor: "#16a34a",
+    backgroundColor: Colors.primary,
     borderRadius: 10,
   },
   activeText: {
-    color: "#fff",
-    fontWeight: "600",
+    color: Colors.textLight,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.small,
   },
 
   list: {
     paddingBottom: 40,
   },
   card: {
-    backgroundColor: Colors.lightBackground,
+    backgroundColor: Colors.textLight,
     borderRadius: 16,
     padding: 16,
     marginBottom: 14,
@@ -470,14 +470,14 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#111827",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 
   tagBadge: {
-    backgroundColor: "#ecfeff",
-    borderColor: "#06b6d4",
+    backgroundColor: Colors.lightBackground,
+    borderColor: Colors.primary,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#0891b2",
+    color: Colors.darkGreen,
   },
 
   dateRow: {
@@ -555,5 +555,127 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     fontSize: 12,
     color: "#374151",
+  },
+
+  /* ================= HEADER ================= */
+
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+
+  titleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+
+  badge: {
+    backgroundColor: Colors.lightBackground,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+
+  badgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.darkGreen,
+    textTransform: "capitalize",
+  },
+
+  /* ================= INFO ROW ================= */
+
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 14,
+  },
+
+  infoText: {
+    fontSize: 13,
+    color: "#6b7280",
+  },
+
+  /* ================= SECTION ================= */
+
+  /* ================= ALL TIME ================= */
+
+  fullTimePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ecfdf5",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    alignSelf: "flex-start",
+  },
+
+  fullTimeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#059669",
+  },
+
+  /* ================= DAYS GRID ================= */
+
+  daysWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+
+  dayCard: {
+    backgroundColor: "#f9fafb",
+    borderRadius: 14,
+    padding: 10,
+    minWidth: 110,
+  },
+
+  dayName: {
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 6,
+    color: "#374151",
+  },
+
+  timeChip: {
+    backgroundColor: "#e5e7eb",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+
+  timeText: {
+    fontSize: 11,
+    color: "#374151",
+    fontWeight: "500",
+  },
+
+  /* ================= DELETE ================= */
+
+  deleteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: "#fef2f2",
+  },
+
+  deleteText: {
+    color: "#ef4444",
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

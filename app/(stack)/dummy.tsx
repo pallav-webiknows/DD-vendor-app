@@ -11,6 +11,7 @@ import { Picker } from "@react-native-picker/picker";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
+import Toast from "react-native-toast-message";
 
 /* ---------------- CONSTANTS ---------------- */
 
@@ -98,7 +99,10 @@ const HighLightItems = () => {
     try {
       await clearHighlightItem(id);
     } catch (err) {
-      console.log("Clear highlight failed", err);
+      Toast.show({
+        type: "error",
+        text1: `${err?.message}`,
+      });
     }
   };
 

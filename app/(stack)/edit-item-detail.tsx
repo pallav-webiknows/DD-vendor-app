@@ -94,35 +94,6 @@ const EditItemDetail = () => {
     ],
     [dishTypes],
   );
-  const handleDelete = (id: number) => {
-    Alert.alert(
-      "Delete Item",
-      "Are you sure you want to delete this menu item? This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteMenuItem(id);
-
-              Toast.show({
-                type: "success",
-                text1: "Item deleted 🗑️",
-              });
-            } catch (error: any) {
-              Toast.show({
-                type: "error",
-                text1: "Delete failed",
-                text2: error?.message || "Something went wrong",
-              });
-            }
-          },
-        },
-      ],
-    );
-  };
 
   /* -------------------- Search Filter -------------------- */
   const filteredItems = useMemo(() => {
