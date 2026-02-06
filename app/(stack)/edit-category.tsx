@@ -68,13 +68,23 @@ const EditCategory = () => {
 
   const handleAdd = async (value: string) => {
     const name = value.trim();
-    if (!name || !selectedCategory) return;
-
+    if (!name ) return;
     const actions = {
       CATEGORY: () => createCategory(name),
-      SUB_CATEGORY: () => createSubCategory(selectedCategory, name),
-      DISH_TYPE: () => createDishType(selectedCategory, name),
-      DIETARY_TYPE: () => createDietaryType(selectedCategory, name),
+     SUB_CATEGORY: () => {
+    if (!selectedCategory) return;
+    return createSubCategory(selectedCategory, name);
+  },
+
+  DISH_TYPE: () => {
+    if (!selectedCategory) return;
+    return createDishType(selectedCategory, name);
+  },
+
+  DIETARY_TYPE: () => {
+    if (!selectedCategory) return;
+    return createDietaryType(selectedCategory, name);
+  },
     };
 
     await actions[modalType]();

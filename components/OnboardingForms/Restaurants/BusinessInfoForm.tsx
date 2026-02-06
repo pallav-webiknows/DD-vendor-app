@@ -349,7 +349,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
-      <Text style={styles.sectionTitle}>Basic Details</Text>
+      <Text allowFontScaling={false}style={styles.sectionTitle}>Basic Details</Text>
 
       <FloatingInput
         label="Owner’s Full Name"
@@ -396,8 +396,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* CONTACT DETAILS */}
-      <Text style={styles.sectionTitle}>Owner Contact Details</Text>
-      <Text style={styles.helperText}>
+      <Text allowFontScaling={false}style={styles.sectionTitle}>Owner Contact Details</Text>
+      <Text allowFontScaling={false}style={styles.helperText}>
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
@@ -411,7 +411,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
         }}
       />
-      <Text style={styles.successText}>
+      <Text allowFontScaling={false}style={styles.successText}>
         You will receive a verification email on this ID
       </Text>
 
@@ -428,7 +428,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         }}
       />
 
-      <Text style={styles.helperText}>
+      <Text allowFontScaling={false}style={styles.helperText}>
         Provide your WhatsApp number to get insights on menu, ratings etc
       </Text>
 
@@ -461,7 +461,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
                 setErrors((e) => ({ ...e, whatsapp: undefined }));
             }}
           />
-          <Text style={styles.successText}>
+          <Text allowFontScaling={false}style={styles.successText}>
             We’ll send an OTP to verify this number
           </Text>
         </>
@@ -470,7 +470,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* BUSINESS CATEGORY */}
-      <Text style={styles.sectionTitle}>Business Category</Text>
+      <Text allowFontScaling={false}style={styles.sectionTitle}>Business Category</Text>
       <Text
         style={{
           color: Colors.textDark,
@@ -492,8 +492,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         <>
           <Divider />
 
-          <Text style={styles.sectionTitle}>Business Percentage</Text>
-          <Text style={styles.helperText}>
+          <Text allowFontScaling={false}style={styles.sectionTitle}>Business Percentage</Text>
+          <Text allowFontScaling={false}style={styles.helperText}>
             Please select how your business is split
           </Text>
 
@@ -520,7 +520,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       )}
 
       <Divider />
-      <Text style={styles.sectionTitle}>Food Type</Text>
+      <Text allowFontScaling={false}style={styles.sectionTitle}>Food Type</Text>
       <View
         style={{
           flex: 1,
@@ -545,7 +545,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
       {/* WORKING DAYS */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={styles.sectionTitle}>Working Days</Text>
+        <Text allowFontScaling={false}style={styles.sectionTitle}>Working Days</Text>
         <ToggleButton
           label="Select All"
           value={workingDays.length === ALL_DAYS.length}
@@ -569,7 +569,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* TIMING */}
-      <Text style={styles.sectionTitle}>Outlet Timing</Text>
+      <Text allowFontScaling={false}style={styles.sectionTitle}>Outlet Timing</Text>
 
       <View style={styles.row}>
         <TimeInput

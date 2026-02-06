@@ -10,8 +10,11 @@ import { Colors, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { useMemo, useState } from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, StyleSheet, Text, TouchableOpacity, View,useWindowDimensions } from "react-native";
 import Toast from "react-native-toast-message";
+;
+import { Spacing, Radius } from "@/theme";
+import { moderateScale as ms } from "react-native-size-matters";
 
 type UploadAudioFile = {
   uri: string;
@@ -32,6 +35,15 @@ export default function RestaurantAddressModal({
     left?: UploadImageFile;
     kitchen?: UploadImageFile;
   }>({});
+const { width } = useWindowDimensions();
+const isTablet = width >= 768;
+
+// 2 columns always
+const GAP = Spacing.xl;
+const horizontalPadding = Spacing.xl * 2;
+
+const cardSize =
+  (width - horizontalPadding - GAP) / 3;
 
   /* ================= AUDIO ================= */
 
@@ -92,12 +104,12 @@ export default function RestaurantAddressModal({
         >
           <View>
             <View style={styles.card}>
-              <Text style={styles.label}>
+              <Text allowFontScaling={false}style={styles.label}>
                 Voice Directions{" "}
-                <Text style={styles.hint}>
+                <Text allowFontScaling={false}style={styles.hint}>
                   (Optional – help riders reach you easily)
                 </Text>
-                <Text style={{ color: Colors.brandRed, marginBottom: 12 }}>
+                <Text allowFontScaling={false}style={{ color: Colors.brandRed, marginBottom: 12 }}>
                   (Max 5 MB Allowed *)
                 </Text>
               </Text>
@@ -114,39 +126,39 @@ export default function RestaurantAddressModal({
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>
+              <Text allowFontScaling={false}style={styles.sectionTitle}>
                 Upload Photos / Videos (Optional)
               </Text>
-              <Text style={{ color: Colors.brandRed, marginBottom: 12 }}>
+              <Text allowFontScaling={false}style={{ color: Colors.brandRed, marginBottom: 12 }}>
                 (Max 5 MB Allowed each*)
               </Text>
-              <View style={styles.grid}>
-                <ImageUploadButton
-                  label="Front"
-                  value={images.front}
-                  onChange={(v) => {
-                    setImages((p) => ({ ...p, front: v }));
-                    setErrorMsg(null); // clear instantly
-                  }}
-                />
-                <ImageUploadButton
-                  label="Right"
-                  value={images.right}
-                  onChange={(v) => setImages((p) => ({ ...p, right: v }))}
-                />
-                <ImageUploadButton
-                  label="Left"
-                  value={images.left}
-                  onChange={(v) => setImages((p) => ({ ...p, left: v }))}
-                />
-                <ImageUploadButton
-                  label="Kitchen"
-                  value={images.kitchen}
-                  onChange={(v) => setImages((p) => ({ ...p, kitchen: v }))}
-                />
-              </View>
+           <View style={styles.grid}>
+  {[
+    { key: "front", label: "Front" },
+    { key: "right", label: "Right" },
+    { key: "left", label: "Left" },
+    { key: "kitchen", label: "Kitchen" },
+  ].map(({ key, label }) => (
+    <View
+      key={key}
+      style={{
+        width: cardSize,
+        aspectRatio: 1,
+      }}
+    >
+      <ImageUploadButton
+        label={label}
+        value={images[key as keyof typeof images]}
+        onChange={(v) =>
+          setImages((p) => ({ ...p, [key]: v }))
+        }
+      />
+    </View>
+  ))}
+</View>
+
             </View>
-            {errorMsg && <Text style={styles.inlineError}>{errorMsg}</Text>}
+            {errorMsg && <Text allowFontScaling={false}style={styles.inlineError}>{errorMsg}</Text>}
 
             <PrimaryButton
               title="Save"
@@ -163,57 +175,58 @@ export default function RestaurantAddressModal({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 20,
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
-    marginBottom: 20,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
+
   backBtn: {
-    padding: 6,
-    marginRight: 8,
+    padding: Spacing.sm,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: Colors.textLight,
+
+  card: {
+    backgroundColor: Colors.textLight,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.lg,
   },
+
   label: {
-    fontSize: 14,
-    color: "#374151",
-    marginBottom: 12,
+    fontSize: ms(14),
+    color: Colors.textDark,
+    marginBottom: Spacing.sm,
   },
+
   hint: {
-    color: "#16a34a",
+    color: Colors.darkGreen,
     fontWeight: "500",
   },
+
   section: {
-    marginBottom: 24,
+    marginBottom: Spacing.xl,
   },
+
   sectionTitle: {
-    fontSize: 15,
+    fontSize: ms(15),
     fontWeight: "600",
-    color: "#1f2937",
-    marginBottom: 12,
+    color: Colors.textDark,
+    marginBottom: Spacing.sm,
   },
+
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 16,
+    gap: Spacing.md,
   },
+
   inlineError: {
-    color: "#ef4444",
-    fontSize: 16,
-    marginBottom: 12,
-    fontWeight: "600",
+    color: Colors.brandRed,
+    fontSize: ms(14),
+    marginBottom: Spacing.sm,
     textAlign: "center",
     fontFamily: fontStyle.regular,
   },
 });
+

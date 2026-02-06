@@ -1,7 +1,8 @@
-import { Colors, Typography, fontStyle } from "@/theme";
+import { Colors, Radius, Spacing, Typography, fontStyle } from "@/theme";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
+  Keyboard,
   Platform,
   StyleSheet,
   Text,
@@ -61,7 +62,11 @@ export const OtpInput = ({
       inputs.current[index - 1]?.focus();
     }
   };
-
+useEffect(() => {
+  if (value.every(v => v !== "")) {
+    Keyboard.dismiss();
+  }
+}, [value]);
   return (
     <View style={styles.containerWrapper}>
       {inputLabel && <Text style={styles.otpLabel}>{inputLabel}</Text>}
@@ -73,6 +78,10 @@ export const OtpInput = ({
           return (
             <TextInput
               key={index}
+              autoCorrect={false}
+autoComplete="one-time-code"
+importantForAutofill="yes"
+
               ref={(ref) => {
                 if (ref) inputs.current[index] = ref;
               }}
@@ -119,17 +128,17 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h3,
-    marginBottom: 6,
+    marginBottom:Spacing.sm,
   },
 
   container: {
     flexDirection: "row",
     justifyContent: "center",
-    marginVertical: 10,
+    marginVertical: Spacing.md,
   },
 
   input: {
-    borderRadius: 12,
+    borderRadius:Radius.md,
     backgroundColor: Colors.gray100,
     fontSize: Typography.h1,
     fontFamily: fontStyle.semiBold,
@@ -139,7 +148,7 @@ const styles = StyleSheet.create({
   },
 
   activeInput: {
-    borderColor: Colors.primary, // 🟢 green border
-    color: Colors.primary, // 🟢 green text
+    borderColor: Colors.primary, 
+    color: Colors.primary, 
   },
 });

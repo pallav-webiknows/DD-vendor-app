@@ -98,7 +98,7 @@ export default function RootLayout() {
   }
 
   if (phase === "video") {
-    return <VideoSplashScreen onFinish={onVideoFinish} />;
+    return <GradientSplashScreen onFinish={onVideoFinish} />;
   }
 
   return (

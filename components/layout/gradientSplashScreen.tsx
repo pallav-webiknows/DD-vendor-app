@@ -1,17 +1,19 @@
-// GradientSplashScreen.tsx
-import React, { useEffect, useRef } from "react";
-import { Image, StyleSheet } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 
+import React, { useEffect, useRef } from "react";
+import { Image, StyleSheet, useWindowDimensions } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { moderateScale as ms } from "react-native-size-matters";
+import { Colors } from "@/theme";
 type Props = {
   onFinish?: () => void;
 };
 
 export default function GradientSplashScreen({ onFinish }: Props) {
   const finishedRef = useRef(false);
+    const { width, height } = useWindowDimensions();
 
+  const isTablet = width >= 768;
   useEffect(() => {
-    // If used as a static fallback, do nothing
     if (!onFinish) return;
 
     const timeout = setTimeout(() => {
@@ -23,17 +25,27 @@ export default function GradientSplashScreen({ onFinish }: Props) {
     return () => clearTimeout(timeout);
   }, [onFinish]);
 
+  const logoSize = isTablet
+    ? ms(width * 0.50)
+    : ms(width * 0.8);
+
+
+
   return (
     <LinearGradient
-      colors={["#64bc3e", "#dafbcbff", "#FFFFFF"]}
+      colors={[Colors.primary, Colors.lightBackground, Colors.background]}
       locations={[0, 0.6, 1]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
       style={styles.container}
     >
       <Image
-        source={require("../../assets/images/splash-icon-dark.png")}
-        style={styles.logo}
+        source={require("../../assets/png/logo.webp")}
+           style={{
+          width: logoSize,
+          height: logoSize,
+        }}
+        fadeDuration={0}
         resizeMode="contain"
       />
     </LinearGradient>
@@ -45,9 +57,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  logo: {
-    width: 300,
-    height: 300,
   },
 });

@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { ms } from "react-native-size-matters";
 import Toast from "react-native-toast-message";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
@@ -133,11 +134,11 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
   return (
     <View style={styles.loginWrapper}>
-      <Text style={styles.title}>Get Started</Text>
+      <Text allowFontScaling={false} style={styles.title}>Get Started</Text>
 
       {step === "PHONE" && (
         <>
-          <Text style={styles.subtitle}>
+          <Text allowFontScaling={false} style={styles.subtitle}>
             Enter your mobile number to continue
           </Text>
 
@@ -145,7 +146,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             label="Phone Number"
             keyboardType="phone-pad"
             value={phone.value}
-             maxLength={10}
+            maxLength={10}
             error={phone.error ?? undefined}
             returnKeyType="done"
             onSubmitEditing={handleSendOTP}
@@ -179,13 +180,13 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
       {step === "OTP" && (
         <>
-          <Text style={styles.subtitle}>
+          <Text allowFontScaling={false} style={styles.subtitle}>
             Enter the OTP sent to {maskPhone(phone.value)}
           </Text>
 
           <OtpInput length={6} value={otp} onChange={setOtp} />
 
-          <Text style={styles.resendText}>
+          <Text allowFontScaling={false} style={styles.resendText}>
             {canResend ? (
               <Text onPress={handleResendOtp} style={styles.resendBtn}>
                 Resend OTP
@@ -263,9 +264,9 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   };
   return (
     <View style={styles.loginWrapper}>
-      <Text style={styles.title}>Get Started</Text>
+      <Text allowFontScaling={false} style={styles.title}>Get Started</Text>
 
-      <Text style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
+      <Text allowFontScaling={false} style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
 
       <FloatingInput
         label="Vendor ID"
@@ -286,7 +287,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
       />
 
       {error && (
-        <Text style={{ color: Colors.brandRed, marginTop: 8 }}>{error}</Text>
+        <Text allowFontScaling={false} style={{ color: Colors.brandRed, marginTop: 8 }}>{error}</Text>
       )}
 
       <View style={styles.buttonGroup}>
@@ -319,19 +320,19 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.54}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.56}>
         {isMpinLogin ? (
           <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
         ) : (
           <OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />
         )}
 
-        <Text style={styles.bottomText}>
+        <Text allowFontScaling={false} style={styles.bottomText}>
           By continuing, you agree to DearDabba’s{" "}
           <TouchableOpacity
             onPress={() => router.push("/(auth)/termCondition")}
           >
-            <Text style={styles.termCondi}>Terms & Conditions</Text>
+            <Text allowFontScaling={false} style={styles.termCondi}>Terms & Conditions</Text>
           </TouchableOpacity>
         </Text>
       </BottomDrawer>
@@ -343,12 +344,14 @@ export default Index;
 
 const styles = StyleSheet.create({
   header: {
+    flex: 0.6,
+    justifyContent: "center",
     alignItems: "center",
-    marginTop: 48,
   },
   logo: {
-    width: 280,
-    height: 280,
+    width: ms(300),
+    height: ms(300),
+
   },
 
   /* Form */
@@ -357,18 +360,18 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     alignSelf: "center",
     alignItems: "center",
-    marginVertical: 16,
+    marginVertical: 8,
   },
 
   title: {
-    fontSize: 28,
+    fontSize: Typography.h1,
     color: Colors.textDark,
     fontFamily: fontStyle.bold,
     textTransform: "capitalize",
   },
 
   subtitle: {
-    fontSize: Typography.h3,
+    fontSize: Typography.body,
     color: Colors.gray600,
     marginTop: 6,
     fontFamily: fontStyle.semiBold,
@@ -382,7 +385,6 @@ const styles = StyleSheet.create({
 
   /* Terms */
   bottomText: {
-    // marginTop: 18,
     fontSize: Typography.small,
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
@@ -394,7 +396,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h3,
+    fontSize: Typography.body,
     paddingVertical: 10,
   },
   resendText: {

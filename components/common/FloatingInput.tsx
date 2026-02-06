@@ -1,4 +1,4 @@
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
@@ -152,7 +152,7 @@ export function FloatingInput({
         />
       </View>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text allowFontScaling={false} style={styles.error}>{error}</Text>}
     </View>
   );
 }
@@ -170,6 +170,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: "center",
     marginVertical: 12,
+    borderWidth: 1,
+    borderColor: Colors.gray300,
   },
   messageContainer: {
     height: 120,
@@ -183,6 +185,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 4,
     fontFamily: fontStyle.medium,
+    zIndex: 20,
   },
   required: {
     color: Colors.brandRed,
@@ -192,6 +195,8 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     height: "100%",
     fontWeight: "600",
+
+
   },
   messageInput: {
     lineHeight: 22,
@@ -202,8 +207,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.brandRed,
   },
   error: {
-    marginTop: 4,
-    fontSize: 12,
+    fontSize:12,
     fontFamily: fontStyle.regular,
     color: Colors.brandRed,
   },

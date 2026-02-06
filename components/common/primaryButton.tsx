@@ -6,28 +6,31 @@ import {
   Text,
   TextStyle,
   ViewStyle,
+  useWindowDimensions,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Colors, fontStyle } from "@/theme";
+import { moderateScale as ms } from "react-native-size-matters";
+
+import { Colors, fontStyle, Spacing, Radius } from "@/theme";
 
 interface PrimaryButtonProps {
   title: string;
   onPress: () => void | Promise<void>;
 
-  /** Layout */
+  /* layout */
   fullWidth?: boolean;
   style?: ViewStyle;
   textStyle?: TextStyle;
 
-  /** State */
+  /* state */
   loading?: boolean;
   disabled?: boolean;
 
-  /** Colors */
+  /* colors */
   backgroundColor?: string;
   textColor?: string;
 
-  /** Haptics */
+  /* feedback */
   haptic?: "light" | "medium" | "heavy" | "none";
 }
 
@@ -43,39 +46,57 @@ export function PrimaryButton({
   style,
   textStyle,
 }: PrimaryButtonProps) {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+
   const isDisabled = disabled || loading;
+
+  /* ---------------- responsive sizing ---------------- */
+
+  const paddingVertical = isTablet ? Spacing.lg : Spacing.md;
+  const paddingHorizontal = isTablet ? Spacing.xl : Spacing.lg;
+
+  // ensures good touch area on all devices
+  const minHeight = ms(isTablet ? 56 : 48);
+
+  /* ---------------- press handler ---------------- */
 
   const handlePress = async () => {
     if (isDisabled) return;
 
-    // 🔔 Haptic feedback
     if (haptic !== "none") {
-      const hapticMap = {
+      const map = {
         light: Haptics.ImpactFeedbackStyle.Light,
         medium: Haptics.ImpactFeedbackStyle.Medium,
         heavy: Haptics.ImpactFeedbackStyle.Heavy,
       };
 
       try {
-        await Haptics.impactAsync(hapticMap[haptic]);
+        await Haptics.impactAsync(map[haptic]);
       } catch {
-        // ignore haptic failures
+        /* ignore */
       }
     }
 
     await onPress();
   };
 
+  /* ---------------- render ---------------- */
+
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={handlePress}
       disabled={isDisabled}
-      android_ripple={{ color: "#ffffff33" }}
+      android_ripple={{ color: Colors.overlay }}
       style={({ pressed }) => [
         styles.button,
         fullWidth && styles.fullWidth,
         {
           backgroundColor,
+          paddingVertical,
+          paddingHorizontal,
+          minHeight,
           opacity: isDisabled ? 0.6 : pressed ? 0.85 : 1,
         },
         style,
@@ -84,7 +105,14 @@ export function PrimaryButton({
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.text, { color: textColor }, textStyle]}>
+        <Text
+          allowFontScaling={false}
+          style={[
+            styles.text,
+            { color: textColor },
+            textStyle,
+          ]}
+        >
           {title}
         </Text>
       )}
@@ -92,20 +120,22 @@ export function PrimaryButton({
   );
 }
 
+/* ---------------- styles ---------------- */
+
 const styles = StyleSheet.create({
   button: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "flex-start",
   },
+
   fullWidth: {
     alignSelf: "stretch",
   },
+
   text: {
-    fontSize: 18,
-    fontFamily: fontStyle.regular,
+    fontSize: ms(16),
+    fontFamily: fontStyle.medium,
   },
 });

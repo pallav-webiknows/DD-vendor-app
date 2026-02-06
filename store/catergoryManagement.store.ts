@@ -53,11 +53,13 @@ export const useCategoryManagementStore = create<CategoryManagementState>(
     },
 
     createCategory: async (name) => {
+     
       try {
         set({ loading: true });
-        await categoryApi.createCategory({ name });
+     const res=    await categoryApi.createCategory({ name });
         await get().fetchCategories();
         set({ loading: false });
+        return res.data;
       } catch {
         set({ loading: false });
       }

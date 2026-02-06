@@ -34,7 +34,7 @@ type ImageUploadButtonProps = {
 const ImageUploadButton: React.FC<ImageUploadButtonProps> = ({
   value,
   onChange,
-  size = 120,
+ 
   label = "Upload Image",
   disabled = false,
 }) => {
@@ -98,7 +98,6 @@ const ImageUploadButton: React.FC<ImageUploadButtonProps> = ({
     <TouchableOpacity
       style={[
         styles.container,
-        { width: size, height: size },
         disabled && styles.disabled,
       ]}
       onPress={pickImage}
@@ -136,6 +135,8 @@ export default ImageUploadButton;
 const styles = StyleSheet.create({
   container: {
     borderRadius: 20,
+    width:'100%',
+     aspectRatio: 1,
     borderWidth: 1.5,
     borderStyle: "dashed",
     borderColor: Colors.primary,
@@ -151,11 +152,10 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   label: {
-    fontSize: 12,
+    fontSize: 14,
     color: Colors.gray600,
     textAlign: "center",
     fontFamily: fontStyle.regular,
-    lineHeight: 14,
   },
   image: {
     width: "100%",

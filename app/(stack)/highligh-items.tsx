@@ -19,6 +19,8 @@ import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { Colors, fontStyle, Typography } from "@/theme";
+import ConfirmModal from "@/components/ui/ConfirmModel";
+import Toast from "react-native-toast-message";
 
 const formatDate = (date: string) => {
   if (!date) return "-";
@@ -62,7 +64,7 @@ const HighLightItems = () => {
   const [activeCategoryKey, setActiveCategoryKey] = useState("all");
   const [activeSubCategoryKey, setActiveSubCategoryKey] = useState("all");
   const [activeDishTypeKey, setActiveDishTypeKey] = useState("all");
-
+  const [deleteId, setDeleteId] = useState<number | null>(null)
   const selectedCategory =
     activeCategoryKey === "all" ? null : Number(activeCategoryKey);
   const selectedSubCategory =
@@ -243,8 +245,8 @@ const HighLightItems = () => {
                 image={
                   item.product_image
                     ? {
-                        uri: `${BASE_URL}${item.product_image.replace(/\\/g, "/")}`,
-                      }
+                      uri: `${BASE_URL}${item.product_image.replace(/\\/g, "/")}`,
+                    }
                     : undefined
                 }
                 title={item.title}
@@ -270,9 +272,7 @@ const HighLightItems = () => {
             renderItem={({ item }) => (
               <HighlightCard
                 item={item}
-                onClear={async (id: number) => {
-                  await clearHighlightItem(id);
-                }}
+                onClear={clearHighlightItem}
               />
             )}
             ListEmptyComponent={
@@ -281,14 +281,15 @@ const HighLightItems = () => {
           />
         )}
       </View>
+
     </GradientScreen>
   );
 };
 
 export default HighLightItems;
-const HighlightCard = ({ item, onClear }: any) => {
+const HighlightCard = ({ item, onClear }: { item: any; onClear: (id: number) => Promise<void> }) => {
   const hasDays = item.days && item.days.length > 0;
-
+  const [deleteId, setDeleteId] = useState<number | null>(null)
   return (
     <View style={styles.card}>
       {/* ================= HEADER ================= */}
@@ -351,11 +352,42 @@ const HighlightCard = ({ item, onClear }: any) => {
       <TouchableOpacity
         style={styles.deleteBtn}
         activeOpacity={0.85}
-        onPress={() => onClear(item.id)}
+        onPress={() => setDeleteId(item.id)}
       >
         <Ionicons name="trash-outline" size={15} color="#ef4444" />
         <Text style={styles.deleteText}>Remove Highlight</Text>
       </TouchableOpacity>
+      <ConfirmModal
+        visible={deleteId !== null}
+        title="Remove Highlight?"
+        description="This item will be removed from highlighted list."
+        image={require("@/assets/png/remove.png")}
+        confirmText="Remove"
+        cancelText="Cancel"
+        confirmColor="#dc2626"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={async () => {
+          if (!deleteId) return;
+
+          try {
+            await onClear(deleteId);
+
+            Toast.show({
+              type: "success",
+              text1: "Highlight removed",
+            });
+          } catch (error: any) {
+            Toast.show({
+              type: "error",
+              text1: "Failed to remove highlight",
+              text2: error?.message || "Something went wrong",
+            });
+          } finally {
+            setDeleteId(null);
+          }
+        }}
+      />
+
     </View>
   );
 };

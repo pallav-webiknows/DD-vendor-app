@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Shadows, Spacing, Typography } from "@/theme";
 import { useAuthStore } from "@/store/auth.store";
 import { useRouter } from "expo-router";
+import { ms } from "react-native-size-matters";
 
 const ApprovalPendingScreen = () => {
   const router = useRouter();
@@ -41,7 +42,7 @@ const ApprovalPendingScreen = () => {
             />
           </View>
 
-          <Text style={styles.message}>
+          <Text allowFontScaling={false} style={styles.message}>
             {approved
               ? "🎉 Your account has been approved!\nRedirecting to dashboard..."
               : "Please wait while we verify your details.\nThis usually takes 48 hours."}
@@ -54,39 +55,35 @@ const ApprovalPendingScreen = () => {
 
 export default ApprovalPendingScreen;
 
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.lg,
   },
+logo:{
+  width:ms(100),
+  height:ms(100)
+},
   card: {
     backgroundColor: Colors.textLight,
-    borderRadius: 18,
-    paddingVertical: 32,
-    paddingHorizontal: 24,
+    borderRadius: Radius.lg,
+    paddingVertical: Spacing.xl,
+    paddingHorizontal: Spacing.lg,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    width: "100%",
+    ...Shadows.lg,
   },
+
   logoCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
     backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: Spacing.lg,
+    borderRadius:Radius.round
   },
-  logo: {
-    width: 100,
-    height: 100,
-    resizeMode: "contain",
-  },
+
   message: {
     textAlign: "center",
     fontSize: Typography.body,

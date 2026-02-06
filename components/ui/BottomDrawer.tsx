@@ -1,17 +1,22 @@
-import { Colors, fontStyle, Typography } from "@/theme";
 import React from "react";
 import {
-  Dimensions,
   Keyboard,
   Platform,
   StyleSheet,
   Text,
   TouchableWithoutFeedback,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
-const { height } = Dimensions.get("window");
+import {
+  Colors,
+  Spacing,
+  Radius,
+  Shadows,
+
+} from "@/theme";
 
 interface BottomDrawerProps {
   children: React.ReactNode;
@@ -24,21 +29,30 @@ export default function BottomDrawer({
   heightPercent = 0.7,
   headerTitle,
 }: BottomDrawerProps) {
+  const { height, width } = useWindowDimensions();
+
+  const isTablet = width >= 768;
+
+  // responsive height
+  const drawerHeight = height * (isTablet ? heightPercent * 0.8 : heightPercent);
+
   return (
-    <View style={styles.wrapper}>
-      {/* Overlay */}
-      <View style={styles.overlay} />
-
-      {/* Header */}
-      {headerTitle ? (
+    <View style={[styles.wrapper,Shadows.lg]}>
+      {/* overlay */}
+      {/* header */}
+      {headerTitle && (
         <View style={styles.header}>
-          <Text style={styles.headerText}>{headerTitle}</Text>
+          <Text >{headerTitle}</Text>
         </View>
-      ) : null}
+      )}
 
-      {/* Drawer */}
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <View style={[styles.drawer, { height: height * heightPercent }]}>
+        <View
+          style={[
+            styles.drawer,
+            { maxHeight: drawerHeight },
+          ]}
+        >
           <KeyboardAwareScrollView
             enableOnAndroid
             keyboardShouldPersistTaps="handled"
@@ -53,46 +67,31 @@ export default function BottomDrawer({
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
     justifyContent: "flex-end",
   },
 
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "transparent",
-  },
+  // overlay: {
+  //   ...StyleSheet.absoluteFillObject,
+  //   backgroundColor: Colors.overlay, // nicer dim effect
+  // },
 
   header: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
   },
-
-  headerText: {
-    color: Colors.textDark,
-    fontSize: Typography.h2,
-    lineHeight: Typography.h1,
-    fontFamily: fontStyle.semiBold,
-  },
-
   drawer: {
-    backgroundColor: Colors.textLight,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingTop: 12,
-
-    // shadow
-    shadowColor: Colors.textDark,
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 12,
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: Radius.xxl,
+    borderTopRightRadius: Radius.xxl,
+    paddingTop: Spacing.sm,
+    ...Shadows.lg,
   },
 
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 40, // dynamic padding handled by keyboard
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xxl,
   },
 });

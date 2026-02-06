@@ -383,16 +383,16 @@ const EditItemForm = () => {
               {
                 value: "in_stock",
                 label: "In Stock",
-                activeBg: Colors.primary,
+                activeBg: Colors.lightBackground,
                 activeBorder: Colors.darkGreen,
-                activeText: "#fff",
+                activeText:Colors.darkGreen,
               },
               {
                 value: "out_of_stock",
                 label: "Out of Stock",
-                activeBg: Colors.brandRed,
+                activeBg: Colors.brandRed+ 30,
                 activeBorder: Colors.brandRed,
-                activeText: "#fff",
+                activeText:Colors.brandRed,
               },
             ].map((opt) => {
               const isActive = availability === opt.value;
@@ -476,13 +476,13 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   toggleButtonText: {
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: fontStyle.semiBold,
   },
   toggleButton: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: "center",
   },

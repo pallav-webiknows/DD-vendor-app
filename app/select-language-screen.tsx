@@ -50,7 +50,7 @@ const SelectLanguageScreen = () => {
           {/* Logo */}
           <View style={styles.logoContainer}>
             <Image
-              source={require("@/assets/png/AppLogo.png")}
+              source={require("@/assets/png/logo.webp")}
               style={styles.logo}
               resizeMode="contain"
             />
@@ -95,7 +95,6 @@ const styles = StyleSheet.create({
   },
   logoContainer: {
     alignItems: "center",
-    marginBottom: 64,
   },
   logo: {
     width: 260,
