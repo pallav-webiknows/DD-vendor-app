@@ -5,7 +5,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 
 const EditMenuItems = () => {
   const router = useRouter();
@@ -62,14 +62,14 @@ export default EditMenuItems;
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
   },
   card: {
     backgroundColor: Colors.textLight,
-    borderRadius: 8,
-    paddingVertical: 18,
-    paddingHorizontal: 16,
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
     marginBottom: 14,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -78,7 +78,6 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: Typography.h3,
-    lineHeight: Typography.h3,
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },

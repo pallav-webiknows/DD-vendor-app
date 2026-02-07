@@ -12,6 +12,12 @@ import AppLoader from "@/components/common/AppLoader";
 
 const dummyBranches = [
   { id: 1, name: "Main Branch", address: "123 Main St, City" },
+  { id: 2, name: "Main Branch", address: "123 Main St, City" },
+  { id: 3, name: "Main Branch", address: "123 Main St, City" },
+  { id: 4, name: "Main Branch", address: "123 Main St, City" },
+  { id: 5, name: "Main Branch", address: "123 Main St, City" },
+  { id: 6, name: "Main Branch", address: "123 Main St, City" },
+  { id: 7, name: "Main Branch", address: "123 Main St, City" },
 ];
 
 /* ================= SCREEN ================= */
@@ -60,7 +66,7 @@ const Index = () => {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {branches.map((item) => (
+            {branches?.map((item) => (
               <BranchCard
                 key={item.id}
                 item={item}

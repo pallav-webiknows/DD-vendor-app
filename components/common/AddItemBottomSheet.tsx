@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Modal,
   View,
@@ -8,7 +8,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   TextInput,
-  Keyboard, // Added for keyboard dismissal
+  Keyboard,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { Colors } from "@/theme";
 
@@ -29,23 +30,51 @@ const AddItemModal: React.FC<Props> = ({
   onClose,
   onSubmit,
 }) => {
-  const [value, setValue] = useState("");
+  const inputRef = useRef<TextInput>(null);
 
+  const [value, setValue] = useState("");
+  const [error, setError] = useState("");
+
+  /* ---------- focus AFTER open (fix keyboard jump) ---------- */
   useEffect(() => {
-    if (!visible) setValue("");
+    if (visible) {
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 250);
+    } else {
+      setValue("");
+      setError("");
+    }
   }, [visible]);
 
-  const handleAdd = () => {
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    onSubmit(trimmed);
-    setValue(""); // Clear before close
-    onClose();
+  /* ---------- validation (TEXT ONLY) ---------- */
+
+  const validate = (text: string) => {
+    const trimmed = text.trim();
+
+    if (!trimmed) return "Required field";
+    if (!/^[A-Za-z\s]+$/.test(trimmed)) return "Only letters allowed";
+    if (trimmed.length < 3) return "Minimum 3 characters";
+
+    return "";
+  };
+
+  const handleChange = (t: string) => {
+    // remove numbers instantly
+    const cleaned = t.replace(/[^A-Za-z\s]/g, "");
+
+    setValue(cleaned);
+    setError(validate(cleaned));
   };
 
   const handleSubmit = () => {
-    Keyboard.dismiss(); // Dismiss keyboard
-    handleAdd();
+    Keyboard.dismiss();
+
+    const err = validate(value);
+    if (err) return setError(err);
+
+    onSubmit(value.trim());
+    onClose();
   };
 
   return (
@@ -55,56 +84,59 @@ const AddItemModal: React.FC<Props> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-        style={styles.overlay}
-      >
-        <View style={styles.container}>
-          {label && (
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>{label}</Text>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.overlay}
+        >
+          <View style={styles.container}>
+            {label && (
+              <View style={styles.chip}>
+                <Text style={styles.chipText}>{label}</Text>
+              </View>
+            )}
+
+            <Text style={styles.title}>{title}</Text>
+
+            <TextInput
+              ref={inputRef}
+              value={value}
+              onChangeText={handleChange}
+              placeholder={placeholder}
+              style={[styles.input, error && styles.inputError]}
+              returnKeyType="done"
+              onSubmitEditing={handleSubmit}
+              autoCapitalize="words"
+            />
+
+            {!!error && <Text style={styles.error}>{error}</Text>}
+
+            <View style={styles.actions}>
+              <TouchableOpacity onPress={onClose}>
+                <Text style={styles.cancel}>Back</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.addBtn,
+                  (!value.trim() || !!error) && styles.disabled,
+                ]}
+                disabled={!value.trim() || !!error}
+                onPress={handleSubmit}
+              >
+                <Text style={styles.addText}>Add</Text>
+              </TouchableOpacity>
             </View>
-          )}
-
-          <Text style={styles.title}>{title}</Text>
-
-          <TextInput
-            autoFocus
-            value={value}
-            onChangeText={setValue}
-            placeholder={placeholder}
-            style={styles.input}
-            returnKeyType="done"
-            onSubmitEditing={handleSubmit} // Submit on keyboard "Done"
-            blurOnSubmit={false}
-          />
-
-          <View style={styles.actions}>
-            <TouchableOpacity
-              onPress={() => {
-                Keyboard.dismiss();
-                onClose();
-              }}
-            >
-              <Text style={styles.cancel}>Back</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.addBtn, !value.trim() && styles.disabled]}
-              disabled={!value.trim()}
-              onPress={handleAdd}
-            >
-              <Text style={styles.addText}>Add</Text>
-            </TouchableOpacity>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </TouchableWithoutFeedback>
     </Modal>
   );
 };
 
 export default AddItemModal;
+
+/* ---------- styles ---------- */
 
 const styles = StyleSheet.create({
   overlay: {
@@ -113,13 +145,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.4)",
   },
 
+  /* ⭐ dynamic height — no magic padding */
   container: {
     backgroundColor: "#F1F5F4",
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    paddingBottom: 100, // Increased for keyboard space
-    maxHeight: "40%", // Prevents full-screen takeover
   },
 
   chip: {
@@ -141,7 +172,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 18,
     fontWeight: "600",
-    marginBottom: 16,
+    marginBottom: 14,
   },
 
   input: {
@@ -150,11 +181,21 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     backgroundColor: "#fff",
-    fontSize: 16, // Improves touch target
+    fontSize: 16,
+  },
+
+  inputError: {
+    borderColor: "#ff4d4f",
+  },
+
+  error: {
+    color: "#ff4d4f",
+    marginTop: 6,
+    fontSize: 12,
   },
 
   actions: {
-    marginTop: 28,
+    marginTop: 22,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -174,9 +215,8 @@ const styles = StyleSheet.create({
   },
 
   addText: {
-    color: "#fff",
+    color: Colors.textLight,
     fontWeight: "600",
-    fontSize: 15,
   },
 
   disabled: {

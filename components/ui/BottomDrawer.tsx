@@ -15,13 +15,14 @@ import {
   Spacing,
   Radius,
   Shadows,
-
+  fontStyle,
+  Typography,
 } from "@/theme";
 
 interface BottomDrawerProps {
   children: React.ReactNode;
   headerTitle?: string;
-  heightPercent?: number; // 0.25 – 0.9
+  heightPercent?: number;
 }
 
 export default function BottomDrawer({
@@ -34,25 +35,21 @@ export default function BottomDrawer({
   const isTablet = width >= 768;
 
   // responsive height
-  const drawerHeight = height * (isTablet ? heightPercent * 0.8 : heightPercent);
+  const drawerHeight =
+    height * (isTablet ? heightPercent * 0.8 : heightPercent);
 
   return (
-    <View style={[styles.wrapper,Shadows.lg]}>
-      {/* overlay */}
-      {/* header */}
+    <View style={[styles.wrapper, Shadows.lg]}>
       {headerTitle && (
         <View style={styles.header}>
-          <Text >{headerTitle}</Text>
+          <Text allowFontScaling={false} style={styles.headerTitle}>
+            {headerTitle}
+          </Text>
         </View>
       )}
 
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-        <View
-          style={[
-            styles.drawer,
-            { maxHeight: drawerHeight },
-          ]}
-        >
+        <View style={[styles.drawer, { height: drawerHeight }]}>
           <KeyboardAwareScrollView
             enableOnAndroid
             keyboardShouldPersistTaps="handled"
@@ -81,6 +78,11 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
+  },
+  headerTitle: {
+    fontFamily: fontStyle.semiBold,
+    fontSize: Typography.h2,
+    color: Colors.textDark,
   },
   drawer: {
     backgroundColor: Colors.card,

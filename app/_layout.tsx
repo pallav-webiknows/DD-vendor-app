@@ -12,7 +12,7 @@ import {
   Poppins_600SemiBold,
   Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
-
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
 import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
 import OfflineScreen from "@/components/layout/OfflineScreen";
@@ -98,13 +98,15 @@ export default function RootLayout() {
   }
 
   if (phase === "video") {
-    return <GradientSplashScreen onFinish={onVideoFinish} />;
+    return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: Colors.primary }}>
-      <Slot />
-      <Toast config={toastConfig} />
-    </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: Colors.primary }}>
+        <Slot />
+        <Toast config={toastConfig} />
+      </View>
+    </GestureHandlerRootView>
   );
 }

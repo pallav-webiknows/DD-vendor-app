@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
 } from "react-native";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
@@ -68,23 +69,23 @@ const EditCategory = () => {
 
   const handleAdd = async (value: string) => {
     const name = value.trim();
-    if (!name ) return;
+    if (!name) return;
     const actions = {
       CATEGORY: () => createCategory(name),
-     SUB_CATEGORY: () => {
-    if (!selectedCategory) return;
-    return createSubCategory(selectedCategory, name);
-  },
+      SUB_CATEGORY: () => {
+        if (!selectedCategory) return;
+        return createSubCategory(selectedCategory, name);
+      },
 
-  DISH_TYPE: () => {
-    if (!selectedCategory) return;
-    return createDishType(selectedCategory, name);
-  },
+      DISH_TYPE: () => {
+        if (!selectedCategory) return;
+        return createDishType(selectedCategory, name);
+      },
 
-  DIETARY_TYPE: () => {
-    if (!selectedCategory) return;
-    return createDietaryType(selectedCategory, name);
-  },
+      DIETARY_TYPE: () => {
+        if (!selectedCategory) return;
+        return createDietaryType(selectedCategory, name);
+      },
     };
 
     await actions[modalType]();
@@ -129,8 +130,9 @@ const EditCategory = () => {
 
               <AddButton
                 onPress={() => {
+                  Keyboard.dismiss();
                   setModalType("CATEGORY");
-                  setModalVisible(true);
+                  setTimeout(() => setModalVisible(true), 150);
                 }}
               />
             </View>
@@ -140,8 +142,9 @@ const EditCategory = () => {
               data={subCategories}
               loading={loading}
               onAdd={() => {
+                Keyboard.dismiss();
                 setModalType("SUB_CATEGORY");
-                setModalVisible(true);
+                setTimeout(() => setModalVisible(true), 150);
               }}
             />
 
@@ -150,8 +153,9 @@ const EditCategory = () => {
               data={dishTypes}
               loading={loading}
               onAdd={() => {
+                Keyboard.dismiss();
                 setModalType("DISH_TYPE");
-                setModalVisible(true);
+                setTimeout(() => setModalVisible(true), 150);
               }}
             />
 

@@ -5,6 +5,7 @@ import CommonDropdown from "@/components/common/CommonDropDown";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { ms } from "react-native-size-matters";
 
 type Option = {
   label: string;
@@ -97,8 +98,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logo: {
-    width: 260,
-    height: 260,
+    width: ms(300),
+    height: ms(300),
   },
   dropdownContainer: {
     width: "100%",
