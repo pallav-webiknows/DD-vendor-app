@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 import {
   useFonts,
@@ -29,6 +30,7 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
+  usePushNotifications();
 
   const [isConnected, setIsConnected] = useState(true);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(

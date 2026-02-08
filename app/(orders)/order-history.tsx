@@ -1,14 +1,28 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, Switch, Image } from "react-native";
+import React, { useRef, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Switch,
+  Image,
+  FlatList,
+  TouchableOpacity,
+} from "react-native";
 import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import { Colors } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { router } from "expo-router";
+import CommonDropdown from "@/components/common/TimeDropDown";
+import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
+import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
+import FilterIcon from "@/assets/svg/setting_chart.svg";
+import BottomSheet from "@gorhom/bottom-sheet";
+import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
 const menuItems = [
   {
     label: "Order History",
     icon: "book-outline",
-    onPress: () => router.push("/(orders)/order-history.tsx"),
+    // onPress: () => router.push("/(orders)/order-history.tsx"),
   },
   {
     label: "Scheduled order",
@@ -21,16 +35,182 @@ const menuItems = [
     // onPress: () => router.push("/(stack)/dining-request"),
   },
 ];
+type Option = {
+  label: string;
+  value: string;
+};
+export const dummyOrders = [
+  {
+    orderId: "14001",
+    status: "Delivered",
+    time: "08:10 PM",
+    date: "07 Feb 2026",
+    customer: "Nupur Kadam",
+    status: "PREPARING",
+    paid: true,
+    total: 250,
+    instructions: "Please don't add onions",
+    items: [
+      { id: "1", name: "Aloo Tiki", qty: 1, price: 150, type: "veg" },
+      { id: "2", name: "Cold Coffee", qty: 1, price: 100, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14002",
+    status: "Preparing",
+    time: "07:45 PM",
+    date: "07 Feb 2026",
+    customer: "Rahul Sharma",
+    stage: "READY",
+    paid: false,
+    total: 320,
+    items: [{ id: "1", name: "Paneer Wrap", qty: 2, price: 160, type: "veg" }],
+  },
+
+  {
+    orderId: "14003",
+    status: "Out for Delivery",
+    time: "07:20 PM",
+    date: "07 Feb 2026",
+    customer: "Priya Desai",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 410,
+    items: [
+      { id: "1", name: "Chicken Burger", qty: 1, price: 210, type: "nonveg" },
+      { id: "2", name: "Fries", qty: 1, price: 120, type: "veg" },
+      { id: "3", name: "Pepsi", qty: 1, price: 80, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14004",
+    status: "Cancelled",
+    time: "06:55 PM",
+    date: "07 Feb 2026",
+    customer: "Amit Joshi",
+    stage: "DELIVERED",
+    paid: false,
+    total: 180,
+    items: [{ id: "1", name: "Veg Sandwich", qty: 2, price: 90, type: "veg" }],
+  },
+
+  {
+    orderId: "14005",
+    status: "Delivered",
+    time: "06:30 PM",
+    date: "07 Feb 2026",
+    customer: "Sneha Patil",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 520,
+    instructions: "Less spicy",
+    items: [
+      { id: "1", name: "Butter Chicken", qty: 1, price: 320, type: "nonveg" },
+      { id: "2", name: "Naan", qty: 2, price: 100, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14006",
+    status: "Preparing",
+    time: "05:50 PM",
+    date: "07 Feb 2026",
+    customer: "Karan Mehta",
+    paid: false,
+    total: 270,
+    items: [{ id: "1", name: "Momos", qty: 3, price: 90, type: "veg" }],
+  },
+
+  {
+    orderId: "14007",
+    status: "Out for Delivery",
+    time: "05:10 PM",
+    date: "07 Feb 2026",
+    customer: "Meera Iyer",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 350,
+    items: [{ id: "1", name: "Egg Roll", qty: 2, price: 175, type: "nonveg" }],
+  },
+
+  {
+    orderId: "14008",
+    status: "Delivered",
+    time: "04:40 PM",
+    date: "07 Feb 2026",
+    customer: "Rohit Verma",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 199,
+    items: [
+      { id: "1", name: "Veg Burger", qty: 1, price: 119, type: "veg" },
+      { id: "2", name: "Coke", qty: 1, price: 80, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14009",
+    status: "Preparing",
+    time: "04:05 PM",
+    date: "07 Feb 2026",
+    customer: "Anjali Singh",
+    stage: "PREPARING",
+    paid: false,
+    total: 600,
+    instructions: "No garlic",
+    items: [
+      { id: "1", name: "Paneer Biryani", qty: 2, price: 300, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14010",
+    status: "Delivered",
+    time: "03:30 PM",
+    date: "07 Feb 2026",
+    customer: "Vikram Rao",
+    stage: "PREPARING",
+    paid: true,
+    total: 480,
+    items: [
+      { id: "1", name: "Chicken Pizza", qty: 1, price: 380, type: "nonveg" },
+      { id: "2", name: "Garlic Bread", qty: 1, price: 100, type: "veg" },
+    ],
+  },
+];
+
+export const TIME_RANGES: Option[] = [
+  { label: "Daily", value: "daily" },
+  { label: "Weekly", value: "weekly" },
+  { label: "Monthly", value: "monthly" },
+  { label: "Quarterly", value: "quarterly" },
+  { label: "Half Yearly", value: "half_yearly" },
+  { label: "Yearly", value: "yearly" },
+];
 
 const Orders = () => {
   const [isOnline, setIsOnline] = useState(false);
+  const [language, setLanguage] = useState<Option | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const sheetRef = useRef<BottomSheet>(null);
+  const toggleSheet = () => {
+    if (!sheetRef.current) return;
 
+    if (isSheetOpen) {
+      sheetRef.current.close();
+    } else {
+      sheetRef.current.expand();
+    }
+
+    setIsSheetOpen(!isSheetOpen);
+  };
   return (
     <GradientScreen>
       {/* Header */}
-      <CommonHeader title="Orders" menuItems={menuItems as any} />
+      <CommonHeader title="Orders History" menuItems={menuItems as any} />
 
-      {/* Online / Offline Toggle */}
       <View style={styles.toggleContainer}>
         <Text
           style={[styles.statusText, { color: isOnline ? "#2E7D32" : "#999" }]}
@@ -45,24 +225,42 @@ const Orders = () => {
           thumbColor={isOnline ? "#2E7D32" : "#f4f3f4"}
         />
       </View>
+      {/* <AcceptTimerButton
+        duration={30000}
+        label="Accept"
+        onAccept={() => console.log("Accepted!")}
+      /> */}
+      <View style={styles.topControlsRow}>
+        <View style={{ flex: 1 }}>
+          <CommonDropdown
+            label="Timeline"
+            value={language}
+            options={TIME_RANGES}
+            onSelect={setLanguage}
+          />
+        </View>
 
-      {/* Center Content */}
-      <View style={styles.content}>
-        <Image
-          source={
-            isOnline
-              ? require("@/assets/png/order_store.png")
-              : require("@/assets/png/order_store_black.png")
-          }
-          style={styles.image}
-          resizeMode="contain"
-        />
-
-        <Text style={styles.statusTitle}>
-          You are {isOnline ? "online" : "Offline"}
-        </Text>
-        <Text style={styles.statusSub}>waiting for new orders</Text>
+        <TouchableOpacity style={styles.filterUI} onPress={toggleSheet}>
+          <FilterIcon width={16} height={16} />
+          <Text style={styles.filterText}>Filter</Text>
+        </TouchableOpacity>
       </View>
+
+      <View style={styles.content}>
+        <FlatList
+          data={dummyOrders}
+          keyExtractor={(item) => item.orderId}
+          renderItem={({ item }) => <OrderItemCard {...item} />}
+          contentContainerStyle={{ padding: 16 }}
+          ListFooterComponent={<View style={{ height: 160 }} />}
+          showsVerticalScrollIndicator={false}
+        />
+      </View>
+      <FilterBottomSheet
+        ref={sheetRef}
+        onApply={(values) => console.log(values)}
+        onChange={(index) => setIsSheetOpen(index >= 0)}
+      />
     </GradientScreen>
   );
 };
@@ -81,6 +279,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
+  topControlsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    marginTop: 12,
+  },
 
   tabsContainer: {
     flexDirection: "row",
@@ -92,7 +297,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 4,
     paddingVertical: 10,
-    borderRadius: 20,
+    borderRadius: 8,
     backgroundColor: "rgba(255,255,255,0.3)",
     alignItems: "center",
   },
@@ -109,10 +314,10 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingBottom: 40,
+    // flex: 1,
+    // justifyContent: "center",
+    // alignItems: "center",
+    // paddingBottom: 40,
   },
   image: {
     width: 200,
@@ -178,5 +383,22 @@ const styles = StyleSheet.create({
   activeDot: {
     backgroundColor: Colors.darkGreen,
     width: 10,
+  },
+  filterUI: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.green100 + 40,
+    borderWidth: 1,
+    borderColor: Colors.darkGreen,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  filterText: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+    color: Colors.textDark,
   },
 });

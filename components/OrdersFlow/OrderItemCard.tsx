@@ -1,0 +1,280 @@
+import React, { memo } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { Spacing, Radius, Typography, Colors, fontStyle } from "@/theme";
+
+import VegIcon from "@/assets/svg/veg.svg";
+import NonVegIcon from "@/assets/svg/non-veg.svg";
+import OrderStatusFooter from "./OrderStatusFooter";
+
+// =====================================================
+// Status Color Map (single source of truth)
+// =====================================================
+
+export const ORDER_STATUS_COLORS = {
+  Delivered: Colors.green600,
+  Preparing: "#ffc259",
+  "Out for Delivery": "#c65bff",
+  Ready: "#f59e0b",
+  Cancelled: "#ef4444",
+} as const;
+
+type OrderStatus = keyof typeof ORDER_STATUS_COLORS;
+
+// =====================================================
+// Types
+// =====================================================
+
+type Item = {
+  id: string;
+  name: string;
+  qty: number;
+  price: number;
+  type: "veg" | "nonveg";
+};
+
+type Props = {
+  status: OrderStatus;
+  time: string;
+  date?: string;
+  orderId: string;
+  customer: string;
+  items: Item[];
+  instructions?: string;
+  paid?: boolean;
+  stage: "PREPARING" | "READY" | "PICKED_UP" | "DELIVERED";
+};
+
+// =====================================================
+// Component
+// =====================================================
+
+const OrderItemCard = ({
+  status,
+  time,
+  date,
+  orderId,
+  customer,
+  items,
+  instructions,
+  stage,
+  paid,
+}: Props) => {
+  const statusColor = ORDER_STATUS_COLORS[status] || "#9ca3af";
+
+  // safer → auto calculate total
+  const total = items.reduce((sum, item) => sum + item.price, 0);
+
+  return (
+    <View style={styles.card}>
+      {/* ================= STATUS ================= */}
+      <View style={styles.orderStatus}>
+        <View
+          style={[styles.statusBadge, { backgroundColor: `${statusColor}30` }]}
+        >
+          <Text style={[styles.statusText, { color: `${statusColor}` }]}>
+            {status}
+          </Text>
+        </View>
+      </View>
+
+      {/* ================= HEADER ================= */}
+      <View style={styles.orderDetails}>
+        <View>
+          <Text style={styles.time}>
+            {time} {date ? `• ${date}` : ""}
+          </Text>
+          <Text style={styles.customer}>By {customer}</Text>
+        </View>
+
+        <Text style={styles.orderId}>ID {orderId}</Text>
+      </View>
+
+      <View style={styles.divider} />
+
+      {/* ================= ITEMS ================= */}
+      {items.map((item) => (
+        <View key={item.id} style={styles.itemRow}>
+          <View style={styles.itemLeft}>
+            {item.type === "veg" ? (
+              <VegIcon width={20} height={20} style={styles.icon} />
+            ) : (
+              <NonVegIcon width={20} height={20} style={styles.icon} />
+            )}
+
+            <Text style={styles.itemText}>
+              {item.qty} x {item.name}
+            </Text>
+          </View>
+
+          <Text style={styles.price}>₹{item.price}</Text>
+        </View>
+      ))}
+
+      {/* ================= INSTRUCTIONS ================= */}
+      {instructions && (
+        <Text style={styles.instructions}>
+          Food Instructions : {instructions}
+        </Text>
+      )}
+
+      {/* ================= FOOTER ================= */}
+      <View style={styles.cardBottom}>
+        <View style={styles.totalLeft}>
+          <Text style={styles.totalLabel}>Total Item</Text>
+
+          {paid && (
+            <View style={styles.paidBadge}>
+              <Text style={styles.paidText}>Paid</Text>
+            </View>
+          )}
+        </View>
+
+        <Text style={styles.totalPrice}>₹{total}</Text>
+      </View>
+      <OrderStatusFooter stage={stage} onAccept={() => console.log("accept")} />
+    </View>
+  );
+};
+
+export default memo(OrderItemCard);
+
+// =====================================================
+// Styles
+// =====================================================
+
+const styles = StyleSheet.create({
+  card: {
+    width: "100%",
+    backgroundColor: Colors.textLight,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginVertical: 10,
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 12,
+    elevation: 5,
+  },
+
+  orderStatus: {
+    marginBottom: Spacing.md,
+  },
+
+  statusBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Spacing.sm,
+  },
+
+  statusText: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+  },
+
+  orderDetails: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  time: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
+  },
+
+  customer: {
+    fontSize: 12,
+    color: "#6b7280",
+  },
+
+  orderId: {
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#eee",
+    marginVertical: 10,
+  },
+
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginVertical: 4,
+  },
+
+  itemLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  icon: {
+    marginRight: Spacing.md,
+  },
+
+  itemText: {
+    fontSize: Typography.body,
+    lineHeight: Typography.h2,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  price: {
+    fontFamily: fontStyle.regular,
+    color: Colors.gray800,
+    fontSize: Typography.body,
+  },
+
+  instructions: {
+    marginTop: 6,
+    fontSize: Typography.small,
+    color: Colors.gray600,
+  },
+
+  cardBottom: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+    borderTopWidth: 1,
+    borderColor: "#eee",
+    paddingTop: 10,
+  },
+
+  totalLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  totalLabel: {
+    fontFamily: fontStyle.regular,
+    color: Colors.textDark,
+    fontSize: Typography.body,
+    marginRight: Spacing.md,
+  },
+
+  paidBadge: {
+    backgroundColor: Colors.green100,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+
+  paidText: {
+    fontSize: 12,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.regular,
+  },
+
+  totalPrice: {
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    fontSize: Typography.body,
+  },
+});

@@ -1,23 +1,28 @@
-import { StyleSheet, Text, View, Pressable, ScrollView } from "react-native";
-import React, { useEffect, useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+  ScrollView,
+  TouchableOpacity,
+} from "react-native";
+import React, { useEffect, useRef, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import BottomDrawer from "@/components/ui/BottomDrawer";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import { vendorApi } from "@/api";
 import AppLoader from "@/components/common/AppLoader";
-
+import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
+import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
+import BottomSheet from "@gorhom/bottom-sheet";
+import { Ionicons } from "@expo/vector-icons";
+import FilterIcon from "@/assets/svg/setting_chart.svg";
 /* ================= DUMMY FALLBACK ================= */
 
 const dummyBranches = [
   { id: 1, name: "Main Branch", address: "123 Main St, City" },
-  { id: 2, name: "Main Branch", address: "123 Main St, City" },
-  { id: 3, name: "Main Branch", address: "123 Main St, City" },
-  { id: 4, name: "Main Branch", address: "123 Main St, City" },
-  { id: 5, name: "Main Branch", address: "123 Main St, City" },
-  { id: 6, name: "Main Branch", address: "123 Main St, City" },
-  { id: 7, name: "Main Branch", address: "123 Main St, City" },
 ];
 
 /* ================= SCREEN ================= */
@@ -27,6 +32,7 @@ const Index = () => {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
+  const sheetRef = useRef<BottomSheet>(null);
   useEffect(() => {
     const fetchBranches = async () => {
       try {
@@ -76,7 +82,6 @@ const Index = () => {
             ))}
           </ScrollView>
 
-          {/* Fixed bottom button */}
           <View style={styles.fixedButton}>
             <PrimaryButton
               fullWidth
@@ -139,6 +144,24 @@ const styles = StyleSheet.create({
 
   textActive: {
     fontFamily: fontStyle.medium,
+    color: Colors.textDark,
+  },
+  filterUI: {
+    borderWidth: 1,
+    borderColor: Colors.darkGreen,
+    alignSelf: "flex-start",
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.green100,
+    flexDirection: "row",
+    fontSize: 24,
+    alignItems: "center",
+    gap: 8,
+  },
+  filterText: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
     color: Colors.textDark,
   },
 });

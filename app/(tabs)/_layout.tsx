@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors, fontStyle } from "@/theme";
+import OrdersBottomSheet from "@/components/OrdersFlow/OrdersBottomSheet";
+import OrderAlertBar from "@/components/OrdersFlow/OrderAlertBar";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -57,37 +59,41 @@ export default function TabsLayout() {
   const tabWidth = width / 5;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarStyle: [
-          styles.tabBar,
-          {
-            paddingBottom: Math.max(insets.bottom, 10),
-            height: 64 + insets.bottom,
-          },
-        ],
-      }}
-    >
-      {renderTab("home", "home-outline", "home", "Home", tabWidth)}
-      {renderTab(
-        "insights",
-        "bar-chart-outline",
-        "bar-chart",
-        "Insights",
-        tabWidth,
-      )}
-      {renderTab("orders", "receipt-outline", "receipt", "Orders", tabWidth)}
-      {renderTab(
-        "reviews",
-        "chatbubble-ellipses-outline",
-        "chatbubble-ellipses",
-        "Reviews",
-        tabWidth,
-      )}
-      {renderTab("profile", "person-outline", "person", "Profile", tabWidth)}
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarShowLabel: false,
+          tabBarStyle: [
+            styles.tabBar,
+            {
+              paddingBottom: Math.max(insets.bottom, 10),
+              height: 64 + insets.bottom,
+            },
+          ],
+        }}
+      >
+        {renderTab("home", "home-outline", "home", "Home", tabWidth)}
+        {renderTab(
+          "insights",
+          "bar-chart-outline",
+          "bar-chart",
+          "Insights",
+          tabWidth,
+        )}
+        {renderTab("orders", "receipt-outline", "receipt", "Orders", tabWidth)}
+        {renderTab(
+          "reviews",
+          "chatbubble-ellipses-outline",
+          "chatbubble-ellipses",
+          "Reviews",
+          tabWidth,
+        )}
+        {renderTab("profile", "person-outline", "person", "Profile", tabWidth)}
+      </Tabs>
+      <OrderAlertBar />
+      <OrdersBottomSheet />
+    </View>
   );
 }
 

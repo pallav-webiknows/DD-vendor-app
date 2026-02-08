@@ -20,6 +20,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#69be45"
       },
+      "googleServicesFile": "./google-services.json",
       "backgroundColor": "#69be45",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -27,7 +28,8 @@
       "usesCleartextTraffic": true,
       "package": "com.vendor.deardabba",
       "permissions": [
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -35,6 +37,9 @@
       "favicon": "./assets/images/adaptive-icon.png"
     },
     "plugins": [
+      [
+        "expo-notifications"
+      ],
       [
         "expo-image-picker",
         {

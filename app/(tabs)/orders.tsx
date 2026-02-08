@@ -11,12 +11,14 @@ import {
 import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import Carousel from "react-native-reanimated-carousel";
-import { Colors } from "@/theme";
+import { Colors, fontStyle } from "@/theme";
+import { router } from "expo-router";
+import { useOrderStore } from "@/store/orderStore";
 const menuItems = [
   {
     label: "Order History",
     icon: "book-outline",
-    // onPress: () => router.push("/(stack)/inventory"),
+    onPress: () => router.push("/(orders)/order-history"),
   },
   {
     label: "Scheduled order",
@@ -50,11 +52,12 @@ const Orders = () => {
   const [activeTab, setActiveTab] = useState<"preparing" | "ready" | "picked">(
     "preparing",
   );
+
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const { width } = useWindowDimensions();
-
+  const addOrder = useOrderStore((s) => s.addOrder);
   const tabs = [
     { key: "preparing", label: "Preparing", count: 0 },
     { key: "ready", label: "Ready", count: 0 },
@@ -157,6 +160,16 @@ const Orders = () => {
           You are {isOnline ? "online" : "Offline"}
         </Text>
         <Text style={styles.statusSub}>waiting for new orders</Text>
+        <TouchableOpacity
+          onPress={() =>
+            addOrder({
+              id: Date.now(),
+              total: 250,
+            })
+          }
+        >
+          <Text style={{ marginTop: 20 }}>Trigger Order</Text>
+        </TouchableOpacity>
       </View>
     </GradientScreen>
   );
@@ -187,7 +200,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: 4,
     paddingVertical: 10,
-    borderRadius: 20,
+    borderRadius: 8,
     backgroundColor: "rgba(255,255,255,0.3)",
     alignItems: "center",
   },
@@ -195,8 +208,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#E6F7E9",
   },
   tabText: {
-    fontSize: 13,
-    color: "#666",
+    fontSize: 14,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.regular,
   },
   activeTabText: {
     color: "#2E7D32",
