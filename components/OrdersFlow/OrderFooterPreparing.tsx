@@ -1,25 +1,84 @@
+import React, { useState } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import Counter from "./TimeCounter";
 import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
-import { View, TouchableOpacity, Text, StyleSheet } from "react-native";
+import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 
-export default function OrderFooterPreparing({ onAccept, onReject }: any) {
+export default function OrderFooterPreparing({ onAccept, onReject }) {
+  const [prepTime, setPrepTime] = useState(10);
+
   return (
-    <View style={styles.row}>
-      <TouchableOpacity style={styles.reject}>
-        <Text style={{ color: "red" }}>Reject</Text>
-      </TouchableOpacity>
+    <View style={styles.container}>
+      {/* Time selector card */}
+      <View style={styles.card}>
+        <Text style={styles.label}>Set food preparation time</Text>
 
-      <AcceptTimerButton duration={30000} onAccept={onAccept} />
+        <Counter
+          min={10}
+          max={30}
+          step={5}
+          initial={10}
+          onChange={setPrepTime}
+        />
+      </View>
+
+      {/* Action buttons */}
+      <View style={styles.row}>
+        <Pressable
+          onPress={onReject}
+          style={({ pressed }) => [
+            styles.reject,
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Text style={styles.rejectText}>Reject</Text>
+        </Pressable>
+
+        <AcceptTimerButton
+          duration={30000} // dynamic
+          onAccept={() => onAccept(prepTime)}
+        />
+      </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 10, marginTop: 12 },
+  container: {
+    width: "100%",
+    paddingBottom: Spacing.md,
+  },
+
+  card: {
+    width: "100%",
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+  },
+
+  label: {
+    fontFamily: fontStyle.medium,
+    fontSize: Typography.body,
+    marginBottom: Spacing.md,
+    color: Colors.gray700,
+  },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.lg,
+  },
+
   reject: {
     flex: 1,
-    backgroundColor: "#eee",
-    alignItems: "center",
-    justifyContent: "center",
+    height: 52,
     borderRadius: 8,
+    backgroundColor: Colors.gray100,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  rejectText: {
+    fontFamily: fontStyle.medium,
+    fontSize: Typography.body,
+    color: Colors.brandRed,
   },
 });

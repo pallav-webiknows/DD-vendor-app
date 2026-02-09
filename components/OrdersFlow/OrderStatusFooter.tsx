@@ -12,7 +12,11 @@ export default function OrderStatusFooter({ stage, ...props }) {
       return <Ready {...props} />;
 
     case "PICKED_UP":
-      return <PickedUp {...props} />;
+      return <PickedUp {...props}   riderName="Boku"
+  etaMinutes={3}
+  otp="262602"
+  onTrack={() => navigation.navigate("TrackOrder")}
+  onCall={() => Linking.openURL("tel:9876543210")} />;
 
     case "DELIVERED":
       return <Delivered />;

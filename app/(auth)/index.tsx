@@ -320,7 +320,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.56}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.50}>
         {isMpinLogin ? (
           <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
         ) : (

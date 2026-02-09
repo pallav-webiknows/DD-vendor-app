@@ -109,7 +109,7 @@ export default function AcceptTimerButton({
 const styles = StyleSheet.create({
   container: {
     position: "relative",
-    minWidth: 140,
+    flex:1,
     height: 48,
     borderRadius: Radius.sm,
     overflow: "hidden",
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     right: 0,
-    backgroundColor: Colors.green100, // Base (visible as progress shrinks)
+    backgroundColor: Colors.green100, 
   },
   progressFill: {
     position: "absolute",

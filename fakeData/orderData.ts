@@ -1,0 +1,141 @@
+export const dummyOrders = [
+  {
+    orderId: "14001",
+    status: "Delivered",
+    time: "08:10 PM",
+    date: "07 Feb 2026",
+    customer: "Nupur Kadam",
+    stage: "PREPARING",
+    paid: true,
+    total: 250,
+    instructions: "Please don't add onions",
+    items: [
+      { id: "1", name: "Aloo Tiki", qty: 1, price: 150, type: "veg" },
+      { id: "2", name: "Cold Coffee", qty: 1, price: 100, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14002",
+    status: "Preparing",
+    time: "07:45 PM",
+    date: "07 Feb 2026",
+    customer: "Rahul Sharma",
+    stage: "READY",
+    paid: false,
+    total: 320,
+    items: [{ id: "1", name: "Paneer Wrap", qty: 2, price: 160, type: "veg" }],
+  },
+
+  {
+    orderId: "14003",
+    status: "Out for Delivery",
+    time: "07:20 PM",
+    date: "07 Feb 2026",
+    customer: "Priya Desai",
+    stage: "DELIVERED",
+    paid: true,
+    total: 410,
+    items: [
+      { id: "1", name: "Chicken Burger", qty: 1, price: 210, type: "nonveg" },
+      { id: "2", name: "Fries", qty: 1, price: 120, type: "veg" },
+      { id: "3", name: "Pepsi", qty: 1, price: 80, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14004",
+    status: "Cancelled",
+    time: "06:55 PM",
+    date: "07 Feb 2026",
+    customer: "Amit Joshi",
+    stage: "DELIVERED",
+    paid: false,
+    total: 180,
+    items: [{ id: "1", name: "Veg Sandwich", qty: 2, price: 90, type: "veg" }],
+  },
+
+  {
+    orderId: "14005",
+    status: "Delivered",
+    time: "06:30 PM",
+    date: "07 Feb 2026",
+    customer: "Sneha Patil",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 520,
+    instructions: "Less spicy",
+    items: [
+      { id: "1", name: "Butter Chicken", qty: 1, price: 320, type: "nonveg" },
+      { id: "2", name: "Naan", qty: 2, price: 100, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14006",
+    status: "Preparing",
+    time: "05:50 PM",
+    date: "07 Feb 2026",
+    customer: "Karan Mehta",
+    paid: false,
+    total: 270,
+    items: [{ id: "1", name: "Momos", qty: 3, price: 90, type: "veg" }],
+  },
+
+  {
+    orderId: "14007",
+    status: "Out for Delivery",
+    time: "05:10 PM",
+    date: "07 Feb 2026",
+    customer: "Meera Iyer",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 350,
+    items: [{ id: "1", name: "Egg Roll", qty: 2, price: 175, type: "nonveg" }],
+  },
+
+  {
+    orderId: "14008",
+    status: "Delivered",
+    time: "04:40 PM",
+    date: "07 Feb 2026",
+    customer: "Rohit Verma",
+    stage: "PICKED_UP",
+    paid: true,
+    total: 199,
+    items: [
+      { id: "1", name: "Veg Burger", qty: 1, price: 119, type: "veg" },
+      { id: "2", name: "Coke", qty: 1, price: 80, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14009",
+    status: "Preparing",
+    time: "04:05 PM",
+    date: "07 Feb 2026",
+    customer: "Anjali Singh",
+    stage: "PREPARING",
+    paid: false,
+    total: 600,
+    instructions: "No garlic",
+    items: [
+      { id: "1", name: "Paneer Biryani", qty: 2, price: 300, type: "veg" },
+    ],
+  },
+
+  {
+    orderId: "14010",
+    status: "Delivered",
+    time: "03:30 PM",
+    date: "07 Feb 2026",
+    customer: "Vikram Rao",
+    stage: "PREPARING",
+    paid: true,
+    total: 480,
+    items: [
+      { id: "1", name: "Chicken Pizza", qty: 1, price: 380, type: "nonveg" },
+      { id: "2", name: "Garlic Bread", qty: 1, price: 100, type: "veg" },
+    ],
+  },
+];

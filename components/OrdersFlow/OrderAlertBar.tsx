@@ -14,7 +14,9 @@ import { Colors } from "@/theme";
 
 export default function OrderAlertBar() {
   const insets = useSafeAreaInsets();
-  const { orders, alertVisible, openSheet } = useOrderStore();
+ const orders = useOrderStore(s => s.orders);
+const alertVisible = useOrderStore(s => s.alertVisible);
+const openSheet = useOrderStore(s => s.openSheet);
 
   const translateY = useSharedValue(0);
 

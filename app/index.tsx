@@ -4,6 +4,7 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import AppLoader from "@/components/common/AppLoader";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
+import { connectVendorSocket } from "@/service/socket";
 
 export default function Index() {
   const { token, user, profileLoading, authLoading, isAuthReady } =
@@ -35,6 +36,11 @@ export default function Index() {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
+
+
+  useEffect(() => {
+    connectVendorSocket("4");
+  }, []);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;

@@ -2,15 +2,17 @@ import React, { useRef, useEffect, useMemo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
 import { useOrderStore } from "@/store/orderStore";
+import OrderItemCard from "./OrderItemCard";
 
 export default function OrdersBottomSheet() {
   const ref = useRef<BottomSheet>(null);
 
-  const { orders, sheetOpen, closeSheet } = useOrderStore();
+const orders = useOrderStore(s => s.orders);
+const sheetOpen = useOrderStore(s => s.sheetOpen);
+const closeSheet = useOrderStore(s => s.closeSheet);
+
 
   const snapPoints = useMemo(() => ["30%", "85%"], []);
-
-  // ⭐⭐ THIS IS THE IMPORTANT PART ⭐⭐
   useEffect(() => {
     if (sheetOpen) {
       ref.current?.expand();
@@ -30,13 +32,21 @@ export default function OrdersBottomSheet() {
     >
       <BottomSheetFlatList
         data={orders}
-        keyExtractor={(i) => i.id.toString()}
+       keyExtractor={(i) => i.order_id.toString()}
         contentContainerStyle={{ padding: 16 }}
+
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.title}>Order #{item.id}</Text>
-            <Text>₹ {item.total}</Text>
-          </View>
+          <OrderItemCard
+            status={item.status}
+            time={item.time}
+            date={item.date}
+            orderId={item.orderId}
+            customer={item.customer}
+            items={item.items}
+            instructions={item.instructions}
+            paid={item.paid}
+            stage={item.stage || "PREPARING"}
+          />
         )}
       />
     </BottomSheet>
