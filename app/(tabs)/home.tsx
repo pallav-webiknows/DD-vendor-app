@@ -16,6 +16,7 @@ import {
 } from "@expo/vector-icons";
 import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
+import { clearBranch } from "@/utils/storage";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -50,7 +51,18 @@ export default function MenuInsightsScreen() {
   return (
     <GradientScreen>
       <View style={styles.screen}>
-        <CommonHeader menuItems={menuItems as any} />
+        <CommonHeader
+          onBackPress={() => {
+            clearBranch();
+
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/home");
+            }
+          }}
+          menuItems={menuItems as any}
+        />
 
         <View style={styles.content}>
           {/* ================= INSIGHTS CARD ================= */}

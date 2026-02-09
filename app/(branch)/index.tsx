@@ -1,11 +1,4 @@
-import {
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-  ScrollView,
-  TouchableOpacity,
-} from "react-native";
+import { StyleSheet, Text, View, Pressable, ScrollView } from "react-native";
 import React, { useEffect, useRef, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import BottomDrawer from "@/components/ui/BottomDrawer";
@@ -14,11 +7,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import { vendorApi } from "@/api";
 import AppLoader from "@/components/common/AppLoader";
-import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
-import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
-import BottomSheet from "@gorhom/bottom-sheet";
-import { Ionicons } from "@expo/vector-icons";
-import FilterIcon from "@/assets/svg/setting_chart.svg";
+import { saveBranch } from "@/utils/storage";
 /* ================= DUMMY FALLBACK ================= */
 
 const dummyBranches = [
@@ -31,8 +20,6 @@ const Index = () => {
   const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-
-  const sheetRef = useRef<BottomSheet>(null);
   useEffect(() => {
     const fetchBranches = async () => {
       try {
@@ -40,7 +27,6 @@ const Index = () => {
 
         const apiBranches = res?.data?.data ?? [];
 
-        // normalize API data
         const formatted = apiBranches.map((b: any) => ({
           id: b.id,
           name: b.branch_name,
@@ -81,13 +67,19 @@ const Index = () => {
               />
             ))}
           </ScrollView>
-
           <View style={styles.fixedButton}>
             <PrimaryButton
               fullWidth
               title="Proceed"
               disabled={!selectedId}
-              onPress={() => router.push("/home")}
+              onPress={async () => {
+                const selectedBranch = branches.find(
+                  (b) => b.id === selectedId,
+                );
+                if (!selectedBranch) return;
+                await saveBranch(selectedBranch);
+                router.push("/home");
+              }}
             />
           </View>
         </BottomDrawer>
@@ -117,7 +109,7 @@ const styles = StyleSheet.create({
   },
   /* Card styles */
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.textLight,
     borderWidth: 1.1,
     borderColor: Colors.gray300,
     borderRadius: 16,

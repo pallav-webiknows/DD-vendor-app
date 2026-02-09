@@ -8,8 +8,8 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
 import { Colors, Typography, fontStyle } from "@/theme";
+import { router } from "expo-router";
 
 /* ================= TYPES ================= */
 
@@ -35,7 +35,6 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
   onBackPress,
   menuItems = [],
 }) => {
-  const navigation = useNavigation();
   const [menuVisible, setMenuVisible] = useState(false);
 
   return (
@@ -46,7 +45,18 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
         {showBack ? (
           <Pressable
             hitSlop={10}
-            onPress={onBackPress ?? (() => navigation.goBack())}
+            onPress={() => {
+              if (onBackPress) {
+                onBackPress();
+                return;
+              }
+
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace("/home"); // ✅ fallback route
+              }
+            }}
             android_ripple={{
               color: "rgba(255,255,255,0.2)",
               borderless: true,

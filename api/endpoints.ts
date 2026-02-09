@@ -7,13 +7,11 @@ export const ENDPOINTS = {
     GET_TERM_CONDITION: (id: number) => `${vendorApi}/accept-terms/${id}`,
     LOGIN_WITH_MPIN: `${vendorApi}/mpin/login`,
   },
-
   WORKING_MODE: {
     SET_VENDOR_WORKING_MODE: `/working-modes/vendor`,
     GET_SELECTED_MODE: `/working-modes/vendor`,
     DELETE_SELECTED_MODE: (id: number) => `/working-modes/vendor/${id}`,
   },
-
   VENDOR_ONBOARD: {
     ADD_BUSINESS_INFO: `${vendorApi}/business-information`,
     ADD_MENU_INFO: `${vendorApi}/add-menu-setup`,
@@ -34,7 +32,6 @@ export const ENDPOINTS = {
     GET_MPIN_DETAILS: `${vendorApi}/mpin-status`,
     GET_ONBOARD_STATUS: `${vendorApi}/onboarding-status`,
   },
-
   ALL_WORKING_MODE: {
     GET_MAIN_WORKING_OPTION: `/working-modes`,
     GET_SUB_WORKING_OPTION: (id: number) => `/working-modes/options/${id}`,
@@ -76,5 +73,9 @@ export const ENDPOINTS = {
   VENDOR: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
     GET_VENDOR_BRANCH: `${vendorApi}/branches`,
+  },
+
+  PROFILE_MANAGEMENT: {
+    GET_BUSNESSINFO: `${vendorApi}/business-information`,
   },
 };

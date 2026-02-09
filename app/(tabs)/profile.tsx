@@ -8,22 +8,33 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+import { useProfileManagementStore } from "@/store/profile.store";
+import { clearBranch } from "@/utils/storage";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
   const logout = useAuthStore((state) => state.logout);
-  const [user, setUser] = useState<any>(null);
-  const { fetchVendorProfile } = useAuthStore();
+  const { getBusinessInfo, businessData } = useProfileManagementStore();
 
   useEffect(() => {
-    const fetchData = async () => {
-      const res = await fetchVendorProfile();
-      setUser(res);
-    };
-    fetchData();
-  }, [fetchVendorProfile]);
+    getBusinessInfo();
+  }, []);
+  const formatAddress = (address: any) => {
+    if (!address) return "";
 
+    return [
+      address.shop_num && `Shop ${address.shop_num}`,
+      address.floor,
+      address.building_complex_name,
+      address.landmark,
+      address.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
   const handleLogout = async () => {
     setShowLogout(false);
+    await clearBranch();
+    useProfileManagementStore.getState().reset();
     await logout();
     router.replace("/(auth)");
   };
@@ -34,7 +45,9 @@ const ProfileScreen = () => {
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
           <Text style={styles.greeting}>
-            Hello, {user?.name || "DearDabba"} 👋
+            Hello,{" "}
+            {businessData?.data?.businessInfo?.owner_full_name || "DearDabba"}{" "}
+            👋
           </Text>
 
           <TouchableOpacity activeOpacity={0.8}>
@@ -45,8 +58,8 @@ const ProfileScreen = () => {
         <View style={styles.locationRow}>
           <MaterialIcons name="pin-drop" size={24} color="#16a34a" />
           <Text style={styles.description} numberOfLines={3}>
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-            eiusmod tempor incididunt ut labore et dolore magna aliqua.
+            {formatAddress(businessData?.data.addressDetails) ||
+              "Address not available"}
           </Text>
         </View>
       </View>

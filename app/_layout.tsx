@@ -5,7 +5,6 @@ import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
-
 import {
   useFonts,
   Poppins_400Regular,
@@ -87,9 +86,6 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
-  /* ---------------- RENDER (ALWAYS VISIBLE) ---------------- */
-  if (!isConnected) return <OfflineScreen />;
-
   if (phase === "boot") {
     // 👇 ALWAYS render something
     return <GradientSplashScreen />;
@@ -105,6 +101,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <OfflineScreen />
       <View style={{ flex: 1, backgroundColor: Colors.primary }}>
         <Slot />
         <Toast config={toastConfig} />
