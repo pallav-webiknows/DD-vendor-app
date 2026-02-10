@@ -27,13 +27,9 @@ export type Order = {
   payment_mode: string;
   payment_status: string;
 
-  status: string; // pending | accepted | preparing | ready | delivered
+  status: string; //upcoming',preparing, 'ready',picked_up,delivered
   created_at: string;
 };
-
-/* =====================================================
-   STORE
-===================================================== */
 
 type OrderStore = {
   orders: Order[];
@@ -54,35 +50,23 @@ type OrderStore = {
 };
 
 export const useOrderStore = create<OrderStore>((set, get) => ({
-  /* ================= state ================= */
-
   orders: [],
   alertVisible: false,
   sheetOpen: false,
 
-  /* ================= actions ================= */
-
-  /* ---------- NEW ORDER ---------- */
   addOrder: (order) =>
     set((state) => {
-      // prevent duplicates (important)
-      const exists = state.orders.find(
-        (o) => o.order_id === order.order_id
-      );
-
+      const exists = state.orders.find((o) => o.order_id === order.order_id);
       if (exists) return state;
-
       return {
         orders: [order, ...state.orders],
         alertVisible: true,
       };
     }),
-
-  /* ---------- STATUS UPDATE ---------- */
   updateOrderStatus: (orderId, status) =>
     set((state) => ({
       orders: state.orders.map((o) =>
-        o.order_id === orderId ? { ...o, status } : o
+        o.order_id === orderId ? { ...o, status } : o,
       ),
     })),
 

@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, Shadows } from "@/theme";
+import { Colors, Shadows, Spacing } from "@/theme";
 
 const { height } = Dimensions.get("window");
 
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     marginTop: 30,
-    gap: 12,
+    gap: Spacing.xl,
   },
 
   clearBtn: {

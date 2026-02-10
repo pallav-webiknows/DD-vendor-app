@@ -41,7 +41,7 @@ type Props = {
   items: Item[];
   instructions?: string;
   paid?: boolean;
-  stage: "PREPARING" | "READY" | "PICKED_UP" | "DELIVERED";
+  stage: "pending" | "preparing" | "ready" | "picked_up" | "delivered";
 };
 
 // =====================================================
@@ -66,16 +66,20 @@ const OrderItemCard = ({
 
   return (
     <View style={styles.card}>
-      {/* ================= STATUS ================= */}
-      <View style={styles.orderStatus}>
-        <View
-          style={[styles.statusBadge, { backgroundColor: `${statusColor}30` }]}
-        >
-          <Text style={[styles.statusText, { color: `${statusColor}` }]}>
-            {status}
-          </Text>
+      {stage !== "pending" && (
+        <View style={styles.orderStatus}>
+          <View
+            style={[
+              styles.statusBadge,
+              { backgroundColor: `${statusColor}30` },
+            ]}
+          >
+            <Text style={[styles.statusText, { color: `${statusColor}` }]}>
+              {status}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
 
       {/* ================= HEADER ================= */}
       <View style={styles.orderDetails}>
@@ -122,9 +126,13 @@ const OrderItemCard = ({
         <View style={styles.totalLeft}>
           <Text style={styles.totalLabel}>Total Item</Text>
 
-          {paid && (
+          {paid ? (
             <View style={styles.paidBadge}>
               <Text style={styles.paidText}>Paid</Text>
+            </View>
+          ) : (
+            <View style={styles.paidBadge}>
+              <Text style={styles.paidText}>COD</Text>
             </View>
           )}
         </View>
@@ -240,8 +248,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 10,
+    borderStyle: "dashed",
     borderTopWidth: 1,
-    borderColor: "#eee",
+    borderColor: Colors.gray200,
     paddingTop: 10,
   },
 
@@ -262,12 +271,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: 2,
+    paddingVertical: Spacing.xs,
     borderRadius: 6,
   },
 
   paidText: {
-    fontSize: 12,
+    fontSize: Typography.small,
+    lineHeight: Typography.body,
     color: Colors.darkGreen,
     fontFamily: fontStyle.regular,
   },

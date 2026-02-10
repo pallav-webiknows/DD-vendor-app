@@ -74,6 +74,12 @@ export const ENDPOINTS = {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
     GET_VENDOR_BRANCH: `${vendorApi}/branches`,
   },
+  VENDOR_ORDER_FLOW: {
+    NEW_ORDER_DECISION: `/vendor-order/decision`,
+    VENDOR_ORDER_HISTORY: `/vendor-orders/history`,
+    MARK_VENDOR_READY: (id: number) => `/vendor-order/ready/${id}`,
+    VENDOR_ORDER_STATUS: `/vendor-orders`,
+  },
 
   PROFILE_MANAGEMENT: {
     GET_BUSNESSINFO: `${vendorApi}/business-information`,
