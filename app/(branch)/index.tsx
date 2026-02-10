@@ -43,7 +43,6 @@ const Index = () => {
 
     fetchBranches();
   }, []);
-
   /* ================= LOADING STATE ================= */
 
   if (loading) {

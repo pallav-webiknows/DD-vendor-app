@@ -18,6 +18,9 @@ export default function Index() {
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
+  const [branchId, setBranchId] = useState<number | null>(null);
+
+
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
@@ -36,21 +39,31 @@ export default function Index() {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
+const vendorId = user?.id
 
-  useEffect(() => {
-    connectVendorSocket("4");
-  }, []);
-  useEffect(() => {
-    const checkSaved = async () => {
-      const saved = await getBranch();
 
-      if (saved) {
-        router.replace("/(tabs)/home");
-      }
-    };
+useEffect(() => {
+  const loadBranch = async () => {
+    const saved = await getBranch();
 
-    checkSaved();
-  }, []);
+    if (saved?.id) {
+      setBranchId(saved.id);
+       router.replace("/(tabs)/home");
+    }
+  };
+
+  loadBranch();
+}, []);
+
+/* connect socket ONLY when both exist */
+useEffect(() => {
+  if (!vendorId || !branchId) return;
+
+  console.log("🚀 Connecting socket with:", vendorId, branchId);
+
+  connectVendorSocket(String(vendorId), String(branchId));
+}, [vendorId, branchId]);
+
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
