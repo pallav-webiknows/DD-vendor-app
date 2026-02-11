@@ -32,7 +32,13 @@ const menuItems = [
     label: "Pricing & Discount",
     icon: "pricetag-outline",
     onPress: () => router.push("/(stack)/price"),
+  },{
+    label:"Dine-in Setup",
+    icon:"cafe-outline",
+     onPress: () => router.push("/(stack)/dine-in-setup"),
+   
   },
+
   {
     icon: "calendar-outline",
     label: "Dining Request",
