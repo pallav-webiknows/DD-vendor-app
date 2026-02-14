@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 
 import CommonHeader from "@/components/common/stackHeader";
@@ -17,7 +18,9 @@ import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
 
 import { Colors, fontStyle, Spacing } from "@/theme";
 import { router } from "expo-router";
-import { dummyOrders } from "@/fakeData/orderData";
+import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
+
+const BRANCH_ID = 4;
 
 const menuItems = [
   {
@@ -44,61 +47,88 @@ const banners = [
 export default function Orders() {
   const [isOnline, setIsOnline] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "preparing" | "ready" | "picked"
+    "preparing" | "ready" | "picked_up"
   >("preparing");
+
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
 
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const { width } = useWindowDimensions();
 
-  const stageMap = {
-    preparing: "PREPARING",
-    ready: "READY",
-    picked: "PICKED_UP",
-  } as const;
+  // ================================
+  // FETCH ALL ORDERS (ALL STATUS)
+  // ================================
+  useEffect(() => {
+    if (!isOnline) {
+      setOrders([]);
+      return;
+    }
 
- 
+    const fetchOrders = async () => {
+      try {
+        setLoading(true);
+
+        const response = await vendorOrderApi.getVendorOrderStatus({
+          branch_id: BRANCH_ID,
+        });
+
+        if (response.data.success) {
+          setOrders(response.data.data || []);
+        } else {
+          setOrders([]);
+        }
+      } catch (error) {
+        console.log("Order fetch error", error);
+        setOrders([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [isOnline]);
+
+  // ================================
+  // FILTER BY ACTIVE TAB
+  // ================================
   const filteredOrders = useMemo(() => {
-    return dummyOrders.filter(
-      (o) => o.stage === stageMap[activeTab]
-    );
-  }, [activeTab]);
+    return orders.filter((order) => order.status === activeTab);
+  }, [orders, activeTab]);
 
-  const hasOrders = dummyOrders.length > 0;
+  // ================================
+  // TAB COUNTS
+  // ================================
+  const preparingCount = useMemo(
+    () => orders.filter((o) => o.status === "preparing").length,
+    [orders],
+  );
 
+  const readyCount = useMemo(
+    () => orders.filter((o) => o.status === "ready").length,
+    [orders],
+  );
+
+  const pickedCount = useMemo(
+    () => orders.filter((o) => o.status === "picked_up").length,
+    [orders],
+  );
 
   const tabs = [
-    {
-      key: "preparing",
-      label: "Preparing",
-      count: dummyOrders.filter((o) => o.stage === "PREPARING").length,
-    },
-    {
-      key: "ready",
-      label: "Ready",
-      count: dummyOrders.filter((o) => o.stage === "READY").length,
-    },
-    {
-      key: "picked",
-      label: "Picked Up",
-      count: dummyOrders.filter((o) => o.stage === "PICKED_UP").length,
-    },
+    { key: "preparing", label: "Preparing", count: preparingCount },
+    { key: "ready", label: "Ready", count: readyCount },
+    { key: "picked_up", label: "Picked Up", count: pickedCount },
   ];
-
   return (
     <GradientScreen>
       <CommonHeader title="Orders" menuItems={menuItems as any} />
 
-      {/* ===============================
-         Online / Offline Toggle
-      =============================== */}
+      {/* ONLINE / OFFLINE TOGGLE */}
       <View style={styles.toggleContainer}>
         <Text
-          style={[
-            styles.statusText,
-            { color: isOnline ? "#2E7D32" : "#999" },
-          ]}
+          style={[styles.statusText, { color: isOnline ? "#2E7D32" : "#999" }]}
         >
           {isOnline ? "Online" : "Offline"}
         </Text>
@@ -111,6 +141,7 @@ export default function Orders() {
         />
       </View>
 
+      {/* TABS */}
       <View style={styles.tabsContainer}>
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
@@ -141,9 +172,7 @@ export default function Orders() {
         })}
       </View>
 
-      {/* ===============================
-         OFFLINE UI
-      =============================== */}
+      {/* OFFLINE UI */}
       {!isOnline && (
         <View style={styles.content}>
           <Image
@@ -152,15 +181,21 @@ export default function Orders() {
             resizeMode="contain"
           />
           <Text style={styles.statusTitle}>You are Offline</Text>
-          <Text style={styles.statusSub}>
-            Go online to receive orders
-          </Text>
+          <Text style={styles.statusSub}>Go online to receive orders</Text>
         </View>
       )}
 
-      {isOnline && hasOrders && (
+      {/* ONLINE + LOADING */}
+      {isOnline && loading && (
+        <View style={styles.content}>
+          <ActivityIndicator size="large" color={Colors.darkGreen} />
+          <Text style={{ marginTop: 10 }}>Loading orders...</Text>
+        </View>
+      )}
+
+      {/* ONLINE + ORDERS */}
+      {isOnline && !loading && filteredOrders.length > 0 && (
         <>
-          {/* Banner */}
           {showBanner && (
             <View style={styles.carouselWrapper}>
               <TouchableOpacity
@@ -179,42 +214,48 @@ export default function Orders() {
                 data={banners}
                 onSnapToItem={setActiveIndex}
                 renderItem={({ item }) => (
-                  <Image
-                    source={item.image}
-                    style={styles.bannerImage}
-                  />
+                  <Image source={item.image} style={styles.bannerImage} />
                 )}
               />
             </View>
           )}
 
-          {/* Cards */}
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={{ padding: 16,paddingBottom:80, }}
+            contentContainerStyle={{ padding: 16, paddingBottom: 80 }}
             showsVerticalScrollIndicator={false}
           >
-            {filteredOrders.map((order, index) => (
-              <OrderItemCard key={index} {...order} />
+            {filteredOrders.map((order) => (
+              <OrderItemCard
+                key={order.orderId}
+                orderId={order.orderId}
+                status={order.status}
+                branchId={order.branchId}
+                time={order.formattedTime}
+                customer={order.customerName}
+                items={order.items}
+                instructions={order.instructions}
+                paid={order.payment?.paid}
+                total={order.payment?.total}
+                preparationTime={order.preparationTime}
+              />
             ))}
           </ScrollView>
         </>
       )}
 
-      {/* ===============================
-         ONLINE + EMPTY
-      =============================== */}
-      {isOnline && !hasOrders && (
+      {/* ONLINE + EMPTY */}
+      {isOnline && !loading && filteredOrders.length === 0 && (
         <View style={styles.content}>
           <Image
             source={require("@/assets/png/order_store.png")}
             style={styles.image}
             resizeMode="contain"
           />
-          <Text style={styles.statusTitle}>You are Online</Text>
-          <Text style={styles.statusSub}>
-            Waiting for new orders
+          <Text style={styles.statusTitle}>
+            No {activeTab.replace("_", " ")} orders
           </Text>
+          <Text style={styles.statusSub}>Waiting for new orders</Text>
         </View>
       )}
     </GradientScreen>
@@ -229,21 +270,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 12,
   },
-
   statusText: {
     marginRight: 8,
     fontSize: 14,
     fontWeight: "600",
   },
-
   tabsContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginHorizontal: 16,
     marginTop: 16,
-    marginBottom:Spacing.sm,
+    marginBottom: Spacing.sm,
   },
-
   tab: {
     flex: 1,
     marginHorizontal: 4,
@@ -252,67 +290,55 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.3)",
     alignItems: "center",
   },
-
   activeTab: {
     backgroundColor: "#E6F7E9",
   },
-
   disabledTab: {
     backgroundColor: "#e0e0e0",
     opacity: 0.4,
   },
-
   tabText: {
     fontSize: 14,
     color: Colors.darkGreen,
     fontFamily: fontStyle.regular,
   },
-
   activeTabText: {
     color: "#2E7D32",
     fontWeight: "600",
   },
-
   disabledTabText: {
     color: "#9e9e9e",
   },
-
   content: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-
   image: {
     width: 200,
     height: 200,
     marginBottom: 20,
   },
-
   statusTitle: {
     fontSize: 18,
     fontWeight: "600",
   },
-
   statusSub: {
     fontSize: 14,
     color: "#777",
     marginTop: 4,
   },
-
   carouselWrapper: {
     marginHorizontal: 16,
     marginTop: 8,
-    marginBottom:Spacing.sm,
+    marginBottom: Spacing.sm,
     borderRadius: 8,
     overflow: "hidden",
   },
-
   bannerImage: {
     width: "100%",
     height: "100%",
   },
-
   closeButton: {
     position: "absolute",
     right: 8,
@@ -325,7 +351,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
   closeText: {
     color: "#fff",
     fontWeight: "600",

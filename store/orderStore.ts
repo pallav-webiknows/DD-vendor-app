@@ -1,52 +1,44 @@
 import { create } from "zustand";
 
-/* =====================================================
-   TYPES (match backend payload)
-===================================================== */
+/* ================= TYPES (match backend EXACTLY) ================= */
 
 export type OrderItem = {
-  title: string;
+  id: string;
+  name: string;
   qty: number;
   price: number;
-  total: number;
+  type: "veg" | "nonveg";
 };
 
 export type Order = {
-  order_id: number;
-  order_number: string;
+  orderId: string;
+  branchId: number; // 🔥 IMPORTANT
+  status: string;
 
-  customer_name: string;
-  customer_phone: string;
+  customerName: string;
+  formattedTime: string;
 
-  address: string;
+  payment: {
+    total: number;
+    paid: boolean;
+    mode: string;
+  };
 
+  instructions?: string | null;
   items: OrderItem[];
-
-  total_payment: number;
-
-  payment_mode: string;
-  payment_status: string;
-
-  status: string; //upcoming',preparing, 'ready',picked_up,delivered
-  created_at: string;
 };
 
 type OrderStore = {
   orders: Order[];
-
   alertVisible: boolean;
   sheetOpen: boolean;
 
-  /* actions */
   addOrder: (order: Order) => void;
-  updateOrderStatus: (orderId: number, status: string) => void;
-  removeOrder: (orderId: number) => void;
+  updateOrderStatus: (id: string, status: string) => void;
+  removeOrder: (id: string) => void;
 
   openSheet: () => void;
   closeSheet: () => void;
-
-  clearAlert: () => void;
-  clearOrders: () => void;
 };
 
 export const useOrderStore = create<OrderStore>((set, get) => ({
@@ -56,46 +48,40 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
 
   addOrder: (order) =>
     set((state) => {
-      const exists = state.orders.find((o) => o.order_id === order.order_id);
+      const exists = state.orders.some((o) => o.orderId === order.orderId);
       if (exists) return state;
+
       return {
         orders: [order, ...state.orders],
         alertVisible: true,
       };
     }),
-  updateOrderStatus: (orderId, status) =>
-    set((state) => ({
-      orders: state.orders.map((o) =>
-        o.order_id === orderId ? { ...o, status } : o,
-      ),
-    })),
 
-  /* ---------- ACCEPT / REJECT ---------- */
-  removeOrder: (orderId) =>
-    set((state) => ({
-      orders: state.orders.filter((o) => o.order_id !== orderId),
-    })),
+  updateOrderStatus: (id, status) =>
+    set((state) => {
+      const updatedOrders = state.orders.map((o) =>
+        o.orderId === id ? { ...o, status } : o,
+      );
 
-  /* ---------- UI ---------- */
+      return { orders: updatedOrders };
+    }),
+
+  removeOrder: (id) =>
+    set((state) => {
+      const updated = state.orders.filter((o) => o.orderId !== id);
+
+      return {
+        orders: updated,
+        alertVisible: updated.length > 0,
+        sheetOpen: updated.length > 0,
+      };
+    }),
 
   openSheet: () =>
     set({
       sheetOpen: true,
-      alertVisible: false,
+      alertVisible: false, // 🔥 hide alert when sheet opens
     }),
 
-  closeSheet: () =>
-    set({
-      sheetOpen: false,
-    }),
-
-  clearAlert: () =>
-    set({
-      alertVisible: false,
-    }),
-
-  clearOrders: () =>
-    set({
-      orders: [],
-    }),
+  closeSheet: () => set({ sheetOpen: false }),
 }));

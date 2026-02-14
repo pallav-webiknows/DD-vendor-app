@@ -64,7 +64,7 @@ const HighLightItems = () => {
   const [activeCategoryKey, setActiveCategoryKey] = useState("all");
   const [activeSubCategoryKey, setActiveSubCategoryKey] = useState("all");
   const [activeDishTypeKey, setActiveDishTypeKey] = useState("all");
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const selectedCategory =
     activeCategoryKey === "all" ? null : Number(activeCategoryKey);
   const selectedSubCategory =
@@ -245,8 +245,8 @@ const HighLightItems = () => {
                 image={
                   item.product_image
                     ? {
-                      uri: `${BASE_URL}${item.product_image.replace(/\\/g, "/")}`,
-                    }
+                        uri: `${BASE_URL}${item.product_image.replace(/\\/g, "/")}`,
+                      }
                     : undefined
                 }
                 title={item.title}
@@ -270,10 +270,7 @@ const HighLightItems = () => {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
             renderItem={({ item }) => (
-              <HighlightCard
-                item={item}
-                onClear={clearHighlightItem}
-              />
+              <HighlightCard item={item} onClear={clearHighlightItem} />
             )}
             ListEmptyComponent={
               <Text style={styles.emptyText}>No highlighted items found</Text>
@@ -281,23 +278,35 @@ const HighLightItems = () => {
           />
         )}
       </View>
-
     </GradientScreen>
   );
 };
 
 export default HighLightItems;
-const HighlightCard = ({ item, onClear }: { item: any; onClear: (id: number) => Promise<void> }) => {
+const HighlightCard = ({
+  item,
+  onClear,
+}: {
+  item: any;
+  onClear: (id: number) => Promise<void>;
+}) => {
   const hasDays = item.days && item.days.length > 0;
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   return (
     <View style={styles.card}>
-      {/* ================= HEADER ================= */}
+      {/* HEADER */}
       <View style={styles.header}>
-        <View style={styles.titleWrap}>
+        <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>
             {item.menu_item_name}
           </Text>
+
+          <View style={styles.datePill}>
+            <Ionicons name="calendar-outline" size={13} color="#6b7280" />
+            <Text style={styles.dateText}>
+              {formatDate(item.start_date)} – {formatDate(item.end_date)}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.badge}>
@@ -305,89 +314,45 @@ const HighlightCard = ({ item, onClear }: { item: any; onClear: (id: number) => 
         </View>
       </View>
 
-      {/* ================= DATE ================= */}
-      <View style={styles.infoRow}>
-        <Ionicons name="calendar-outline" size={14} color="#6b7280" />
-        <Text style={styles.infoText}>
-          {formatDate(item.start_date)} – {formatDate(item.end_date)}
-        </Text>
-      </View>
+      {/* DIVIDER */}
+      <View style={styles.divider} />
 
-      {/* ================= AVAILABILITY ================= */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Availability</Text>
+      {/* AVAILABILITY */}
+      <Text style={styles.sectionTitle}>Availability</Text>
 
-        {!hasDays ? (
-          <View style={styles.fullTimePill}>
-            <Ionicons name="time-outline" size={13} color="#059669" />
-            <Text style={styles.fullTimeText}>All Days • All Time</Text>
-          </View>
-        ) : (
-          <View style={styles.daysWrap}>
-            {item.days.map((day: any) => (
-              <View key={day.day_of_week} style={styles.dayCard}>
-                <Text style={styles.dayName}>{day.day_of_week}</Text>
+      {!hasDays ? (
+        <View style={styles.fullTimePill}>
+          <Ionicons name="time-outline" size={14} color="#059669" />
+          <Text style={styles.fullTimeText}>All Days • All Time</Text>
+        </View>
+      ) : (
+        <View style={styles.daysWrap}>
+          {item.days.map((day: any) => (
+            <View key={day.day_of_week} style={styles.dayCard}>
+              <Text style={styles.dayName}>{day.day_of_week}</Text>
 
-                {day.slots?.length ? (
-                  day.slots.map((slot: any, i: number) => (
-                    <View key={i} style={styles.timeChip}>
-                      <Text style={styles.timeText}>
-                        {formatTime(slot.start_time)} –{" "}
-                        {formatTime(slot.end_time)}
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <View style={styles.timeChip}>
-                    <Text style={styles.timeText}>All Day</Text>
-                  </View>
-                )}
-              </View>
-            ))}
-          </View>
-        )}
-      </View>
+              {day.slots?.length ? (
+                day.slots.map((slot: any, i: number) => (
+                  <Text key={i} style={styles.timeText}>
+                    {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
+                  </Text>
+                ))
+              ) : (
+                <Text style={styles.timeText}>All Day</Text>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
 
-      {/* ================= ACTION ================= */}
+      {/* ACTION */}
       <TouchableOpacity
         style={styles.deleteBtn}
-        activeOpacity={0.85}
         onPress={() => setDeleteId(item.id)}
       >
-        <Ionicons name="trash-outline" size={15} color="#ef4444" />
+        <Ionicons name="trash-outline" size={15} color="#dc2626" />
         <Text style={styles.deleteText}>Remove Highlight</Text>
       </TouchableOpacity>
-      <ConfirmModal
-        visible={deleteId !== null}
-        title="Remove Highlight?"
-        description="This item will be removed from highlighted list."
-        image={require("@/assets/png/remove.png")}
-        confirmText="Remove"
-        cancelText="Cancel"
-        confirmColor="#dc2626"
-        onCancel={() => setDeleteId(null)}
-        onConfirm={async () => {
-          if (!deleteId) return;
-
-          try {
-            await onClear(deleteId);
-
-            Toast.show({
-              type: "success",
-              text1: "Highlight removed",
-            });
-          } catch (error: any) {
-            Toast.show({
-              type: "error",
-              text1: "Failed to remove highlight",
-              text2: error?.message || "Something went wrong",
-            });
-          } finally {
-            setDeleteId(null);
-          }
-        }}
-      />
-
     </View>
   );
 };
@@ -558,13 +523,6 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
 
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#374151",
-    marginBottom: 8,
-  },
-
   dayBlock: {
     marginBottom: 10,
   },
@@ -635,49 +593,6 @@ const styles = StyleSheet.create({
     color: "#6b7280",
   },
 
-  /* ================= SECTION ================= */
-
-  /* ================= ALL TIME ================= */
-
-  fullTimePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#ecfdf5",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    alignSelf: "flex-start",
-  },
-
-  fullTimeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#059669",
-  },
-
-  /* ================= DAYS GRID ================= */
-
-  daysWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-
-  dayCard: {
-    backgroundColor: "#f9fafb",
-    borderRadius: 14,
-    padding: 10,
-    minWidth: 110,
-  },
-
-  dayName: {
-    fontSize: 12,
-    fontWeight: "600",
-    marginBottom: 6,
-    color: "#374151",
-  },
-
   timeChip: {
     backgroundColor: "#e5e7eb",
     paddingVertical: 4,
@@ -686,28 +601,96 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 
-  timeText: {
-    fontSize: 11,
-    color: "#374151",
-    fontWeight: "500",
+  /* ================= DELETE ================= */
+
+  datePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#f3f4f6",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    alignSelf: "flex-start",
   },
 
-  /* ================= DELETE ================= */
+  dateText: {
+    fontSize: 12,
+    color: "#6b7280",
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#f3f4f6",
+    marginVertical: 16,
+  },
+
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 10,
+    color: "#374151",
+  },
+
+  daysWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+
+  dayCard: {
+    backgroundColor: "#f9fafb",
+    padding: 12,
+    borderRadius: 14,
+    minWidth: 120,
+  },
+
+  dayName: {
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 6,
+    color: "#111827",
+  },
+
+  timeText: {
+    fontSize: 12,
+    color: "#6b7280",
+    marginBottom: 4,
+  },
+
+  fullTimePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ecfdf5",
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+  },
+
+  fullTimeText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#059669",
+  },
 
   deleteBtn: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "center",
+    alignItems: "center",
     gap: 6,
-    marginTop: 12,
-    paddingVertical: 10,
+    marginTop: 20,
+    paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: "#fef2f2",
+    borderWidth: 1,
+    borderColor: "#fee2e2",
+    backgroundColor: "#fff",
   },
 
   deleteText: {
-    color: "#ef4444",
-    fontSize: 13,
+    color: "#dc2626",
     fontWeight: "600",
+    fontSize: 13,
   },
 });

@@ -10,19 +10,14 @@ import OrderStatusFooter from "./OrderStatusFooter";
 // Status Color Map (single source of truth)
 // =====================================================
 
-export const ORDER_STATUS_COLORS = {
-  Delivered: Colors.green600,
-  Preparing: "#ffc259",
-  "Out for Delivery": "#c65bff",
-  Ready: "#f59e0b",
-  Cancelled: "#ef4444",
-} as const;
-
-type OrderStatus = keyof typeof ORDER_STATUS_COLORS;
-
-// =====================================================
-// Types
-// =====================================================
+export const ORDER_STATUS_COLORS: Record<string, string> = {
+  pending: "#ffc259",
+  preparing: "#ffc259",
+  ready: "#f59e0b",
+  picked_up: "#c65bff",
+  delivered: Colors.green600,
+  cancelled: "#ef4444",
+};
 
 type Item = {
   id: string;
@@ -33,40 +28,35 @@ type Item = {
 };
 
 type Props = {
-  status: OrderStatus;
-  time: string;
-  date?: string;
   orderId: string;
+  status: string;
+  branchId: number;
+  time: string;
   customer: string;
   items: Item[];
-  instructions?: string;
+  instructions?: string | null;
   paid?: boolean;
-  stage: "pending" | "preparing" | "ready" | "picked_up" | "delivered";
+  total?: number;
+  preparationTime?: number;
 };
-
-// =====================================================
-// Component
-// =====================================================
 
 const OrderItemCard = ({
   status,
   time,
-  date,
   orderId,
   customer,
   items,
   instructions,
-  stage,
   paid,
+  branchId,
+  preparationTime,
+  total = 0,
 }: Props) => {
   const statusColor = ORDER_STATUS_COLORS[status] || "#9ca3af";
-
-  // safer → auto calculate total
-  const total = items.reduce((sum, item) => sum + item.price, 0);
-
+  const displayStatus = status === "picked_up" ? "Out for Delivery" : status;
   return (
     <View style={styles.card}>
-      {stage !== "pending" && (
+      {status !== "pending" && (
         <View style={styles.orderStatus}>
           <View
             style={[
@@ -75,7 +65,7 @@ const OrderItemCard = ({
             ]}
           >
             <Text style={[styles.statusText, { color: `${statusColor}` }]}>
-              {status}
+              {displayStatus}
             </Text>
           </View>
         </View>
@@ -84,9 +74,7 @@ const OrderItemCard = ({
       {/* ================= HEADER ================= */}
       <View style={styles.orderDetails}>
         <View>
-          <Text style={styles.time}>
-            {time} {date ? `• ${date}` : ""}
-          </Text>
+          <Text style={styles.time}>{time}</Text>
           <Text style={styles.customer}>By {customer}</Text>
         </View>
 
@@ -139,16 +127,17 @@ const OrderItemCard = ({
 
         <Text style={styles.totalPrice}>₹{total}</Text>
       </View>
-      <OrderStatusFooter stage={stage} onAccept={() => console.log("accept")} />
+      <OrderStatusFooter
+        branchId={branchId}
+        status={status}
+        orderId={orderId}
+        preparationTime={preparationTime || 0}
+      />
     </View>
   );
 };
 
 export default memo(OrderItemCard);
-
-// =====================================================
-// Styles
-// =====================================================
 
 const styles = StyleSheet.create({
   card: {

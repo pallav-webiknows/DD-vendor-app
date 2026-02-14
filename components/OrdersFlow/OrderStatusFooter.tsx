@@ -3,25 +3,34 @@ import Ready from "./OrderFooterReady";
 import PickedUp from "./OrderFooterPickedUp";
 import Delivered from "./OrderFooterDelivered";
 
-export default function OrderStatusFooter({ stage, ...props }) {
-  switch (stage) {
+type Props = {
+  status: string;
+  orderId: string;
+  branchId: number;
+  preparationTime: number;
+};
+
+export default function OrderStatusFooter({
+  status,
+  orderId,
+  branchId,
+  preparationTime,
+}: Props) {
+  switch (status) {
     case "pending":
-      return <Preparing onAccept={""} onReject={""} {...props} />;
+      return <Preparing orderId={orderId} branchId={branchId} />;
 
     case "preparing":
-      return <Ready {...props} />;
-
-    case "ready":
       return (
-        <PickedUp
-          {...props}
-          riderName="Boku"
-          etaMinutes={3}
-          otp="262602"
-          onTrack={() => navigation.navigate("TrackOrder")}
-          onCall={() => Linking.openURL("tel:9876543210")}
+        <Ready
+          orderId={orderId}
+          branchId={branchId}
+          preparationTime={preparationTime}
         />
       );
+
+    case "ready":
+      return <PickedUp />;
 
     case "picked_up":
       return <Delivered />;

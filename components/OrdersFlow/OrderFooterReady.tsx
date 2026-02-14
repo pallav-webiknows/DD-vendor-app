@@ -1,45 +1,158 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import AcceptTimerButton from "./AcceptButton";
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 
-export default function OrderFooterReady({ count = 2 }) {
-  const riderText =
-    count === 1
-      ? "1 rider nearby, assigning now"
-      : `${count} riders nearby, assigning one soon`;
+type Props = {
+  preparationTime?: number; // in minutes
+  orderId: string;
+  branchId: number;
+  onMarkReady?: (orderId: string, branchId: number) => void;
+};
+
+export default function OrderFooterReady({
+  preparationTime = 0,
+  orderId,
+  branchId,
+  onMarkReady,
+}: Props) {
+  const totalSeconds = preparationTime * 60;
+
+  const [secondsPassed, setSecondsPassed] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSecondsPassed((prev) => prev + 1);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const secondsLeft = totalSeconds - secondsPassed;
+  const isExceeded = secondsLeft <= 0;
+
+  const progress = useMemo(() => {
+    if (totalSeconds === 0) return 1;
+    return Math.min(secondsPassed / totalSeconds, 1);
+  }, [secondsPassed]);
+
+  const formatTime = (sec: number) => {
+    const minutes = Math.floor(Math.abs(sec) / 60);
+    const seconds = Math.abs(sec) % 60;
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  };
+
+  const getProgressColor = () => {
+    if (isExceeded) return "#ef4444";
+    if (progress > 0.8) return "#f59e0b";
+    return "#16a34a";
+  };
+
+  const handleMarkReady = () => {
+    onMarkReady?.(orderId, branchId);
+  };
 
   return (
     <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.text}>{riderText}</Text>
+      {/* ================= TIMER ================= */}
+      <View style={styles.timerRow}>
+        <Text style={styles.label}>
+          {isExceeded ? "Preparation time exceeded" : "Preparing order"}
+        </Text>
 
-        <AcceptTimerButton
-          duration={100000}
-          label="Order Ready"
+        <Text style={[styles.time, isExceeded && styles.exceededTime]}>
+          {isExceeded
+            ? `+${formatTime(secondsPassed - totalSeconds)}`
+            : formatTime(secondsLeft)}
+        </Text>
+      </View>
+
+      {/* ================= PROGRESS BAR ================= */}
+      <View style={styles.progressBackground}>
+        <View
+          style={[
+            styles.progressFill,
+            {
+              width: `${progress * 100}%`,
+              backgroundColor: getProgressColor(),
+            },
+          ]}
         />
       </View>
+
+      {/* ================= READY BUTTON ================= */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={handleMarkReady}
+        style={[
+          styles.button,
+          isExceeded ? styles.lateButton : styles.normalButton,
+        ]}
+      >
+        <Text style={styles.buttonText}>
+          {isExceeded ? "Mark Ready (Late)" : "Mark as Ready"}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
 const styles = StyleSheet.create({
   container: {
-    width: "100%",
-    paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.md,
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
   },
 
-  card: {
-   marginVertical:Spacing.md,
-  
-    gap: Spacing.md,
-  
+  timerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
-  text: {
-    fontFamily: fontStyle.medium,
+  label: {
     fontSize: Typography.body,
-    color: Colors.primary,
-    textAlign: "center",
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
+  },
+
+  time: {
+    fontSize: 18,
+    fontFamily: fontStyle.semiBold,
+    color: "#16a34a",
+  },
+
+  exceededTime: {
+    color: "#ef4444",
+  },
+
+  progressBackground: {
+    height: 6,
+    backgroundColor: "#eee",
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+
+  progressFill: {
+    height: "100%",
+    borderRadius: 6,
+  },
+
+  button: {
+    marginTop: Spacing.sm,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+
+  normalButton: {
+    backgroundColor: Colors.primary,
+  },
+
+  lateButton: {
+    backgroundColor: "#ef4444",
+  },
+
+  buttonText: {
+    color: "#fff",
+    fontFamily: fontStyle.semiBold,
+    fontSize: Typography.body,
   },
 });

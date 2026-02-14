@@ -2,7 +2,7 @@ import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import LogoutConfirmModal from "@/components/ui/LogoutConfirmModel";
 import { useAuthStore } from "@/store/auth.store";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -10,11 +10,57 @@ import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import { useProfileManagementStore } from "@/store/profile.store";
 import { clearBranch } from "@/utils/storage";
+import { useWindowDimensions } from "react-native";
+import { moderateScale, scale } from "react-native-size-matters";
+
+const menuItems = [
+  {
+    label: "Notification",
+    icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "My Payment",
+    icon: <MaterialIcons name="payments" size={moderateScale(22)} />,
+  },
+  {
+    label: "Transfer Ownership",
+    icon: <Ionicons name="swap-horizontal-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "Settings",
+    icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "Learning",
+    icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "Refer App",
+    icon: <Ionicons name="share-social-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "Terms",
+    icon: <Ionicons name="document-text-outline" size={moderateScale(22)} />,
+  },
+  {
+    label: "Help & Support",
+    icon: <Ionicons name="help-circle-outline" size={moderateScale(22)} />,
+  },
+];
+
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
   const logout = useAuthStore((state) => state.logout);
   const { getBusinessInfo, businessData } = useProfileManagementStore();
 
+  const { width } = useWindowDimensions();
+
+  const NUM_COLUMNS = 4;
+  const SPACING = scale(12);
+  const PADDING = scale(16);
+
+  const itemSize =
+    (width - PADDING * 2 - SPACING * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
   useEffect(() => {
     getBusinessInfo();
   }, []);
@@ -56,7 +102,11 @@ const ProfileScreen = () => {
         </View>
 
         <View style={styles.locationRow}>
-          <MaterialIcons name="pin-drop" size={24} color="#16a34a" />
+          <MaterialIcons
+            name="pin-drop"
+            size={moderateScale(22)}
+            color="#16a34a"
+          />
           <Text style={styles.description} numberOfLines={3}>
             {formatAddress(businessData?.data.addressDetails) ||
               "Address not available"}
@@ -65,39 +115,15 @@ const ProfileScreen = () => {
       </View>
 
       {/* ---------------- Menu Grid ---------------- */}
-      <View style={styles.grid}>
-        <MenuItem
-          icon={<Ionicons name="notifications-outline" size={24} />}
-          label="Notification"
-        />
-        <MenuItem
-          icon={<MaterialIcons name="payments" size={24} />}
-          label="My Payment"
-        />
-        <MenuItem
-          icon={<Ionicons name="swap-horizontal-outline" size={24} />}
-          label="Transfer"
-        />
-        <MenuItem
-          icon={<Ionicons name="settings-outline" size={24} />}
-          label="Settings"
-        />
-        <MenuItem
-          icon={<Ionicons name="school-outline" size={24} />}
-          label="Learning"
-        />
-        <MenuItem
-          icon={<Ionicons name="share-social-outline" size={24} />}
-          label="Refer App"
-        />
-        <MenuItem
-          icon={<Ionicons name="document-text-outline" size={24} />}
-          label="Terms"
-        />
-        <MenuItem
-          icon={<Ionicons name="help-circle-outline" size={24} />}
-          label="Help"
-        />
+      <View style={[styles.grid, { paddingHorizontal: PADDING }]}>
+        {menuItems.map((item) => (
+          <MenuItem
+            key={item.label}
+            icon={item.icon}
+            label={item.label}
+            size={itemSize}
+          />
+        ))}
       </View>
 
       {/* ---------------- Logout ---------------- */}
@@ -106,7 +132,7 @@ const ProfileScreen = () => {
         style={styles.logout}
         activeOpacity={0.8}
       >
-        <Ionicons name="log-out-outline" size={22} color="#ffffff" />
+        <Ionicons name="log-out-outline" size={24} color={Colors.textLight} />
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
 
@@ -129,27 +155,24 @@ export default ProfileScreen;
 /* ---------------------------------- */
 /* Reusable Menu Item */
 /* ---------------------------------- */
-
-const MenuItem = ({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode;
-  label: string;
-}) => {
+const MenuItem = ({ icon, label, size }) => {
   return (
-    <TouchableOpacity activeOpacity={0.85} style={styles.menuItem}>
+    <TouchableOpacity
+      style={[
+        styles.menuItem,
+        {
+          width: size,
+          height: size,
+          marginBottom: scale(12),
+        },
+      ]}
+      activeOpacity={0.85}
+    >
       <View style={styles.iconWrapper}>{icon}</View>
-      <Text style={styles.menuText} numberOfLines={2}>
-        {label}
-      </Text>
+      <Text style={styles.menuText}>{label}</Text>
     </TouchableOpacity>
   );
 };
-
-/* ---------------------------------- */
-/* Styles */
-/* ---------------------------------- */
 
 const styles = StyleSheet.create({
   profileCard: {
@@ -192,41 +215,30 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     lineHeight: 18,
   },
-
-  /* -------- Grid -------- */
-
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    paddingHorizontal: 10,
-    marginTop: 8,
+    justifyContent: "space-between",
+    marginTop: scale(10),
   },
 
   menuItem: {
-    width: "30%", // 3 items per row
-    aspectRatio: 1, // perfect square
-    backgroundColor: Colors.lightBackground,
-    borderRadius: 14,
+    backgroundColor: Colors.green50,
+    borderRadius: Radius.md,
+    padding: Spacing.xs,
     alignItems: "center",
     justifyContent: "center",
-    marginHorizontal: "1.66%",
-    marginVertical: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
     elevation: 3,
   },
 
   iconWrapper: {
-    marginBottom: 6,
+    marginBottom: scale(6),
   },
 
   menuText: {
-    fontSize: Typography.tiny,
+    fontSize: moderateScale(10),
     textAlign: "center",
-    color: Colors.textDark,
     fontFamily: fontStyle.regular,
-    lineHeight: 16,
   },
 
   /* -------- Logout -------- */
@@ -236,7 +248,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#ff4545",
+    backgroundColor: Colors.brandRed,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
@@ -248,6 +260,6 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: Typography.small,
     fontFamily: fontStyle.medium,
-    color: "#f6f6f6",
+    color: Colors.textLight,
   },
 });

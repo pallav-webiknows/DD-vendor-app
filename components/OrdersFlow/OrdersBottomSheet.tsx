@@ -7,10 +7,9 @@ import OrderItemCard from "./OrderItemCard";
 export default function OrdersBottomSheet() {
   const ref = useRef<BottomSheet>(null);
 
-const orders = useOrderStore(s => s.orders);
-const sheetOpen = useOrderStore(s => s.sheetOpen);
-const closeSheet = useOrderStore(s => s.closeSheet);
-
+  const orders = useOrderStore((s) => s.orders);
+  const sheetOpen = useOrderStore((s) => s.sheetOpen);
+  const closeSheet = useOrderStore((s) => s.closeSheet);
 
   const snapPoints = useMemo(() => ["30%", "85%"], []);
   useEffect(() => {
@@ -20,7 +19,11 @@ const closeSheet = useOrderStore(s => s.closeSheet);
       ref.current?.close();
     }
   }, [sheetOpen]);
-
+  useEffect(() => {
+    if (orders.length === 0) {
+      ref.current?.close();
+    }
+  }, [orders.length]);
   return (
     <BottomSheet
       ref={ref}
@@ -32,20 +35,19 @@ const closeSheet = useOrderStore(s => s.closeSheet);
     >
       <BottomSheetFlatList
         data={orders}
-      keyExtractor={(item) => item.orderId}
+        keyExtractor={(item) => item.orderId}
         contentContainerStyle={{ padding: 16 }}
-
         renderItem={({ item }) => (
           <OrderItemCard
-            status={item.status}
-            time={item.time}
-            date={item.date}
             orderId={item.orderId}
-            customer={item.customer}
+            branchId={item.branchId} // 🔥 add
+            status={item.status}
+            time={item.formattedTime}
+            customer={item.customerName}
             items={item.items}
             instructions={item.instructions}
-            paid={item.paid}
-            stage={item.stage || "PREPARING"}
+            paid={item.payment?.paid}
+            total={item.payment?.total}
           />
         )}
       />

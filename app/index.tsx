@@ -6,6 +6,18 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { connectVendorSocket } from "@/service/socket";
 import { getBranch } from "@/utils/storage";
+import {
+  getMessaging,
+  setBackgroundMessageHandler,
+} from "@react-native-firebase/messaging";
+import { getApp } from "@react-native-firebase/app";
+
+const app = getApp();
+const messaging = getMessaging(app);
+
+setBackgroundMessageHandler(messaging, async (remoteMessage) => {
+  console.log("Background/Killed message:", remoteMessage);
+});
 export default function Index() {
   const { token, user, profileLoading, authLoading, isAuthReady } =
     useAuthStore();
@@ -19,7 +31,6 @@ export default function Index() {
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
   const [branchId, setBranchId] = useState<number | null>(null);
-
 
   useEffect(() => {
     (async () => {
@@ -39,31 +50,27 @@ export default function Index() {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
-const vendorId = user?.id
+  const vendorId = user?.id;
 
+  useEffect(() => {
+    const loadBranch = async () => {
+      const saved = await getBranch();
 
-useEffect(() => {
-  const loadBranch = async () => {
-    const saved = await getBranch();
+      if (saved?.id) {
+        setBranchId(saved.id);
+        router.replace("/(tabs)/home");
+      }
+    };
 
-    if (saved?.id) {
-      setBranchId(saved.id);
-       router.replace("/(tabs)/home");
-    }
-  };
+    loadBranch();
+  }, []);
 
-  loadBranch();
-}, []);
-
-/* connect socket ONLY when both exist */
-useEffect(() => {
-  if (!vendorId || !branchId) return;
-
-  console.log("🚀 Connecting socket with:", vendorId, branchId);
-
-  connectVendorSocket(String(vendorId), String(branchId));
-}, [vendorId, branchId]);
-
+  /* connect socket ONLY when both exist */
+  useEffect(() => {
+    if (!vendorId || !branchId) return;
+    connectVendorSocket(String(vendorId), String(branchId));
+  }, [vendorId, branchId]);
+  console.log(token);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;

@@ -1,4 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
+} from "react-native";
 import React, { useEffect } from "react";
 import { useRouter } from "expo-router";
 import GradientScreen from "@/components/layout/ScreenLayout";
@@ -26,65 +33,99 @@ const EditMenuItems = () => {
     });
   };
 
+  /* ---------------- RENDER ITEM ---------------- */
+
+  const renderItem = ({ item }: any) => (
+    <TouchableOpacity
+      style={styles.card}
+      activeOpacity={0.7}
+      onPress={() => handlePress(item.id, item.name)}
+    >
+      <Text style={styles.text}>{item.name}</Text>
+      <Ionicons name="chevron-forward" size={22} color={Colors.gray600} />
+    </TouchableOpacity>
+  );
+
+  /* ---------------- EMPTY ---------------- */
+
+  const EmptyState = () => (
+    <View style={styles.empty}>
+      <Ionicons name="fast-food-outline" size={42} color={Colors.gray600} />
+      <Text style={styles.emptyText}>No items found</Text>
+    </View>
+  );
+
+  /* ---------------- UI ---------------- */
+
   return (
     <GradientScreen>
       <CommonHeader title="Edit Item" />
 
-      <View style={styles.container}>
-        {categories.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.card}
-            activeOpacity={0.7}
-            onPress={() => handlePress(item.id, item.name)}
-          >
-            <Text style={styles.text}>{item.name}</Text>
-            <Ionicons name="chevron-forward" size={24} color={Colors.gray600} />
-          </TouchableOpacity>
-        ))}
-
-        {!loading && categories.length === 0 && (
-          <View style={styles.empty}>
-            <Ionicons
-              name="folder-open-outline"
-              size={42}
-              color={Colors.gray600}
+      <FlatList
+        data={categories}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
+        /* spacing */
+        contentContainerStyle={styles.container}
+        ItemSeparatorComponent={() => <View style={{ height: Spacing.md }} />}
+        /* empty */
+        ListEmptyComponent={!loading ? <EmptyState /> : null}
+        /* loading */
+        ListFooterComponent={
+          loading ? (
+            <ActivityIndicator
+              style={{ marginTop: 20 }}
+              color={Colors.darkGreen}
             />
-            <Text style={styles.emptyText}>No items found</Text>
-          </View>
-        )}
-      </View>
+          ) : null
+        }
+        /* performance */
+        initialNumToRender={10}
+        windowSize={7}
+        removeClippedSubviews
+      />
     </GradientScreen>
   );
 };
 
 export default EditMenuItems;
 
+/* ---------------------------------- */
+/* Styles */
+/* ---------------------------------- */
+
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xl,
   },
+
   card: {
     backgroundColor: Colors.textLight,
     borderRadius: Radius.sm,
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.lg,
-    marginBottom: 14,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     elevation: 1,
   },
+
   text: {
     fontSize: Typography.h3,
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
+
   empty: {
+    flex: 1,
+    marginTop: 160,
     alignItems: "center",
-    marginTop: 80,
+    justifyContent: "center",
   },
+
   emptyText: {
     marginTop: 10,
     color: Colors.gray600,

@@ -3,6 +3,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -17,6 +18,8 @@ import {
 import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
 import { clearBranch } from "@/utils/storage";
+import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
+import { triggerOrderAlert } from "@/service/orderEffects";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -32,11 +35,11 @@ const menuItems = [
     label: "Pricing & Discount",
     icon: "pricetag-outline",
     onPress: () => router.push("/(stack)/price"),
-  },{
-    label:"Dine-in Setup",
-    icon:"cafe-outline",
-     onPress: () => router.push("/(stack)/dine-in-setup"),
-   
+  },
+  {
+    label: "Dine-in Setup",
+    icon: "cafe-outline",
+    onPress: () => router.push("/(stack)/dine-in-setup"),
   },
 
   {
@@ -70,44 +73,18 @@ export default function MenuInsightsScreen() {
           menuItems={menuItems as any}
         />
 
+        <RatingBreakdownCard
+          title="Your Menu Score Is Good!"
+          subtitle="Top restaurants in your area have a menu score of 90%"
+          date="Last updated on 01/10/2004"
+          data={[
+            { label: "Cover Photo", value: 95, color: "#8EC6E8" },
+            { label: "Items Description", value: 85, color: "#F28C8C" },
+            { label: "Menu Structure", value: 75, color: "#F2B35D" },
+          ]}
+        />
         <View style={styles.content}>
           {/* ================= INSIGHTS CARD ================= */}
-          <View style={styles.insightsCard}>
-            <Text style={styles.title}>Your menu score</Text>
-
-            <Text style={styles.subtitle}>
-              Top restaurants in your area score around 90%
-            </Text>
-
-            <Text style={styles.meta}>Last edited on 01/10/2004</Text>
-
-            <View style={styles.divider} />
-
-            <View style={styles.scoreRow}>
-              <AnimatedCircularProgress
-                size={isSmallScreen ? 110 : 140}
-                width={isSmallScreen ? 10 : 14}
-                fill={80}
-                tintColor={Colors.primary}
-                backgroundColor={Colors.gray300}
-                rotation={0}
-                lineCap="round"
-              >
-                {() => (
-                  <View style={styles.centerLabel}>
-                    <Text style={styles.scoreText}>80%</Text>
-                    <Text style={styles.scoreLabel}>Score</Text>
-                  </View>
-                )}
-              </AnimatedCircularProgress>
-
-              <View style={styles.legend}>
-                <Legend color="#7DD3FC" label="Cover photos" value="75%" />
-                <Legend color="#FCA5A5" label="Descriptions" value="75%" />
-                <Legend color="#FCD34D" label="Structure" value="80%" />
-              </View>
-            </View>
-          </View>
 
           {/* ================= ACTION GRID ================= */}
           <View style={styles.actionGrid}>
@@ -223,7 +200,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 8,
     paddingBottom: 24,
   },
 

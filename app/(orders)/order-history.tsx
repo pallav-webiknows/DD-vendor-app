@@ -18,6 +18,7 @@ import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
 import FilterIcon from "@/assets/svg/setting_chart.svg";
 import BottomSheet from "@gorhom/bottom-sheet";
 import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
+import { vendorOrderApi } from "@/api/orderFlow";
 const menuItems = [
   {
     label: "Order History",
@@ -175,17 +176,63 @@ export const dummyOrders = [
 export const TIME_RANGES: Option[] = [
   { label: "Daily", value: "daily" },
   { label: "Weekly", value: "weekly" },
+  { label: "Fortnight", value: "fortnight" },
   { label: "Monthly", value: "monthly" },
   { label: "Quarterly", value: "quarterly" },
-  { label: "Half Yearly", value: "half_yearly" },
+  { label: "6 Months", value: "6months" },
   { label: "Yearly", value: "yearly" },
 ];
 
 const Orders = () => {
-  const [isOnline, setIsOnline] = useState(false);
   const [language, setLanguage] = useState<Option | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const [timeline, setTimeline] = useState<Option | null>(null);
+  const [filters, setFilters] = useState<any>(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
   const sheetRef = useRef<BottomSheet>(null);
+
+  const BRANCH_ID = 2;
+
+  const fetchOrderHistory = async (
+    selectedTimeline?: Option | null,
+    selectedFilters?: any,
+  ) => {
+    try {
+      setLoading(true);
+
+      const params: any = {
+        branch_id: BRANCH_ID,
+      };
+
+      if (selectedTimeline?.value) {
+        params.timeline = selectedTimeline.value;
+      }
+
+      if (selectedFilters) {
+        // map bottom sheet filters
+        if (selectedFilters.rejected) params.filter = "rejected";
+        if (selectedFilters.canceled) params.filter = "canceled";
+        if (selectedFilters.late) params.filter = "late";
+        if (selectedFilters.onTime) params.filter = "on_time";
+      }
+
+      const response = await vendorOrderApi.getVendorOrderHistory(params);
+
+      if (response.data?.success && response.data?.data?.length) {
+        setOrders(response.data.data);
+      } else {
+        setOrders(dummyOrders); // fallback
+      }
+    } catch (error) {
+      console.log("History fetch error", error);
+      setOrders(dummyOrders); // fallback
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const toggleSheet = () => {
     if (!sheetRef.current) return;
 
@@ -202,32 +249,16 @@ const Orders = () => {
       {/* Header */}
       <CommonHeader title="Orders History" menuItems={menuItems as any} />
 
-      <View style={styles.toggleContainer}>
-        <Text
-          style={[styles.statusText, { color: isOnline ? "#2E7D32" : "#999" }]}
-        >
-          {isOnline ? "Online" : "Offline"}
-        </Text>
-
-        <Switch
-          value={isOnline}
-          onValueChange={setIsOnline}
-          trackColor={{ false: "#ccc", true: "#A5D6A7" }}
-          thumbColor={isOnline ? "#2E7D32" : "#f4f3f4"}
-        />
-      </View>
-      {/* <AcceptTimerButton
-        duration={30000}
-        label="Accept"
-        onAccept={() => console.log("Accepted!")}
-      /> */}
       <View style={styles.topControlsRow}>
         <View style={{ flex: 1 }}>
           <CommonDropdown
             label="Timeline"
-            value={language}
+            value={timeline}
             options={TIME_RANGES}
-            onSelect={setLanguage}
+            onSelect={(item) => {
+              setTimeline(item);
+              fetchOrderHistory(item, filters);
+            }}
           />
         </View>
 
@@ -239,7 +270,7 @@ const Orders = () => {
 
       <View style={styles.content}>
         <FlatList
-          data={dummyOrders}
+          data={orders}
           keyExtractor={(item) => item.orderId}
           renderItem={({ item }) => <OrderItemCard {...item} />}
           contentContainerStyle={{ padding: 16 }}
@@ -249,7 +280,10 @@ const Orders = () => {
       </View>
       <FilterBottomSheet
         ref={sheetRef}
-        onApply={(values) => console.log(values)}
+        onApply={(values) => {
+          setFilters(values);
+          fetchOrderHistory(timeline, values);
+        }}
         onChange={(index) => setIsSheetOpen(index >= 0)}
       />
     </GradientScreen>
@@ -276,7 +310,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     marginTop: 12,
-    marginBottom:Spacing.md,
+    marginBottom: Spacing.md,
   },
 
   tabsContainer: {

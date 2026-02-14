@@ -6,7 +6,7 @@ import * as Haptics from "expo-haptics";
 import { Colors, Typography } from "@/theme";
 
 type SliderInputProps = {
-  label: string;
+  label?: string;
   value: number;
   onChange: (val: number) => void;
   min?: number;
@@ -123,9 +123,7 @@ const SliderInput = ({
 
 export default SliderInput;
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 20,
-  },
+  container: {},
 
   header: {
     flexDirection: "row",

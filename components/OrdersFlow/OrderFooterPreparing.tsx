@@ -3,9 +3,35 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import Counter from "./TimeCounter";
 import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
+import { vendorOrderApi } from "@/api/orderFlow";
+import { useOrderStore } from "@/store/orderStore";
 
-export default function OrderFooterPreparing({ onAccept, onReject }) {
+export default function OrderFooterPreparing({ orderId, branchId }) {
   const [prepTime, setPrepTime] = useState(10);
+
+  const removeOrder = useOrderStore((s) => s.removeOrder);
+
+  const handleDecision = async (decision: "accepted" | "rejected") => {
+    console.log(orderId, branchId, decision, prepTime);
+    try {
+      await vendorOrderApi.newOrderDecision({
+        order_id: Number(orderId),
+        branch_id: Number(branchId),
+        isAccepted: decision,
+        preparation_time: prepTime,
+      });
+
+      // ONLY remove locally for reject
+      if (decision === "rejected") {
+        removeOrder(orderId);
+      }
+
+      // DO NOTHING for accept
+      // socket will update status automatically
+    } catch (e) {
+      console.log(e);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -25,18 +51,15 @@ export default function OrderFooterPreparing({ onAccept, onReject }) {
       {/* Action buttons */}
       <View style={styles.row}>
         <Pressable
-          onPress={onReject}
-          style={({ pressed }) => [
-            styles.reject,
-            pressed && { opacity: 0.7 },
-          ]}
+          onPress={() => handleDecision("rejected")}
+          style={({ pressed }) => [styles.reject, pressed && { opacity: 0.7 }]}
         >
           <Text style={styles.rejectText}>Reject</Text>
         </Pressable>
 
         <AcceptTimerButton
           duration={30000} // dynamic
-          onAccept={() => onAccept(prepTime)}
+          onAccept={() => handleDecision("accepted")}
         />
       </View>
     </View>
