@@ -13,7 +13,7 @@ import OrderStatusFooter from "./OrderStatusFooter";
 export const ORDER_STATUS_COLORS: Record<string, string> = {
   pending: "#ffc259",
   preparing: "#ffc259",
-  ready: "#f59e0b",
+  ready: "#009dff",
   picked_up: "#c65bff",
   delivered: Colors.green600,
   cancelled: "#ef4444",
@@ -167,6 +167,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: Typography.small,
     fontFamily: fontStyle.regular,
+    textTransform:"capitalize",
   },
 
   orderDetails: {

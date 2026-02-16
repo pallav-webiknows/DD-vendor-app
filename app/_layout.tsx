@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
-import { usePushNotifications } from "@/hooks/usePush";
+// import { usePushNotifications } from "@/hooks/usePush";
 import {
   useFonts,
   Poppins_400Regular,
@@ -19,8 +19,7 @@ import OfflineScreen from "@/components/layout/OfflineScreen";
 import { toastConfig } from "@/components/toast/toastConfig";
 import { useAuthStore } from "@/store/auth.store";
 import { Colors } from "@/theme";
-import { preloadNotifications } from "@/service/orderEffects";
-
+import { usePendingOrderSound } from "@/hooks/usePendingOrderSound";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -30,7 +29,7 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
-  usePushNotifications();
+ 
 
   const [isConnected, setIsConnected] = useState(true);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
@@ -39,10 +38,11 @@ export default function RootLayout() {
   const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
 
-  useEffect(() => {
-    preloadNotifications();
-  }, []);
-  usePushNotifications();
+
+ usePendingOrderSound();
+
+  
+  
   useEffect(() => {
     hydrateAuth();
   }, []);
@@ -91,6 +91,7 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
+//  usePushNotifications() ;
   if (phase === "boot") {
     // 👇 ALWAYS render something
     return <GradientSplashScreen />;

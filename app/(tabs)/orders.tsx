@@ -19,6 +19,7 @@ import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
 import { Colors, fontStyle, Spacing } from "@/theme";
 import { router } from "expo-router";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
+import { useOrderStore } from "@/store/orderStore";
 
 const BRANCH_ID = 4;
 
@@ -50,22 +51,24 @@ export default function Orders() {
     "preparing" | "ready" | "picked_up"
   >("preparing");
 
-  const [orders, setOrders] = useState<any[]>([]);
+  // const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const { width } = useWindowDimensions();
+const orders = useOrderStore((s) => s.orders);
+const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
+
+
 
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
   useEffect(() => {
-    if (!isOnline) {
-      setOrders([]);
-      return;
-    }
+    if (!isOnline) return;
+    
 
     const fetchOrders = async () => {
       try {
@@ -76,13 +79,13 @@ export default function Orders() {
         });
 
         if (response.data.success) {
-          setOrders(response.data.data || []);
-        } else {
-          setOrders([]);
+          // setOrders(response.data.data || []);
+          hydrateOrders(response?.data?.data || []);
+
         }
       } catch (error) {
         console.log("Order fetch error", error);
-        setOrders([]);
+        // setOrders([]);
       } finally {
         setLoading(false);
       }

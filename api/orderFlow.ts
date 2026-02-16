@@ -9,7 +9,7 @@ export const vendorOrderApi = {
     api.get(ENDPOINTS.VENDOR_ORDER_FLOW.VENDOR_ORDER_HISTORY, { params }),
 
   markVendorReady: (id: number) =>
-    api.put(ENDPOINTS.VENDOR_ORDER_FLOW.MARK_VENDOR_READY(id)),
+    api.patch(ENDPOINTS.VENDOR_ORDER_FLOW.MARK_VENDOR_READY(id)),
 
   getVendorOrderStatus: (params?: any) =>
     api.get(ENDPOINTS.VENDOR_ORDER_FLOW.VENDOR_ORDER_STATUS, { params }),

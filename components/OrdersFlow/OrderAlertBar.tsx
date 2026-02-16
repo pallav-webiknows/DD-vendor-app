@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, Pressable } from "react-native";
+import React, { useMemo } from "react";
+import { Text, StyleSheet, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useSharedValue,
@@ -14,10 +14,21 @@ import { Colors } from "@/theme";
 
 export default function OrderAlertBar() {
   const insets = useSafeAreaInsets();
- const orders = useOrderStore(s => s.orders);
-const alertVisible = useOrderStore(s => s.alertVisible);
-const openSheet = useOrderStore(s => s.openSheet);
 
+  /* ✅ Always call store hooks first */
+  const orders = useOrderStore((s) => s.orders);
+  const sheetOpen = useOrderStore((s) => s.sheetOpen);
+  const openSheet = useOrderStore((s) => s.openSheet);
+
+  /* ✅ Compute derived data */
+  const pendingCount = useMemo(
+    () => orders.filter((o) => o.status === "pending").length,
+    [orders]
+  );
+
+  const alertVisible = pendingCount > 0 && !sheetOpen;
+
+  /* ✅ These hooks must ALWAYS run */
   const translateY = useSharedValue(0);
 
   const pan = Gesture.Pan()
@@ -33,11 +44,11 @@ const openSheet = useOrderStore(s => s.openSheet);
     transform: [{ translateY: translateY.value }],
   }));
 
+  /* 🔥 Now conditionally render */
   if (!alertVisible) return null;
 
   return (
     <GestureDetector gesture={pan}>
-      {/* ✅ ADD TAP SUPPORT */}
       <Pressable onPress={openSheet}>
         <Animated.View
           style={[styles.container, style, { bottom: insets.bottom + 12 }]}
@@ -47,7 +58,9 @@ const openSheet = useOrderStore(s => s.openSheet);
             size={28}
             color={Colors.textLight}
           />
-          <Text style={styles.text}>{orders.length} new orders</Text>
+          <Text style={styles.text}>
+            {pendingCount} new {pendingCount === 1 ? "order" : "orders"}
+          </Text>
         </Animated.View>
       </Pressable>
     </GestureDetector>

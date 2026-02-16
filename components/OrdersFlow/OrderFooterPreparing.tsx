@@ -9,29 +9,27 @@ import { useOrderStore } from "@/store/orderStore";
 export default function OrderFooterPreparing({ orderId, branchId }) {
   const [prepTime, setPrepTime] = useState(10);
 
-  const removeOrder = useOrderStore((s) => s.removeOrder);
-
-  const handleDecision = async (decision: "accepted" | "rejected") => {
-    console.log(orderId, branchId, decision, prepTime);
-    try {
-      await vendorOrderApi.newOrderDecision({
-        order_id: Number(orderId),
-        branch_id: Number(branchId),
-        isAccepted: decision,
-        preparation_time: prepTime,
-      });
-
-      // ONLY remove locally for reject
-      if (decision === "rejected") {
-        removeOrder(orderId);
-      }
-
-      // DO NOTHING for accept
-      // socket will update status automatically
-    } catch (e) {
-      console.log(e);
+const handleDecision = async (decision: "accepted" | "rejected") => {
+  try {
+    if (decision === "accepted") {
+      useOrderStore.getState().updateStatus(orderId, "preparing");
     }
-  };
+
+    if (decision === "rejected") {
+      useOrderStore.getState().removeOrder(orderId);
+    }
+
+    await vendorOrderApi.newOrderDecision({
+      order_id: Number(orderId),
+      branch_id: Number(branchId),
+      isAccepted: decision,
+      preparation_time: prepTime,
+    });
+
+  } catch (e) {
+    console.log(e);
+  }
+};
 
   return (
     <View style={styles.container}>

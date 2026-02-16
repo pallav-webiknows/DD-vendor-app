@@ -7,7 +7,13 @@ import OrderItemCard from "./OrderItemCard";
 export default function OrdersBottomSheet() {
   const ref = useRef<BottomSheet>(null);
 
-  const orders = useOrderStore((s) => s.orders);
+const orders = useOrderStore((s) => s.orders);
+
+const pendingOrders = React.useMemo(
+  () => orders.filter((o) => o.status === "pending"),
+  [orders]
+);
+
   const sheetOpen = useOrderStore((s) => s.sheetOpen);
   const closeSheet = useOrderStore((s) => s.closeSheet);
 
@@ -20,10 +26,10 @@ export default function OrdersBottomSheet() {
     }
   }, [sheetOpen]);
   useEffect(() => {
-    if (orders.length === 0) {
+    if (pendingOrders.length === 0) {
       ref.current?.close();
     }
-  }, [orders.length]);
+  }, [pendingOrders.length]);
   return (
     <BottomSheet
       ref={ref}
@@ -34,7 +40,7 @@ export default function OrdersBottomSheet() {
       backgroundStyle={styles.bg}
     >
       <BottomSheetFlatList
-        data={orders}
+        data={pendingOrders}
         keyExtractor={(item) => item.orderId}
         contentContainerStyle={{ padding: 16 }}
         renderItem={({ item }) => (

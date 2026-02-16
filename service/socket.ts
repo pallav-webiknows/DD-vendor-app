@@ -7,7 +7,7 @@ let socket: Socket | null = null;
 export const connectVendorSocket = (vendorId: string, branchId: string) => {
   if (socket?.connected) return;
 
-  socket = io("http://192.168.1.102:3001", {
+  socket = io("http://192.168.0.126:3001", {
     transports: ["websocket"],
     reconnection: true,
     reconnectionAttempts: Infinity,
@@ -42,11 +42,13 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
 
   socket.on("NEW_ORDER", async (order) => {
     console.log("🆕 New order received", order);
-    useOrderStore.getState().addOrder(order);
+    // useOrderStore.getState().addOrder(order);
+     useOrderStore.getState().upsertOrder(order);
   });
 
-  socket.on("STATUS_UPDATE", ({ orderId, status }) => {
-    useOrderStore.getState().updateOrderStatus(orderId, status);
+  socket.on("STATUS_UPDATE", (order) => {
+    // useOrderStore.getState().updateOrderStatus(orderId, status);
+     useOrderStore.getState().upsertOrder(order);
   });
 };
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
+import { useOrderStore } from "@/store/orderStore";
+import { vendorOrderApi } from "@/api/orderFlow";
 
 type Props = {
   preparationTime?: number; // in minutes
@@ -47,9 +49,18 @@ export default function OrderFooterReady({
     return "#16a34a";
   };
 
-  const handleMarkReady = () => {
-    onMarkReady?.(orderId, branchId);
-  };
+ const handleMarkReady = async () => {
+  try {
+    // 1️⃣ Optimistic update
+    useOrderStore.getState().updateStatus(orderId, "ready");
+
+    // 2️⃣ Call API
+    await vendorOrderApi.markVendorReady(Number(orderId));
+
+  } catch (error) {
+    console.log("Mark ready failed", error);
+  }
+};
 
   return (
     <View style={styles.container}>
