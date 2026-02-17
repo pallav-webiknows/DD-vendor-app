@@ -50,7 +50,19 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
     // useOrderStore.getState().updateOrderStatus(orderId, status);
      useOrderStore.getState().upsertOrder(order);
   });
+
+  socket.on("DELIVERY_ASSIGNED", (data) => {
+  console.log("Delivery Assigned:", data);
+
+  // useOrderStore.getState().updateOrder({
+  //   orderId: data.orderId,
+  //   status: data.status,
+  //   delivery: data.delivery,
+  // });
+});
+
 };
+
 
 export const disconnectVendorSocket = () => {
   socket?.removeAllListeners();

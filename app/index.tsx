@@ -6,18 +6,18 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { connectVendorSocket } from "@/service/socket";
 import { getBranch } from "@/utils/storage";
-import {
-  getMessaging,
-  setBackgroundMessageHandler,
-} from "@react-native-firebase/messaging";
-import { getApp } from "@react-native-firebase/app";
+// import {
+//   getMessaging,
+//   setBackgroundMessageHandler,
+// } from "@react-native-firebase/messaging";
+// import { getApp } from "@react-native-firebase/app";
 
-const app = getApp();
-const messaging = getMessaging(app);
+// const app = getApp();
+// const messaging = getMessaging(app);
 
-setBackgroundMessageHandler(messaging, async (remoteMessage) => {
-  console.log("Background/Killed message:", remoteMessage);
-});
+// setBackgroundMessageHandler(messaging, async (remoteMessage) => {
+//   console.log("Background/Killed message:", remoteMessage);
+// });
 export default function Index() {
   const { token, user, profileLoading, authLoading, isAuthReady } =
     useAuthStore();

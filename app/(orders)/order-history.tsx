@@ -13,8 +13,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { router } from "expo-router";
 import CommonDropdown from "@/components/common/TimeDropDown";
-import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
-import AcceptTimerButton from "@/components/OrdersFlow/AcceptButton";
+import ItemsHistoryCard from "@/components/OrdersFlow/ItemsCardHistory";
 import FilterIcon from "@/assets/svg/setting_chart.svg";
 import BottomSheet from "@gorhom/bottom-sheet";
 import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
@@ -193,7 +192,7 @@ const Orders = () => {
   const [loading, setLoading] = useState(false);
   const sheetRef = useRef<BottomSheet>(null);
 
-  const BRANCH_ID = 2;
+  const BRANCH_ID = 4;
 
   const fetchOrderHistory = async (
     selectedTimeline?: Option | null,
@@ -272,7 +271,7 @@ const Orders = () => {
         <FlatList
           data={orders}
           keyExtractor={(item) => item.orderId}
-          renderItem={({ item }) => <OrderItemCard {...item} />}
+          renderItem={({ item }) => <ItemsHistoryCard {...item} />}
           contentContainerStyle={{ padding: 16 }}
           ListFooterComponent={<View style={{ height: 160 }} />}
           showsVerticalScrollIndicator={false}
