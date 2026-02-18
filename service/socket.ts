@@ -7,7 +7,7 @@ let socket: Socket | null = null;
 export const connectVendorSocket = (vendorId: string, branchId: string) => {
   if (socket?.connected) return;
 
-  socket = io("http://192.168.0.126:3001", {
+  socket = io("http://192.168.0.116:3001", {
     transports: ["websocket"],
     reconnection: true,
     reconnectionAttempts: Infinity,

@@ -18,6 +18,11 @@ import { getBranch } from "@/utils/storage";
 // setBackgroundMessageHandler(messaging, async (remoteMessage) => {
 //   console.log("Background/Killed message:", remoteMessage);
 // });
+import messaging from '@react-native-firebase/messaging';
+
+messaging().setBackgroundMessageHandler(async remoteMessage => {
+  console.log('Background Message:', remoteMessage);
+});
 export default function Index() {
   const { token, user, profileLoading, authLoading, isAuthReady } =
     useAuthStore();

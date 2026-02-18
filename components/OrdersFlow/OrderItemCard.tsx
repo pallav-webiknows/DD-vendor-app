@@ -78,11 +78,9 @@ const OrderItemCard = ({
           <Text style={styles.customer}>By {customer}</Text>
         </View>
 
-        <Text style={styles.orderId}>ID {orderId}</Text>
+        <Text style={styles.orderId}>#ID: {orderId}</Text>
       </View>
-
       <View style={styles.divider} />
-
       {/* ================= ITEMS ================= */}
       {items.map((item) => (
         <View key={item.id} style={styles.itemRow}>
@@ -97,7 +95,6 @@ const OrderItemCard = ({
               {item.qty} x {item.name}
             </Text>
           </View>
-
           <Text style={styles.price}>₹{item.price}</Text>
         </View>
       ))}

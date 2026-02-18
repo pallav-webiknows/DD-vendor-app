@@ -29,7 +29,8 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
-      ]
+      ],
+     "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -74,6 +75,8 @@
         }
       ]
     ],
+  
+ 
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

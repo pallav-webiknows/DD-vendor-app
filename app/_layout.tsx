@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
+import FirebaseMessagingService from '../service/pushNotificationService'
 // import { usePushNotifications } from "@/hooks/usePush";
 import {
   useFonts,
@@ -59,6 +60,28 @@ export default function RootLayout() {
       setIsConnected(Boolean(state.isConnected));
     });
     return unsub;
+  }, []);
+
+
+    useEffect(() => {
+    async function initNotifications() {
+      const permission =
+        await FirebaseMessagingService.requestPermission();
+
+      if (!permission) {
+        console.log('Permission not granted');
+        return;
+      }
+
+      await FirebaseMessagingService.getFCMToken();
+
+      FirebaseMessagingService.listenForeground();
+      FirebaseMessagingService.listenNotificationOpened();
+      FirebaseMessagingService.listenTokenRefresh();
+      FirebaseMessagingService.checkInitialNotification();
+    }
+
+    initNotifications();
   }, []);
 
   /* ---------------- BOOTSTRAP ---------------- */
