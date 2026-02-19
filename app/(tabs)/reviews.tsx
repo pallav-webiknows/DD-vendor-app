@@ -17,15 +17,17 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
+import Carousel from "react-native-reanimated-carousel";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
 const SPACING = 16;
+const ITEM_WIDTH = width * 0.72;
 
 export default function Reviews() {
   const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [selectedReview, setSelectedReview] = useState<any>(null);
-
+  const [activeIndex, setActiveIndex] = useState(0);
   const handlePostReply = (replyText: string) => {
     setReviews((prev) =>
       prev.map((item) =>
@@ -34,78 +36,113 @@ export default function Reviews() {
     );
     setSelectedReview(null);
   };
-
+  const renderDots = () => (
+    <View style={styles.dotsContainer}>
+      {MOST_ORDERED_ITEMS.map((_, index) => (
+        <View
+          key={index}
+          style={[styles.dot, index === activeIndex && styles.activeDot]}
+        />
+      ))}
+    </View>
+  );
   return (
     <GradientScreen>
       <CommonHeader title="Reviews" />
-          <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 40 }}
-    >
-      <RatingBreakdownCard
-        title="Your Weekly Rating Breakdown Review !!"
-        subtitle="Top restaurants in your area have a menu score of 90%"
-        date="Last updated on 01/10/2004"
-        data={[
-          { label: "5-star", value: 95, color: "#8EC6E8" },
-          { label: "4-star", value: 85, color: "#F28C8C" },
-          { label: "Below 3-star", value: 60, color: "#F2B35D" },
-        ]}
-      />
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Recent Reviews</Text>
-
-          <TouchableOpacity
-            onPress={() => router.push("/(reviews)/all-reviews")}
-          >
-            <Text style={styles.viewAll}>View All</Text>
-          </TouchableOpacity>
-        </View>
-
-        <FlatList
-          data={reviews}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => item.id}
-          snapToInterval={CARD_WIDTH + SPACING}
-          decelerationRate="fast"
-          snapToAlignment="start"
-          contentContainerStyle={{ paddingLeft: 16, paddingRight: 8 }}
-          ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
-          renderItem={({ item }) => (
-            <ReviewCard
-              data={item}
-              width={CARD_WIDTH}
-              onReply={() => setSelectedReview(item)}
-            />
-          )}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 80 }}
+      >
+        <RatingBreakdownCard
+          title="Your Weekly Rating Breakdown Review !!"
+          subtitle="Top restaurants in your area have a menu score of 90%"
+          date="Last updated on 01/10/2004"
+          data={[
+            { label: "5-star", value: 95, color: "#8EC6E8" },
+            { label: "4-star", value: 85, color: "#F28C8C" },
+            { label: "Below 3-star", value: 60, color: "#F2B35D" },
+          ]}
         />
-      </View>
+        <View style={styles.container}>
           <View style={styles.header}>
-          <Text style={styles.title}>Most Ordered Items</Text>
+            <Text style={styles.title}>Recent Reviews</Text>
 
-          <TouchableOpacity
-            onPress={() => router.push("/(reviews)/all-reviews")}
-          >
-            <Text style={styles.viewAll}>View All</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push("/(reviews)/all-reviews")}
+            >
+              <Text style={styles.viewAll}>View All</Text>
+            </TouchableOpacity>
+          </View>
+
+          <FlatList
+            data={reviews}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(item) => item.id}
+            snapToInterval={CARD_WIDTH + SPACING}
+            decelerationRate="fast"
+            snapToAlignment="start"
+            contentContainerStyle={{ paddingLeft: 16, paddingRight: 8 }}
+            ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
+            renderItem={({ item }) => (
+              <ReviewCard
+                data={item}
+                width={CARD_WIDTH}
+                onReply={() => setSelectedReview(item)}
+              />
+            )}
+          />
         </View>
-       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-      <FoodCard
-        name="Burger King"
-        date="12 Feb 2025"
-        orderCount={21}
-        rating={4.5}
-        image="https://images.unsplash.com/photo-1542574271-7f3b92e6c821"
-      />
-    </View>
+        <View style={styles.sectionContainer}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Most Ordered Items</Text>
+            <TouchableOpacity
+              onPress={() => router.push("/(reviews)/item-details")}
+            >
+              <Text style={styles.viewAll}>View All</Text>
+            </TouchableOpacity>
+          </View>
 
-      <ReplyModal
-        visible={!!selectedReview}
-        onClose={() => setSelectedReview(null)}
-        onPost={handlePostReply}
-      />
+          <View style={styles.carouselWrapper}>
+            <Carousel
+              data={MOST_ORDERED_ITEMS}
+              width={ITEM_WIDTH}
+              height={300}
+              loop
+              autoPlay
+              autoPlayInterval={3500}
+              pagingEnabled={false}
+              snapEnabled
+              style={{ width }}
+              containerStyle={{
+                paddingHorizontal: (width - ITEM_WIDTH) / 2,
+              }}
+              mode="parallax"
+              modeConfig={{
+                parallaxScrollingScale: 0.9,
+                parallaxAdjacentItemScale: 0.8,
+                parallaxScrollingOffset: 60,
+              }}
+              renderItem={({ item }) => (
+                <FoodCard
+                  width={ITEM_WIDTH}
+                  name={item.name}
+                  date={item.date}
+                  orderCount={item.orderCount}
+                  rating={item.rating}
+                  image={item.image}
+                />
+              )}
+            />
+
+            {renderDots()}
+          </View>
+        </View>
+        <ReplyModal
+          visible={!!selectedReview}
+          onClose={() => setSelectedReview(null)}
+          onPost={handlePostReply}
+        />
       </ScrollView>
     </GradientScreen>
   );
@@ -115,12 +152,17 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: 20,
   },
+  sectionContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+  },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 18,
-    paddingHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 4,
   },
   title: {
     fontSize: Typography.h3,
@@ -132,6 +174,32 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     fontFamily: fontStyle.regular,
     textTransform: "capitalize",
+  },
+  carouselWrapper: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  carouselItem: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dotsContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 16, // More top space (was 12)
+    paddingHorizontal: 40,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "rgba(0,0,0,0.3)",
+  },
+  activeDot: {
+    backgroundColor: Colors.darkGreen,
+    transform: [{ scale: 1.3 }],
   },
 });
 
@@ -284,5 +352,43 @@ export const INITIAL_REVIEWS = [
     sentiment: "negative",
     foods: [{ name: "Wrap", image: "https://picsum.photos/80?food17" }],
     reply: "",
+  },
+];
+
+export const MOST_ORDERED_ITEMS = [
+  {
+    name: "Dal Tadka",
+    date: "30 mins",
+    orderCount: 127,
+    rating: 4.8,
+    image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
+  },
+  {
+    name: "Paneer Tikka",
+    date: "15 mins • 1 km",
+    orderCount: 89,
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
+  },
+  {
+    name: "Paneer King",
+    date: "15 mins • 1 km",
+    orderCount: 156,
+    rating: 4.7,
+    image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
+  },
+  {
+    name: "Butter Chicken",
+    date: "25 mins • 2 km",
+    orderCount: 203,
+    rating: 4.6,
+    image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
+  },
+  {
+    name: "Veg Biryani",
+    date: "20 mins • 3 km",
+    orderCount: 112,
+    rating: 4.8,
+    image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
   },
 ];

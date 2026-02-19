@@ -4,7 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
-// import FirebaseMessagingService from '../service/pushNotificationService'
+import FirebaseMessagingService from "@/service/pushNotificationService"; // adjust path
+import { useRef } from "react";
 // import { usePushNotifications } from "@/hooks/usePush";
 import {
   useFonts,
@@ -30,8 +31,9 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
- 
-
+  const fcmForegroundRef = useRef<(() => void) | null>(null);
+  const fcmOpenedRef = useRef<(() => void) | null>(null);
+  const fcmTokenRef = useRef<(() => void) | null>(null);
   const [isConnected, setIsConnected] = useState(true);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
     "boot",
@@ -39,11 +41,8 @@ export default function RootLayout() {
   const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
 
+  usePendingOrderSound();
 
- usePendingOrderSound();
-
-  
-  
   useEffect(() => {
     hydrateAuth();
   }, []);
@@ -62,27 +61,25 @@ export default function RootLayout() {
     return unsub;
   }, []);
 
+  useEffect(() => {
+    async function initFCM() {
+      const permission = await FirebaseMessagingService.requestPermission();
 
-  //   useEffect(() => {
-  //   async function initNotifications() {
-  //     const permission =
-  //       await FirebaseMessagingService.requestPermission();
+      if (!permission) {
+        console.log("❌ Permission not granted");
+        return;
+      }
 
-  //     if (!permission) {
-  //       console.log('Permission not granted');
-  //       return;
-  //     }
+      await FirebaseMessagingService.getFCMToken();
 
-  //     await FirebaseMessagingService.getFCMToken();
+      FirebaseMessagingService.listenForeground();
+      FirebaseMessagingService.listenNotificationOpened();
+      FirebaseMessagingService.listenTokenRefresh();
+      FirebaseMessagingService.checkInitialNotification();
+    }
 
-  //     FirebaseMessagingService.listenForeground();
-  //     FirebaseMessagingService.listenNotificationOpened();
-  //     FirebaseMessagingService.listenTokenRefresh();
-  //     FirebaseMessagingService.checkInitialNotification();
-  //   }
-
-  //   initNotifications();
-  // }, []);
+    initFCM();
+  }, []);
 
   /* ---------------- BOOTSTRAP ---------------- */
   useEffect(() => {
@@ -114,7 +111,7 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
-//  usePushNotifications() ;
+  //  usePushNotifications() ;
   if (phase === "boot") {
     // 👇 ALWAYS render something
     return <GradientSplashScreen />;
@@ -125,7 +122,7 @@ export default function RootLayout() {
   }
 
   if (phase === "video") {
-    return <GradientSplashScreen onFinish={onVideoFinish} />;
+    return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
 
   return (

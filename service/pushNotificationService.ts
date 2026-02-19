@@ -1,44 +1,123 @@
-import messaging from '@react-native-firebase/messaging';
-import { Platform } from 'react-native';
+import { Platform, PermissionsAndroid } from "react-native";
+import { getApp } from "@react-native-firebase/app";
+import FCMTokenStorage from "@/utils/fcmTokenStorage";
+import {
+  getMessaging,
+  requestPermission,
+  getToken,
+  onMessage,
+  onNotificationOpenedApp,
+  getInitialNotification,
+  onTokenRefresh,
+  AuthorizationStatus,
+  registerDeviceForRemoteMessages,
+  isDeviceRegisteredForRemoteMessages,
+} from "@react-native-firebase/messaging";
+import Toast from "react-native-toast-message";
 
 class FirebaseMessagingService {
-  async requestPermission() {
-    const authStatus = await messaging().requestPermission();
-    const enabled =
-      authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-      authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+  private messaging = getMessaging(getApp());
 
-    return enabled;
-  }
+  /* ---------------- REQUEST PERMISSION ---------------- */
+  async requestPermission(): Promise<boolean> {
+    try {
+      // Android 13+ runtime permission
+      if (Platform.OS === "android" && Platform.Version >= 33) {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+        );
 
-  async getFCMToken() {
-    const token = await messaging().getToken();
-    console.log('FCM TOKEN:', token);
-    return token;
-  }
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          console.log("❌ Android notification permission denied");
+          return false;
+        }
+      }
 
-  listenForeground() {
-    return messaging().onMessage(async remoteMessage => {
-      console.log('Foreground Notification:', remoteMessage);
-    });
-  }
+      // iOS permission
+      const authStatus = await requestPermission(this.messaging);
+      const enabled =
+        authStatus === AuthorizationStatus.AUTHORIZED ||
+        authStatus === AuthorizationStatus.PROVISIONAL;
 
-  listenNotificationOpened() {
-    return messaging().onNotificationOpenedApp(remoteMessage => {
-      console.log('Opened from Background:', remoteMessage);
-    });
-  }
+      // Register device (REQUIRED before token)
+      const isRegistered = await isDeviceRegisteredForRemoteMessages(
+        this.messaging,
+      );
 
-  async checkInitialNotification() {
-    const remoteMessage = await messaging().getInitialNotification();
-    if (remoteMessage) {
-      console.log('Opened from Quit State:', remoteMessage);
+      if (!isRegistered) {
+        await registerDeviceForRemoteMessages(this.messaging);
+        console.log("📲 Device registered for remote messages");
+      }
+
+      console.log("✅ FCM permission granted");
+      return enabled || Platform.OS === "android";
+    } catch (error) {
+      console.error("❌ FCM permission error:", error);
+      return false;
     }
   }
 
+  /* ---------------- GET FCM TOKEN ---------------- */
+  async getFCMToken(): Promise<string | null> {
+    try {
+      await this.messaging.setAutoInitEnabled(true);
+
+      console.log("🔄 Fetching FCM token...");
+
+      const token = await getToken(this.messaging);
+
+      if (token) {
+        await FCMTokenStorage.saveToken(token);
+        console.log("📦 FCM token stored");
+      }
+
+      return token;
+    } catch (error) {
+      console.error("❌ FCM Token error:", error);
+      return null;
+    }
+  }
+
+  /* ---------------- FOREGROUND ---------------- */
+  listenForeground() {
+    return onMessage(this.messaging, async (remoteMessage) => {
+      console.log(
+        "📩 Foreground message:",
+        JSON.stringify(remoteMessage.notification, null, 2),
+      );
+      Toast.show({
+        text2: remoteMessage.notification?.body,
+        text1: remoteMessage.notification?.title,
+      });
+    });
+  }
+
+  /* ---------------- BACKGROUND OPEN ---------------- */
+  listenNotificationOpened() {
+    return onNotificationOpenedApp(this.messaging, (remoteMessage) => {
+      console.log(
+        "📬 Opened from background:",
+        JSON.stringify(remoteMessage, null, 2),
+      );
+    });
+  }
+
+  /* ---------------- QUIT STATE ---------------- */
+  async checkInitialNotification() {
+    const remoteMessage = await getInitialNotification(this.messaging);
+    if (remoteMessage) {
+      console.log(
+        "🚀 Opened from quit state:",
+        JSON.stringify(remoteMessage, null, 2),
+      );
+    }
+  }
+
+  /* ---------------- TOKEN REFRESH ---------------- */
   listenTokenRefresh() {
-    return messaging().onTokenRefresh(token => {
-      console.log('Token refreshed:', token);
+    return onTokenRefresh(this.messaging, async (token) => {
+      console.log("🔄 FCM Token refreshed:", token);
+      await FCMTokenStorage.saveToken(token);
     });
   }
 }

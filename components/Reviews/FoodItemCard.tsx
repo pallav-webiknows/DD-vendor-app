@@ -4,7 +4,7 @@ import React from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-const FoodCard = ({ name, date, orderCount, rating, image }) => {
+const FoodCard = ({ name, date, orderCount, rating, image, width }) => {
   const renderStars = () => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -12,13 +12,13 @@ const FoodCard = ({ name, date, orderCount, rating, image }) => {
 
     for (let i = 0; i < fullStars; i++) {
       stars.push(
-        <Ionicons key={`full-${i}`} name="star" size={16} color="#FFC107" />
+        <Ionicons key={`full-${i}`} name="star" size={16} color="#FFC107" />,
       );
     }
 
     if (hasHalf) {
       stars.push(
-        <Ionicons key="half" name="star-half" size={16} color="#FFC107" />
+        <Ionicons key="half" name="star-half" size={16} color="#FFC107" />,
       );
     }
 
@@ -29,7 +29,7 @@ const FoodCard = ({ name, date, orderCount, rating, image }) => {
           name="star-outline"
           size={16}
           color="#FFC107"
-        />
+        />,
       );
     }
 
@@ -37,7 +37,7 @@ const FoodCard = ({ name, date, orderCount, rating, image }) => {
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { width }]}>
       <Image source={{ uri: image }} style={styles.image} />
 
       <Text style={styles.name}>{name}</Text>
@@ -55,7 +55,6 @@ export default FoodCard;
 
 const styles = StyleSheet.create({
   card: {
-    width: 170,
     backgroundColor: "#fff",
     borderRadius: 16,
     paddingVertical: 18,
@@ -68,9 +67,10 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   image: {
-    width: 120,
-    height: 120,
-    resizeMode: "contain",
+    width: "100%",
+    height: 150,
+    borderRadius: 12,
+    resizeMode: "cover",
     marginBottom: 10,
   },
   name: {

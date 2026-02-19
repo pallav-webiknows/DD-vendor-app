@@ -6,23 +6,18 @@ import {
   TouchableOpacity,
   Modal,
   Pressable,
-  Alert,
+  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
+import { BarChart, LineChart } from "react-native-chart-kit";
+import { Colors } from "@/theme";
 
 /* ------------------ CONSTANTS ------------------ */
-const FILTERS = [
-  "Daily",
-  "Weekly",
-  "Monthly",
-  "Quarterly",
-  "6 Months",
-  "Yearly",
-];
+
+const FILTERS = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly"];
 
 const METRICS = [
   "Sale Overview",
@@ -31,50 +26,96 @@ const METRICS = [
   "Bad Orders",
 ];
 
+/* ------------------ SCREEN ------------------ */
+
 export default function InsightsScreen() {
   const [activeMetric, setActiveMetric] = useState(METRICS[0]);
-  const [activeFilter, setActiveFilter] = useState(FILTERS[1]);
+  const [activeFilter, setActiveFilter] = useState("Weekly");
   const [showFilter, setShowFilter] = useState(false);
+  const [cardWidth, setCardWidth] = useState(0);
+  /* ------------------ DYNAMIC LABELS ------------------ */
+
+  const labels = useMemo(() => {
+    switch (activeFilter) {
+      case "Daily":
+        return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      case "Weekly":
+        return ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6"];
+      case "Monthly":
+        return ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+      case "Quarterly":
+        return ["Q1", "Q2", "Q3", "Q4"];
+      case "Yearly":
+        return ["2020", "2021", "2022", "2023", "2024"];
+      default:
+        return [];
+    }
+  }, [activeFilter]);
+
+  /* ------------------ DUMMY DATA GENERATOR ------------------ */
+
+  const generateData = (multiplier = 1) =>
+    labels.map(() =>
+      Math.floor(Math.random() * 100 * multiplier + 40 * multiplier),
+    );
+
+  const chartData = useMemo(() => {
+    if (activeMetric === "Bad Orders") {
+      return {
+        bad: generateData(0.2),
+        delayed: generateData(0.3),
+        poor: generateData(0.1),
+        rejected: generateData(0.15),
+      };
+    }
+
+    const multiplier =
+      activeMetric === "Revenue / Order Value"
+        ? 3
+        : activeMetric === "No. of Orders"
+          ? 1
+          : 2;
+
+    return generateData(multiplier);
+  }, [activeMetric, activeFilter]);
+
+  /* ------------------ KPI SUMMARY ------------------ */
+
+  const total = Array.isArray(chartData)
+    ? chartData.reduce((a, b) => a + b, 0)
+    : 0;
+
+  /* ------------------ RENDER ------------------ */
 
   return (
     <GradientScreen>
       <CommonHeader title="Insights" />
+
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        {/* HEADER */}
-
-        {/* METRIC CHIPS */}
-        <View style={styles.chipsRow}>
-          <Chip
-            title={METRICS[0]}
-            active={activeMetric === METRICS[0]}
-            onPress={() => setActiveMetric(METRICS[0])}
-          />
-          <Chip
-            title={METRICS[1]}
-            active={activeMetric === METRICS[1]}
-            onPress={() => setActiveMetric(METRICS[1])}
-          />
-        </View>
-
-        <View style={styles.chipsRow}>
-          <Chip
-            title={METRICS[2]}
-            active={activeMetric === METRICS[2]}
-            onPress={() => setActiveMetric(METRICS[2])}
-          />
-          <Chip
-            title={METRICS[3]}
-            active={activeMetric === METRICS[3]}
-            onPress={() => setActiveMetric(METRICS[3])}
-          />
+        {/* ---------------- METRIC TABS ---------------- */}
+        <View style={styles.metricGrid}>
+          {METRICS.map((metric) => (
+            <MetricChip
+              key={metric}
+              title={metric}
+              active={activeMetric === metric}
+              onPress={() => setActiveMetric(metric)}
+            />
+          ))}
         </View>
 
         <Text style={styles.helperText}>
-          Showing {activeFilter.toLowerCase()} comparison for {activeMetric}.
+          Comparison based on {activeFilter.toLowerCase()} data.
         </Text>
 
-        {/* SALES OVERVIEW CARD */}
-        <View style={styles.card}>
+        {/* ---------------- CARD ---------------- */}
+        <View
+          style={styles.card}
+          onLayout={(event) => {
+            const { width } = event.nativeEvent.layout;
+            setCardWidth(width - 32); // subtract card padding
+          }}
+        >
           <View style={styles.cardHeader}>
             <View>
               <Text style={styles.cardTitle}>{activeMetric}</Text>
@@ -82,69 +123,116 @@ export default function InsightsScreen() {
             </View>
 
             <TouchableOpacity onPress={() => setShowFilter(true)}>
-              <Ionicons name="options-outline" size={20} color="#444" />
+              <Ionicons name="options-outline" size={22} color="#333" />
             </TouchableOpacity>
           </View>
 
-          {/* CHART PLACEHOLDER */}
-          <View style={styles.chartPlaceholder}>
-            <Text style={styles.chartText}>
-              📊 {activeMetric} ({activeFilter})
-            </Text>
-          </View>
+          {/* ---------------- KPI ROW ---------------- */}
+          {activeMetric !== "Bad Orders" && (
+            <View style={styles.kpiRow}>
+              <KPI title="Total" value={total} />
+              <KPI title="Highest" value={Math.max(...chartData)} />
+              <KPI title="Lowest" value={Math.min(...chartData)} />
+            </View>
+          )}
+
+          {/* ---------------- CHART ---------------- */}
+          {activeMetric !== "Bad Orders" ? (
+            <BarChart
+              data={{
+                labels,
+                datasets: [{ data: chartData }],
+              }}
+              width={cardWidth > 0 ? cardWidth : 0}
+              height={260}
+              fromZero
+              chartConfig={chartConfig}
+              style={styles.chart}
+            />
+          ) : (
+            <LineChart
+              data={{
+                labels,
+                datasets: [
+                  {
+                    data: chartData.bad,
+                    color: () => "#5cb3ff",
+                    strokeWidth: 2,
+                  },
+                  {
+                    data: chartData.delayed,
+                    color: () => "#37d63f",
+                    strokeWidth: 2,
+                  },
+                  {
+                    data: chartData.poor,
+                    color: () => "#ffa334",
+                    strokeWidth: 2,
+                  },
+                  {
+                    data: chartData.rejected,
+                    color: () => "#ff4e4b",
+                    strokeWidth: 2,
+                  },
+                ],
+                legend: ["Bad", "Delayed", "Poor", "Rejected"],
+              }}
+              width={cardWidth > 0 ? cardWidth : 0}
+              height={280}
+              chartConfig={chartConfig}
+              bezier
+              style={styles.chart}
+            />
+          )}
         </View>
 
-        {/* DOWNLOAD SECTION */}
         <Text style={styles.downloadHint}>
-          Download PDF for better and easy understanding
+          Download PDF for better understanding
         </Text>
 
-        <TouchableOpacity
-          style={styles.downloadBtn}
-          onPress={() =>
-            Alert.alert(
-              "Download Started",
-              "Dummy PDF download triggered successfully ✅"
-            )
-          }
-        >
+        <TouchableOpacity style={styles.downloadBtn}>
           <Text style={styles.downloadText}>Download PDF</Text>
         </TouchableOpacity>
 
-        <View style={{ height: 30 }} />
+        <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* FILTER MODAL */}
+      {/* ---------------- FILTER MODAL ---------------- */}
       <Modal visible={showFilter} transparent animationType="fade">
         <Pressable
           style={styles.modalOverlay}
           onPress={() => setShowFilter(false)}
         >
           <View style={styles.filterSheet}>
-            <Text style={styles.filterTitle}>Select Time Range</Text>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 60 }}
+            >
+              <Text style={styles.filterTitle}>Select Time Range</Text>
 
-            {FILTERS.map((item) => (
-              <TouchableOpacity
-                key={item}
-                style={[
-                  styles.filterItem,
-                  activeFilter === item && styles.filterItemActive,
-                ]}
-                onPress={() => {
-                  setActiveFilter(item);
-                  setShowFilter(false);
-                }}
-              >
-                <Text
+              {FILTERS.map((item) => (
+                <TouchableOpacity
+                  key={item}
                   style={[
-                    styles.filterText,
-                    activeFilter === item && styles.filterTextActive,
+                    styles.filterItem,
+                    activeFilter === item && styles.filterItemActive,
                   ]}
+                  onPress={() => {
+                    setActiveFilter(item);
+                    setShowFilter(false);
+                  }}
                 >
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.filterText,
+                      activeFilter === item && styles.filterTextActive,
+                    ]}
+                  >
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
         </Pressable>
       </Modal>
@@ -152,123 +240,132 @@ export default function InsightsScreen() {
   );
 }
 
-/* ------------------ CHIP ------------------ */
-function Chip({
-  title,
-  active,
-  onPress,
-}: {
-  title: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.chip, active && styles.chipActive]}
-    >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-        {title}
-      </Text>
-    </TouchableOpacity>
-  );
-}
+/* ---------------- COMPONENTS ---------------- */
 
-/* ------------------ STYLES ------------------ */
+const MetricChip = ({ title, active, onPress }: any) => (
+  <TouchableOpacity
+    onPress={onPress}
+    style={[styles.metricChip, active && styles.metricChipActive]}
+  >
+    <Text style={[styles.metricText, active && styles.metricTextActive]}>
+      {title}
+    </Text>
+  </TouchableOpacity>
+);
+
+const KPI = ({ title, value }: any) => (
+  <View style={styles.kpiCard}>
+    <Text style={styles.kpiValue}>{value}</Text>
+    <Text style={styles.kpiTitle}>{title}</Text>
+  </View>
+);
+
+/* ---------------- CHART CONFIG ---------------- */
+
+const chartConfig = {
+  backgroundColor: "#ffffff",
+  backgroundGradientFrom: "#ffffff",
+  backgroundGradientTo: "#ffffff",
+  decimalPlaces: 0,
+  color: () => "#21ca21ea",
+  labelColor: () => "#666",
+  propsForBackgroundLines: {
+    stroke: "#E8F5E9",
+  },
+};
+
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     paddingHorizontal: 16,
   },
 
-  /* ---------------- CHIPS ---------------- */
-  chipsRow: {
+  metricGrid: {
     flexDirection: "row",
-    gap: 12,
-    marginTop: 12,
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 16,
   },
 
-  chip: {
-    flex: 1,
+  metricChip: {
+    flexBasis: "48%",
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#5FAE2E",
-    backgroundColor: "rgba(255,255,255,0.35)",
+    borderColor: "#3c7d20",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
   },
 
-  chipActive: {
-    backgroundColor: "#C9F36A",
-    borderColor: "#C9F36A",
+  metricChipActive: {
+    backgroundColor: "#f2ffd5",
   },
 
-  chipText: {
+  metricText: {
     textAlign: "center",
     fontSize: 13,
     fontWeight: "600",
-    color: "#1B3A0A",
+    color: "#1d5200",
   },
 
-  chipTextActive: {
+  metricTextActive: {
     color: "#102A00",
   },
 
   helperText: {
     fontSize: 12,
-    color: "#EAF6DB",
-    marginTop: 16,
-    lineHeight: 16,
+    color: Colors.darkGreen,
+    marginTop: 12,
   },
 
-  /* ---------------- CARD ---------------- */
   card: {
     backgroundColor: "#FFFFFF",
     marginTop: 20,
     borderRadius: 18,
-    padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    padding: 14,
     elevation: 3,
   },
 
   cardHeader: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
   cardTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#1C1C1C",
   },
 
   cardSubtitle: {
     fontSize: 12,
-    color: "#6B6B6B",
-    marginTop: 2,
+    color: "#777",
   },
 
-  /* ---------------- CHART ---------------- */
-  chartPlaceholder: {
-    height: 220,
-    borderRadius: 14,
-    backgroundColor: "#F1F8E9",
-    borderWidth: 1,
-    borderColor: "#E0F0D1",
+  kpiRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+
+  kpiCard: {
+    flex: 1,
     alignItems: "center",
-    justifyContent: "center",
   },
 
-  chartText: {
-    fontSize: 14,
-    color: "#5E9F2D",
-    fontWeight: "600",
+  kpiValue: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#106b15",
   },
 
-  /* ---------------- DOWNLOAD ---------------- */
+  kpiTitle: {
+    fontSize: 12,
+    color: "#777",
+  },
+
+  chart: {},
+
   downloadHint: {
     textAlign: "center",
     fontSize: 12,
@@ -282,19 +379,14 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: "center",
-    shadowColor: "#63BE3B",
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 2,
   },
 
   downloadText: {
-    color: "#FFFFFF",
-    fontSize: 16,
+    color: "#fff",
     fontWeight: "700",
+    fontSize: 16,
   },
 
-  /* ---------------- MODAL ---------------- */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.35)",
@@ -314,22 +406,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     marginBottom: 12,
-    color: "#1C1C1C",
   },
 
   filterItem: {
     paddingVertical: 14,
+    paddingHorizontal: 20,
   },
 
   filterItemActive: {
     backgroundColor: "#EAF6DB",
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    borderRadius: 8,
+    // paddingHorizontal: 12,
   },
 
   filterText: {
     fontSize: 14,
-    color: "#333",
   },
 
   filterTextActive: {

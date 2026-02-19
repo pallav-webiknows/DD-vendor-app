@@ -7,7 +7,7 @@
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -30,21 +30,13 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
       ],
-     "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
       "favicon": "./assets/images/adaptive-icon.png"
     },
     "plugins": [
-      [
-        "expo-notifications",
-        {
-          "sounds": [
-            "./assets/audio/orders.wav"
-          ]
-        }
-      ],
       [
         "expo-image-picker",
         {
@@ -64,7 +56,6 @@
         }
       ],
       "expo-secure-store",
-      "expo-video",
       "@react-native-community/datetimepicker",
       [
         "expo-build-properties",
@@ -75,8 +66,6 @@
         }
       ]
     ],
-  
- 
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

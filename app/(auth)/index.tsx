@@ -6,6 +6,7 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
 import { useAuthStore } from "@/store/auth.store";
 import { Colors, fontStyle, Typography } from "@/theme";
+import fcmTokenStorage from "@/utils/fcmTokenStorage";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
 
@@ -25,7 +26,7 @@ import Toast from "react-native-toast-message";
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
 const OTP_TIMER = 60;
-const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
+const OtpBasedLoginForm = async ({ setIsMpinLogin }: any) => {
   const phone = useField();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
@@ -34,11 +35,10 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const isPhoneValid = phone.value.length === 10;
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
   const isOtpComplete = otp.every((d) => d !== "");
+  const token = await fcmTokenStorage.getToken();
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
-
-    // 🔥 Call API here
     try {
       await sendOtp(phone.value);
       Toast.show({
@@ -72,6 +72,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       await verifyOtp({
         phone: phone.value,
         otp: otp.join(""),
+        fcm_token: token,
       });
       Toast.show({
         type: "success",
@@ -134,7 +135,9 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
   return (
     <View style={styles.loginWrapper}>
-      <Text allowFontScaling={false} style={styles.title}>Get Started</Text>
+      <Text allowFontScaling={false} style={styles.title}>
+        Get Started
+      </Text>
 
       {step === "PHONE" && (
         <>
@@ -264,9 +267,13 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   };
   return (
     <View style={styles.loginWrapper}>
-      <Text allowFontScaling={false} style={styles.title}>Get Started</Text>
+      <Text allowFontScaling={false} style={styles.title}>
+        Get Started
+      </Text>
 
-      <Text allowFontScaling={false} style={styles.subtitle}>Enter your Vendor ID and MPIN</Text>
+      <Text allowFontScaling={false} style={styles.subtitle}>
+        Enter your Vendor ID and MPIN
+      </Text>
 
       <FloatingInput
         label="Vendor ID"
@@ -287,7 +294,12 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
       />
 
       {error && (
-        <Text allowFontScaling={false} style={{ color: Colors.brandRed, marginTop: 8 }}>{error}</Text>
+        <Text
+          allowFontScaling={false}
+          style={{ color: Colors.brandRed, marginTop: 8 }}
+        >
+          {error}
+        </Text>
       )}
 
       <View style={styles.buttonGroup}>
@@ -320,7 +332,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.50}>
+      <BottomDrawer heightPercent={isMpinLogin ? 0.6 : 0.5}>
         {isMpinLogin ? (
           <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
         ) : (
@@ -332,7 +344,9 @@ const Index = () => {
           <TouchableOpacity
             onPress={() => router.push("/(auth)/termCondition")}
           >
-            <Text allowFontScaling={false} style={styles.termCondi}>Terms & Conditions</Text>
+            <Text allowFontScaling={false} style={styles.termCondi}>
+              Terms & Conditions
+            </Text>
           </TouchableOpacity>
         </Text>
       </BottomDrawer>
@@ -351,7 +365,6 @@ const styles = StyleSheet.create({
   logo: {
     width: ms(300),
     height: ms(300),
-
   },
 
   /* Form */

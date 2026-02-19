@@ -24,7 +24,11 @@ interface AuthState {
   isAuthReady: () => boolean;
   hydrate: () => Promise<void>;
   sendOtp: (phone: string) => Promise<void>;
-  verifyOtp: (payload: { phone: string; otp: string }) => Promise<void>;
+  verifyOtp: (payload: {
+    phone: string;
+    otp: string;
+    fcm_token: string;
+  }) => Promise<void>;
   loginWithMpin: (payload: { id: string; mpin: number }) => Promise<any>;
   fetchVendorProfile: () => Promise<void>;
   logout: () => Promise<void>;
@@ -89,7 +93,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  verifyOtp: async ({ phone, otp }) => {
+  verifyOtp: async ({ phone, otp, fcm_token }) => {
     const { isRegistered } = get();
 
     try {
@@ -98,7 +102,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const res = await authApi.verifyOtp({
         mobile_number: phone,
         otp,
-        fcm_token: "dummy-one",
+        fcm_token: fcm_token,
         sessionId: "dummy",
         isRegistered: !!isRegistered,
       });
