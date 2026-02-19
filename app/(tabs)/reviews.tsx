@@ -1,5 +1,6 @@
 import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import FoodCard from "@/components/Reviews/FoodItemCard";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import ReviewCard from "@/components/Reviews/ReviewCard";
 import ReplyModal from "@/components/Reviews/ReviewReplay";
@@ -14,6 +15,7 @@ import {
   FlatList,
   StyleSheet,
   Dimensions,
+  ScrollView,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
@@ -36,6 +38,10 @@ export default function Reviews() {
   return (
     <GradientScreen>
       <CommonHeader title="Reviews" />
+          <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       <RatingBreakdownCard
         title="Your Weekly Rating Breakdown Review !!"
         subtitle="Top restaurants in your area have a menu score of 90%"
@@ -76,12 +82,31 @@ export default function Reviews() {
           )}
         />
       </View>
+          <View style={styles.header}>
+          <Text style={styles.title}>Most Ordered Items</Text>
+
+          <TouchableOpacity
+            onPress={() => router.push("/(reviews)/all-reviews")}
+          >
+            <Text style={styles.viewAll}>View All</Text>
+          </TouchableOpacity>
+        </View>
+       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <FoodCard
+        name="Burger King"
+        date="12 Feb 2025"
+        orderCount={21}
+        rating={4.5}
+        image="https://images.unsplash.com/photo-1542574271-7f3b92e6c821"
+      />
+    </View>
 
       <ReplyModal
         visible={!!selectedReview}
         onClose={() => setSelectedReview(null)}
         onPost={handlePostReply}
       />
+      </ScrollView>
     </GradientScreen>
   );
 }
