@@ -1,113 +1,132 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useMemo, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { Colors, fontStyle } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import Toast from "react-native-toast-message";
 
-type StepFormProps = {
-  onSuccess: () => void;
-};
+/* ---------------- TYPES ---------------- */
 
 type BranchForm = {
+  id: string;
   branchName: string;
   address: string;
 };
 
-const emptyBranch: BranchForm = {
+/* ---------------- HELPERS ---------------- */
+
+const createBranch = (): BranchForm => ({
+  id: Math.random().toString(36).slice(2),
   branchName: "",
   address: "",
+});
+const isValidCommaSeparatedAddress = (address: string) => {
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  // At least 2 meaningful parts required
+  return parts.length >= 2;
 };
+/* ---------------- COMPONENT ---------------- */
 
-const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
-  const { addVendorBranches, getVendorBranches, branches, actionLoading } =
-    useOnboardingStore();
+const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
+  const { addVendorBranches, actionLoading } = useOnboardingStore();
 
-  const [formBranches, setFormBranches] = useState<BranchForm[]>([emptyBranch]);
+  const [branches, setBranches] = useState<BranchForm[]>([createBranch()]);
 
-  // ---------------- LOAD EXISTING BRANCHES ----------------
-  useEffect(() => {
-    const load = async () => {
-      try {
-        await getVendorBranches();
-      } catch {}
-    };
-    load();
-  }, []);
+  /* ---------------- STATE HELPERS ---------------- */
 
-  // useEffect(() => {
-  //   if (branches.length > 0) {
-  //     setFormBranches(
-  //       branches.map((b) => ({
-  //         branchName: b.branch_name ?? "",
-  //         address: b.address ?? "",
-  //       }))
-  //     );
-  //   }
-  // }, [branches]);
-
-  // ---------------- HELPERS ----------------
   const updateBranch = (
-    index: number,
-    key: keyof BranchForm,
-    value: string
+    id: string,
+    key: "branchName" | "address",
+    value: string,
   ) => {
-    const updated = [...formBranches];
-    updated[index][key] = value;
-    setFormBranches(updated);
+    setBranches((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, [key]: value } : b)),
+    );
   };
 
   const addBranch = () => {
-    setFormBranches([...formBranches, emptyBranch]);
+    setBranches((prev) => [...prev, createBranch()]);
   };
 
-  const removeBranch = (index: number) => {
-    setFormBranches(formBranches.filter((_, i) => i !== index));
+  const removeBranch = (id: string) => {
+    setBranches((prev) => prev.filter((b) => b.id !== id));
   };
 
-  // ---------------- SUBMIT ----------------
-  const handleSubmit = async () => {
-    const isValid = formBranches.every(
-      (b) =>
-        typeof b.branchName === "string" &&
-        typeof b.address === "string" &&
-        b.branchName.trim().length > 0 &&
-        b.address.trim().length > 0
-    );
+  /* ---------------- VALIDATION ---------------- */
 
-    if (!isValid) {
-      alert("Please fill all branch name and address fields");
+  const validationError = useMemo(() => {
+    for (let i = 0; i < branches.length; i++) {
+      const b = branches[i];
+
+      if (!b.branchName.trim()) {
+        return `Branch ${i + 1}: Branch name is required`;
+      }
+
+      if (!b.address.trim()) {
+        return `Branch ${i + 1}: Address is required`;
+      }
+
+      if (!isValidCommaSeparatedAddress(b.address)) {
+        return `Branch ${i + 1}: Address must be comma separated (e.g. Street, City)`;
+      }
+    }
+
+    return null;
+  }, [branches]);
+
+  /* ---------------- SUBMIT ---------------- */
+
+  const handleSave = async () => {
+    if (validationError) {
+      Alert.alert("Validation Error", validationError);
       return;
     }
 
-    const payload = formBranches.map((b) => ({
+    const payload = branches.map((b) => ({
       branch_name: b.branchName.trim(),
       address: b.address.trim(),
-      latitude: "19.0760", // hard-coded
-      longitude: "72.8777",
+      latitude: 28.6915,
+      longitude: 77.201,
     }));
 
     try {
-      await addVendorBranches(payload);
-      setFormBranches([emptyBranch]);
+      const res = await addVendorBranches(payload);
+      setBranches([createBranch()]);
+      Toast.show({
+        type: "success",
+        text1: `Branch Created Successfully`,
+        text2: `You earned ${10} points ⭐`,
+      });
 
       onSuccess();
     } catch (e: any) {
-      alert(e?.response?.data?.message || "Failed to save branches");
+      Alert.alert(
+        "Error",
+        e?.response?.data?.message || "Failed to save branches",
+      );
     }
   };
 
-  // ---------------- UI ----------------
+  /* ---------------- UI ---------------- */
+
   return (
     <View style={styles.container}>
-      {formBranches.map((branch, index) => (
-        <View key={index} style={styles.branchCard}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.branchTitle}>Branch {index + 1}</Text>
+      {branches.map((branch, index) => (
+        <View key={branch.id} style={styles.card}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Branch {index + 1}</Text>
 
-            {formBranches.length > 1 && (
-              <TouchableOpacity onPress={() => removeBranch(index)}>
+            {branches.length > 1 && (
+              <TouchableOpacity
+                onPress={() => removeBranch(branch.id)}
+                disabled={actionLoading}
+              >
                 <Ionicons
                   name="trash-outline"
                   size={22}
@@ -121,77 +140,82 @@ const BranchInfoForm = ({ onSuccess }: StepFormProps) => {
             label="Branch Name"
             required
             value={branch.branchName}
-            onChange={(val) => updateBranch(index, "branchName", val)}
+            onChange={(v) => updateBranch(branch.id, "branchName", v)}
           />
 
           <FloatingInput
             label="Branch Address"
             required
             value={branch.address}
-            onChange={(val) => updateBranch(index, "address", val)}
+            onChange={(v) => updateBranch(branch.id, "address", v)}
           />
+          <Text style={{ color: Colors.brandRed, fontSize: Typography.small }}>
+            Use comma separated format (e.g. Street, Area, City)
+          </Text>
         </View>
       ))}
 
-      {/* ADD BRANCH */}
-      <TouchableOpacity style={styles.addBranchBtn} onPress={addBranch}>
+      {/* ADD */}
+      <TouchableOpacity
+        style={styles.addBtn}
+        onPress={addBranch}
+        disabled={actionLoading}
+      >
         <MaterialIcons
           name="add-circle-outline"
           size={20}
-          color={Colors.primary}
+          color={Colors.darkGreen}
         />
-        <Text style={styles.addBranchText}>Add another branch</Text>
+        <Text style={styles.addText}>Add another branch</Text>
       </TouchableOpacity>
 
-      {/* SUBMIT */}
+      {/* SAVE */}
       <PrimaryButton
         title="Save & Proceed"
         fullWidth
         loading={actionLoading}
-        onPress={handleSubmit}
-        style={styles.submitBtn}
+        disabled={!!validationError || actionLoading}
+        onPress={handleSave}
       />
     </View>
   );
 };
 
-export default BranchInfoForm;
+export default BranchManagementForm;
 
-// ---------------- STYLES ----------------
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
-  branchCard: {
+  card: {
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.gray100,
     backgroundColor: Colors.textLight,
-    marginBottom: 14,
+    marginBottom: 16,
   },
-  cardHeader: {
+  header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  branchTitle: {
+  title: {
     fontSize: 14,
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
   },
-  addBranchBtn: {
+  addBtn: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  addBranchText: {
+  addText: {
     marginLeft: 6,
-    fontSize: 13,
-    color: Colors.primary,
+    fontSize: Typography.body,
+    color: Colors.darkGreen,
     fontFamily: fontStyle.medium,
-  },
-  submitBtn: {
-    marginTop: 8,
   },
 });

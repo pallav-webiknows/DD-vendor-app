@@ -9,27 +9,26 @@ import { useOrderStore } from "@/store/orderStore";
 export default function OrderFooterPreparing({ orderId, branchId }) {
   const [prepTime, setPrepTime] = useState(10);
 
-const handleDecision = async (decision: "accepted" | "rejected") => {
-  try {
-    if (decision === "accepted") {
-      useOrderStore.getState().updateStatus(orderId, "preparing");
+  const handleDecision = async (decision: "accepted" | "rejected") => {
+    try {
+      if (decision === "accepted") {
+        useOrderStore.getState().updateStatus(orderId, "preparing");
+      }
+
+      if (decision === "rejected") {
+        useOrderStore.getState().removeOrder(orderId);
+      }
+
+      await vendorOrderApi.newOrderDecision({
+        order_id: Number(orderId),
+        branch_id: Number(branchId),
+        isAccepted: decision,
+        preparation_time: prepTime,
+      });
+    } catch (e) {
+      console.log(e);
     }
-
-    if (decision === "rejected") {
-      useOrderStore.getState().removeOrder(orderId);
-    }
-
-    await vendorOrderApi.newOrderDecision({
-      order_id: Number(orderId),
-      branch_id: Number(branchId),
-      isAccepted: decision,
-      preparation_time: prepTime,
-    });
-
-  } catch (e) {
-    console.log(e);
-  }
-};
+  };
 
   return (
     <View style={styles.container}>
@@ -56,7 +55,7 @@ const handleDecision = async (decision: "accepted" | "rejected") => {
         </Pressable>
 
         <AcceptTimerButton
-          duration={30000} // dynamic
+          duration={200000} // dynamic
           onAccept={() => handleDecision("accepted")}
         />
       </View>

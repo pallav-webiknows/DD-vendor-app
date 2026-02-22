@@ -81,6 +81,16 @@ export const ENDPOINTS = {
     VENDOR_ORDER_STATUS: `/vendor-orders`,
   },
 
+  REVIEW_FLOW: {
+    GET_REVIEWS: `${vendorApi}/order/reviews`,
+    RESPOND_REVIEW: (id: number) => `${vendorApi}/replay/order/review/${id}`,
+    LIKE_REVIEW: (id: number) => `${vendorApi}/order/review/like/${id}`,
+  },
+
+  REPORTS: {
+    GET_INSIGHTS: `${vendorApi}/reports/insights`,
+  },
+
   PROFILE_MANAGEMENT: {
     GET_BUSNESSINFO: `${vendorApi}/business-information`,
   },

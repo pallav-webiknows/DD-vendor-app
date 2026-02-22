@@ -2,7 +2,14 @@ import AppLoader from "@/components/common/AppLoader";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import { Colors, fontStyle, Typography, Spacing, Radius, Layout } from "@/theme";
+import {
+  Colors,
+  fontStyle,
+  Typography,
+  Spacing,
+  Radius,
+  Layout,
+} from "@/theme";
 
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -247,7 +254,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxl,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
-    maxHeight: "75%",
+    maxHeight: "80%",
   },
 
   modalTitle: {
@@ -292,5 +299,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: Spacing.lg,
     color: Colors.gray600,
+    marginBottom: Spacing.xxl,
   },
 });

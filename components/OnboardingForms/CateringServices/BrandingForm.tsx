@@ -5,6 +5,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import Toast from "react-native-toast-message";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -58,13 +59,16 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
 
     try {
       // Always pass the logo object (new or existing)
-      await addVendorBranding(logo || { uri: previewUri });
+      const res = await addVendorBranding(logo || { uri: previewUri });
+      Toast.show({
+        type: "success",
+        text1: `${res?.message}`,
+        // text2: `You earned ${res?.starsEarned?.points} points ⭐`,
+      });
       onSuccess();
     } catch (e: any) {
-      Alert.alert(
-        "Upload Failed",
-        e?.response?.data?.message || "Failed to upload brand logo",
-      );
+      console.log(e.message);
+      Alert.alert("Upload Failed", e?.message || "Failed to upload brand logo");
     }
   };
 
@@ -84,6 +88,7 @@ const BrandingForm = ({ onSuccess }: StepFormProps) => {
           iconName="camera-outline"
           iconColor={Colors.primary}
           onPick={setLogo}
+          fileType="image"
           textColor={Colors.primary}
         />
 
