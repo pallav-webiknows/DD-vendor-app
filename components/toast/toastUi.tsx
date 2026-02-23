@@ -1,65 +1,125 @@
-
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { BlurView } from "expo-blur";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, Image, ImageSourcePropType } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
 interface Props {
   text1?: string;
   text2?: string;
   type?: "success" | "error" | "info";
+  props?: {
+    imageSource?: ImageSourcePropType;
+  };
 }
+export function ToastUI({ text1, text2, type = "info", props }: Props) {
+  const imageSource = props?.imageSource;
+  const config = {
+    success: {
+      color: "#22C55E",
+      icon: "checkmark-circle",
+    },
+    error: {
+      color: "#EF4444",
+      icon: "close-circle",
+    },
+    info: {
+      color: "#3B82F6",
+      icon: "information-circle",
+    },
+  };
 
-export function ToastUI({ text1, text2, type = "info" }: Props) {
-  const textColor =
-    type === "success"
-      ? Colors.textDark
-      : type === "error"
-      ? Colors.brandRed
-      : Colors.background;
+  const { color, icon } = config[type];
 
   return (
     <View style={styles.wrapper}>
-      <BlurView style={styles.container}>
-        <View style={styles.textWrapper}>
-          {text1 && (
-            <Text style={[styles.title, { color: textColor }]}>
-              {text1}
-            </Text>
-          )}
-          {text2 && (
-            <Text style={[styles.message, { color: textColor }]}>
-              {text2}
-            </Text>
-          )}
+      <BlurView intensity={60} tint="light" style={styles.container}>
+        <View style={styles.content}>
+          
+          {/* 👇 Image if provided, otherwise Icon */}
+         {imageSource ? (
+  <Image source={imageSource} style={styles.image} />
+) : (
+  <Ionicons name={icon as any} size={22} color={color} />
+)}
+
+          <View style={styles.textWrapper}>
+            {text1 && (
+              <Text style={[styles.title, { color }]}>
+                {text1}
+              </Text>
+            )}
+            {text2 && (
+              <Text style={styles.message}>
+                {text2}
+              </Text>
+            )}
+          </View>
         </View>
       </BlurView>
     </View>
   );
 }
 
-
 const styles = StyleSheet.create({
   wrapper: {
-    margin: 16,
-    borderRadius: 8,
-    overflow: "hidden",
-    width:"100%",
-    padding:20,
+    width: "100%",
+    paddingHorizontal: 16,
   },
-  container: {
-    padding: 14,
-    backgroundColor: Colors.glassGreen,
-    borderRadius: 12,
 
-  
+  container: {
+    borderRadius: Radius.round,
+    overflow: "hidden",
+    backgroundColor: Colors.lightBackground,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 8,
   },
+
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: Spacing.md,
+  },
+
+  image: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.round, // makes it circular
+    resizeMode: "cover",
+  },
+
   textWrapper: {
-    gap: 4,
+    flex: 1,
   },
+
   title: {
-    fontSize:Typography.h3,
-    fontFamily:fontStyle.regular
-  },
-  message: {
     fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  message: {
+    fontSize: Typography.tiny,
+    fontFamily: fontStyle.regular,
+    color: Colors.textDark,
+    marginTop: 1,
   },
 });
+
+
+
+
+{/* <TouchableOpacity onPress={()=>{
+Toast.show({
+      type: "info",
+      text1: "John Doe",
+      text2: "Sent you a message",
+      props: {
+        imageSource: { uri: "https://i.pravatar.cc/100" },
+      },
+    });
+}}>
+  <Text>click</Text>
+</TouchableOpacity> */}

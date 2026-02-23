@@ -192,6 +192,7 @@ const DineInSetup = () => {
             <Text style={styles.sectionTitle}>{current.title}</Text>
 
             <Switch
+           
               value={mode === "weekend"}
               onValueChange={(v) => {
                 setMode(v ? "weekend" : "weekday");
@@ -324,15 +325,7 @@ const DineInSetup = () => {
             onChange={setFacilities}
           />
 
-          {/* Upload Button */}
-          <UploadButton
-            bgColor={Colors.lightBackground}
-            iconColor={Colors.darkGreen}
-            textColor={Colors.darkGreen}
-            iconName="camera-outline"
-            fileType="image"
-            onPick={addImage}
-          />
+  
 
           {errors.images && (
             <Text style={styles.errorText}>{errors.images}</Text>

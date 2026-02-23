@@ -48,19 +48,20 @@ export default function BottomDrawer({
         </View>
       )}
 
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+     
         <View style={[styles.drawer, { height: drawerHeight }]}>
           <KeyboardAwareScrollView
             enableOnAndroid
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
             extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
-            contentContainerStyle={styles.content}
+           contentContainerStyle={[styles.content, { flexGrow: 1 }]}
           >
             {children}
           </KeyboardAwareScrollView>
         </View>
-      </TouchableWithoutFeedback>
+      
     </View>
   );
 }

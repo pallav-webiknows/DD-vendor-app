@@ -3,6 +3,8 @@
 import React from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
+import { ms, Scale } from "react-native-size-matters";
 
 const FoodCard = ({ name, date, orderCount, rating, image, width }) => {
   const renderStars = () => {
@@ -55,34 +57,35 @@ export default FoodCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 12,
+    backgroundColor:Colors.lightBackground,
+    borderRadius: Radius.sm,
+    paddingVertical:Spacing.sm,
+    paddingHorizontal:Spacing.md,
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
-    elevation: 5,
+    elevation: 4,
   },
-  image: {
-    width: "100%",
-    height: 150,
-    borderRadius: 12,
-    resizeMode: "cover",
-    marginBottom: 10,
-  },
+image: {
+  width: "100%",
+  aspectRatio: 1,
+  borderRadius: Radius.sm,
+  resizeMode: "cover",
+  marginBottom: 10,
+},
   name: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#000",
+    fontSize:Typography.body,
+    color: Colors.textDark,
+    fontFamily:fontStyle.regular,
     marginBottom: 4,
   },
   subText: {
-    fontSize: 12,
-    color: "#8E8E93",
+    fontSize: Typography.tiny,
+    color: Colors.gray600,
     marginBottom: 8,
+    fontFamily:fontStyle.regular
   },
   ratingContainer: {
     flexDirection: "row",

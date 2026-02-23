@@ -4,7 +4,7 @@ import FoodCard from "@/components/Reviews/FoodItemCard";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import ReviewCard from "@/components/Reviews/ReviewCard";
 import ReplyModal from "@/components/Reviews/ReviewReplay";
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Spacing, Typography } from "@/theme";
 
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -16,18 +16,23 @@ import {
   StyleSheet,
   Dimensions,
   ScrollView,
+ 
 } from "react-native";
-import Carousel from "react-native-reanimated-carousel";
+
+import Toast from "react-native-toast-message";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
-const SPACING = 16;
-const ITEM_WIDTH = width * 0.72;
 
+const HORIZONTAL_PADDING = 8;
+const SPACING = 12;
+
+const ITEM_WIDTH =
+  (width - HORIZONTAL_PADDING * 2 - SPACING * 2) / 2.2;
 export default function Reviews() {
   const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [selectedReview, setSelectedReview] = useState<any>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+ 
   const handlePostReply = (replyText: string) => {
     setReviews((prev) =>
       prev.map((item) =>
@@ -36,16 +41,7 @@ export default function Reviews() {
     );
     setSelectedReview(null);
   };
-  const renderDots = () => (
-    <View style={styles.dotsContainer}>
-      {MOST_ORDERED_ITEMS.map((_, index) => (
-        <View
-          key={index}
-          style={[styles.dot, index === activeIndex && styles.activeDot]}
-        />
-      ))}
-    </View>
-  );
+
   return (
     <GradientScreen>
       <CommonHeader title="Reviews" />
@@ -103,39 +99,23 @@ export default function Reviews() {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.carouselWrapper}>
-            <Carousel
-              data={MOST_ORDERED_ITEMS}
-              width={ITEM_WIDTH}
-              height={300}
-              loop
-              autoPlay
-              autoPlayInterval={3500}
-              pagingEnabled={false}
-              snapEnabled
-              style={{ width }}
-              containerStyle={{
-                paddingHorizontal: (width - ITEM_WIDTH) / 2,
-              }}
-              mode="parallax"
-              modeConfig={{
-                parallaxScrollingScale: 0.9,
-                parallaxAdjacentItemScale: 0.8,
-                parallaxScrollingOffset: 60,
-              }}
-              renderItem={({ item }) => (
-                <FoodCard
-                  width={ITEM_WIDTH}
-                  name={item.name}
-                  date={item.date}
-                  orderCount={item.orderCount}
-                  rating={item.rating}
-                  image={item.image}
-                />
-              )}
-            />
-
-            {renderDots()}
+          <View >
+<FlatList
+  data={MOST_ORDERED_ITEMS}
+  horizontal
+  showsHorizontalScrollIndicator={false}
+  keyExtractor={(_, index) => index.toString()}
+  contentContainerStyle={{
+    paddingHorizontal: HORIZONTAL_PADDING,
+  }}
+  ItemSeparatorComponent={() => (
+    <View style={{ width: SPACING }} />
+  )}
+  renderItem={({ item }) => (
+    <FoodCard width={ITEM_WIDTH} {...item} />
+  )}
+/>
+            {/* {renderDots()} */}
           </View>
         </View>
         <ReplyModal
@@ -151,6 +131,7 @@ export default function Reviews() {
 const styles = StyleSheet.create({
   container: {
     paddingTop: 20,
+    paddingHorizontal:Spacing.lg,
   },
   sectionContainer: {
     paddingHorizontal: 16,
@@ -176,8 +157,11 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
   },
   carouselWrapper: {
+     width: "100%",
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: HORIZONTAL_PADDING,
+    backgroundColor:"red",
   },
   carouselItem: {
     flex: 1,
@@ -365,28 +349,28 @@ export const MOST_ORDERED_ITEMS = [
   },
   {
     name: "Paneer Tikka",
-    date: "15 mins • 1 km",
+    date: "15 mins",
     orderCount: 89,
     rating: 4.9,
     image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
   },
   {
     name: "Paneer King",
-    date: "15 mins • 1 km",
+    date: "15 mins",
     orderCount: 156,
     rating: 4.7,
     image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
   },
   {
     name: "Butter Chicken",
-    date: "25 mins • 2 km",
+    date: "25 mins ",
     orderCount: 203,
     rating: 4.6,
     image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
   },
   {
     name: "Veg Biryani",
-    date: "20 mins • 3 km",
+    date: "20 mins",
     orderCount: 112,
     rating: 4.8,
     image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65",
