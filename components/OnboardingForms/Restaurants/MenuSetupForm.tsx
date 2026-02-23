@@ -282,7 +282,6 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
             : "Upload CSV"
         }
         bgColor={Colors.primary}
-        fileType="csv"
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}

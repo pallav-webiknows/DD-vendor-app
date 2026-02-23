@@ -38,6 +38,7 @@ type Props = {
   paid?: boolean;
   total?: number;
   preparationTime?: number;
+  decisionAt?: string | null;
 };
 
 const OrderItemCard = ({
@@ -50,6 +51,7 @@ const OrderItemCard = ({
   paid,
   branchId,
   preparationTime,
+  decisionAt,
   total = 0,
 }: Props) => {
   const statusColor = ORDER_STATUS_COLORS[status] || "#9ca3af";
@@ -129,6 +131,7 @@ const OrderItemCard = ({
         status={status}
         orderId={orderId}
         preparationTime={preparationTime || 0}
+        decisionAt={decisionAt}
       />
     </View>
   );
@@ -164,7 +167,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: Typography.small,
     fontFamily: fontStyle.regular,
-    textTransform:"capitalize",
+    textTransform: "capitalize",
   },
 
   orderDetails: {

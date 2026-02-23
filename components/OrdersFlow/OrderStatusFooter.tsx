@@ -8,6 +8,8 @@ type Props = {
   orderId: string;
   branchId: number;
   preparationTime: number;
+  decisionAt?: string | null;
+  createdAt?: string | null; // ✅ fallback support
 };
 
 export default function OrderStatusFooter({
@@ -15,7 +17,9 @@ export default function OrderStatusFooter({
   orderId,
   branchId,
   preparationTime,
+  decisionAt,
 }: Props) {
+  const createdAt = Date.now();
   switch (status) {
     case "pending":
       return <Preparing orderId={orderId} branchId={branchId} />;
@@ -26,6 +30,8 @@ export default function OrderStatusFooter({
           orderId={orderId}
           branchId={branchId}
           preparationTime={preparationTime}
+          decisionAt={decisionAt}
+          createdAt={createdAt}
         />
       );
 
@@ -34,10 +40,6 @@ export default function OrderStatusFooter({
 
     case "picked_up":
       return <Delivered />;
-
-    case "delivered":
-      return <Delivered />;
-
     default:
       return null;
   }

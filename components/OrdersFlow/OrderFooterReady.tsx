@@ -5,37 +5,54 @@ import { useOrderStore } from "@/store/orderStore";
 import { vendorOrderApi } from "@/api/orderFlow";
 
 type Props = {
-  preparationTime?: number; // in minutes
+  preparationTime?: number;
   orderId: string;
   branchId: number;
-  onMarkReady?: (orderId: string, branchId: number) => void;
+  decisionAt?: string | null;
+  createdAt?: string | null; // ✅ fallback support
 };
 
 export default function OrderFooterReady({
   preparationTime = 0,
   orderId,
   branchId,
-  onMarkReady,
+  decisionAt,
+  createdAt,
 }: Props) {
   const totalSeconds = preparationTime * 60;
 
-  const [secondsPassed, setSecondsPassed] = useState(0);
+  // One ticking clock per card (safe)
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setSecondsPassed((prev) => prev + 1);
+      setNow(Date.now());
     }, 1000);
 
     return () => clearInterval(interval);
   }, []);
 
+  // ✅ Use decisionAt first, fallback to createdAt
+  const startSource = decisionAt || createdAt;
+
+  if (!startSource) {
+    return null; // No valid start time
+  }
+
+  const startTime = new Date(startSource).getTime();
+
+  if (isNaN(startTime)) {
+    return null; // Invalid date safety
+  }
+
+  const secondsPassed = Math.floor((now - startTime) / 1000);
   const secondsLeft = totalSeconds - secondsPassed;
   const isExceeded = secondsLeft <= 0;
 
   const progress = useMemo(() => {
     if (totalSeconds === 0) return 1;
     return Math.min(secondsPassed / totalSeconds, 1);
-  }, [secondsPassed]);
+  }, [secondsPassed, totalSeconds]);
 
   const formatTime = (sec: number) => {
     const minutes = Math.floor(Math.abs(sec) / 60);
@@ -49,22 +66,18 @@ export default function OrderFooterReady({
     return "#16a34a";
   };
 
- const handleMarkReady = async () => {
-  try {
-    // 1️⃣ Optimistic update
-    useOrderStore.getState().updateStatus(orderId, "ready");
-
-    // 2️⃣ Call API
-    await vendorOrderApi.markVendorReady(Number(orderId));
-
-  } catch (error) {
-    console.log("Mark ready failed", error);
-  }
-};
+  const handleMarkReady = async () => {
+    try {
+      useOrderStore.getState().updateStatus(orderId, "ready");
+      const res = await vendorOrderApi.markVendorReady(Number(orderId));
+    } catch (error) {
+      console.log("Mark ready failed", error);
+    }
+  };
 
   return (
     <View style={styles.container}>
-      {/* ================= TIMER ================= */}
+      {/* TIMER */}
       <View style={styles.timerRow}>
         <Text style={styles.label}>
           {isExceeded ? "Preparation time exceeded" : "Preparing order"}
@@ -77,7 +90,7 @@ export default function OrderFooterReady({
         </Text>
       </View>
 
-      {/* ================= PROGRESS BAR ================= */}
+      {/* PROGRESS BAR */}
       <View style={styles.progressBackground}>
         <View
           style={[
@@ -90,7 +103,7 @@ export default function OrderFooterReady({
         />
       </View>
 
-      {/* ================= READY BUTTON ================= */}
+      {/* BUTTON */}
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={handleMarkReady}
@@ -106,6 +119,7 @@ export default function OrderFooterReady({
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     marginTop: Spacing.md,

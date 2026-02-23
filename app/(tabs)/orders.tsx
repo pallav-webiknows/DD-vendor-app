@@ -51,24 +51,20 @@ export default function Orders() {
     "preparing" | "ready" | "picked_up"
   >("preparing");
 
-
   const [loading, setLoading] = useState(false);
 
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const { width } = useWindowDimensions();
-const orders = useOrderStore((s) => s.orders);
-const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
-
-
+  const orders = useOrderStore((s) => s.orders);
+  const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
 
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
   useEffect(() => {
     if (!isOnline) return;
-    
 
     const fetchOrders = async () => {
       try {
@@ -77,11 +73,9 @@ const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
         const response = await vendorOrderApi.getVendorOrderStatus({
           branch_id: BRANCH_ID,
         });
-console.log("Order fetch response", response.data.data);
         if (response.data.success) {
           // setOrders(response.data.data || []);
           hydrateOrders(response?.data?.data || []);
-
         }
       } catch (error) {
         console.log("Order fetch error", error);
@@ -238,6 +232,7 @@ console.log("Order fetch response", response.data.data);
                 paid={order.payment?.paid}
                 total={order.payment?.total}
                 preparationTime={order.preparationTime}
+                decisionAt={order.decisionAt}
               />
             ))}
           </ScrollView>

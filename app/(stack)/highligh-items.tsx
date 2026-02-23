@@ -152,7 +152,7 @@ const HighLightItems = () => {
 
   /* -------------------- Render -------------------- */
 
-  const BASE_URL = "https://deardabba.webiknows.cloud/";
+  const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
   return (
     <GradientScreen>

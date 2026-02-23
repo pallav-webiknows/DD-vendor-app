@@ -106,7 +106,7 @@ const EditItemDetail = () => {
         item?.title && item.title.toLowerCase().includes(query.toLowerCase()),
     );
   }, [items, searchText]);
-  const BASE_URL = "https://deardabba.webiknows.cloud/";
+  const BASE_URL = "https://dd-backend.webiknows.cloud/";
   /* -------------------- Render -------------------- */
   return (
     <GradientScreen>

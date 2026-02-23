@@ -1,6 +1,12 @@
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { BlurView } from "expo-blur";
-import { StyleSheet, Text, View, Image, ImageSourcePropType } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  ImageSourcePropType,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 interface Props {
@@ -34,25 +40,16 @@ export function ToastUI({ text1, text2, type = "info", props }: Props) {
     <View style={styles.wrapper}>
       <BlurView intensity={60} tint="light" style={styles.container}>
         <View style={styles.content}>
-          
           {/* 👇 Image if provided, otherwise Icon */}
-         {imageSource ? (
-  <Image source={imageSource} style={styles.image} />
-) : (
-  <Ionicons name={icon as any} size={22} color={color} />
-)}
+          {imageSource ? (
+            <Image source={imageSource} style={styles.image} />
+          ) : (
+            <Ionicons name={icon as any} size={28} color={color} />
+          )}
 
           <View style={styles.textWrapper}>
-            {text1 && (
-              <Text style={[styles.title, { color }]}>
-                {text1}
-              </Text>
-            )}
-            {text2 && (
-              <Text style={styles.message}>
-                {text2}
-              </Text>
-            )}
+            {text1 && <Text style={[styles.title, { color }]}>{text1}</Text>}
+            {text2 && <Text style={styles.message}>{text2}</Text>}
           </View>
         </View>
       </BlurView>
@@ -80,7 +77,7 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 4,
     padding: Spacing.md,
   },
 
@@ -104,14 +101,11 @@ const styles = StyleSheet.create({
     fontSize: Typography.tiny,
     fontFamily: fontStyle.regular,
     color: Colors.textDark,
-    marginTop: 1,
   },
 });
 
-
-
-
-{/* <TouchableOpacity onPress={()=>{
+{
+  /* <TouchableOpacity onPress={()=>{
 Toast.show({
       type: "info",
       text1: "John Doe",
@@ -122,4 +116,5 @@ Toast.show({
     });
 }}>
   <Text>click</Text>
-</TouchableOpacity> */}
+</TouchableOpacity> */
+}

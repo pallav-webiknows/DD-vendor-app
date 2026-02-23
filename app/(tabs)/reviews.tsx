@@ -18,9 +18,7 @@ import {
   StyleSheet,
   Dimensions,
   ScrollView,
-
 } from "react-native";
-
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
@@ -28,18 +26,12 @@ const CARD_WIDTH = width * 0.75;
 const HORIZONTAL_PADDING = 8;
 const SPACING = 12;
 
-const ITEM_WIDTH =
-  (width - HORIZONTAL_PADDING * 2 - SPACING * 2) / 2.2;
+const ITEM_WIDTH = (width - HORIZONTAL_PADDING * 2 - SPACING * 2) / 2.2;
 export default function Reviews() {
   // const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [selectedReview, setSelectedReview] = useState<any>(null);
-  const {
-    reviews,
-    breakdown,
-    fetchReviews,
-    fetchBreakdown,
-    loading,
-  } = useReviewReportStore();
+  const { reviews, breakdown, fetchReviews, fetchBreakdown, loading } =
+    useReviewReportStore();
 
   useEffect(() => {
     fetchReviews({ branch_id: 4 });
@@ -83,6 +75,7 @@ export default function Reviews() {
           : "negative",
     foods: item.items?.map((food: any) => ({
       image: `https://dd-backend.webiknows.cloud/${food.item_image}`,
+      itemName: food.item_name,
     })),
     reply: item.reply_message || "",
   }));
@@ -158,9 +151,7 @@ export default function Reviews() {
                 paddingHorizontal: HORIZONTAL_PADDING,
                 paddingBottom: 20,
               }}
-              ItemSeparatorComponent={() => (
-                <View style={{ width: SPACING }} />
-              )}
+              ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
               renderItem={({ item }) => (
                 <FoodCard width={ITEM_WIDTH} {...item} />
               )}

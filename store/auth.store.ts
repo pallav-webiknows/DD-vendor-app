@@ -97,7 +97,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   verifyOtp: async ({ phone, otp, fcm_token }) => {
     const { isRegistered } = get();
-
+    console.log({ phone, otp, fcm_token, isRegistered });
     try {
       set({ authLoading: true });
 

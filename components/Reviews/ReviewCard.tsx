@@ -19,41 +19,31 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
       </Text>
 
       {/* Food images */}
-   {/* Food images */}
-<View style={styles.foodRow}>
-  {data.foods?.slice(0, 3).map((food: any, index: number) => {
-    const extraCount = data.foods.length - 3;
-    const isLastVisible = index === 2 && extraCount > 0;
+      {/* Food images */}
+      <View style={styles.foodRow}>
+        {data.foods?.slice(0, 3).map((food: any, index: number) => {
+          const extraCount = data.foods.length - 3;
+          const isLastVisible = index === 2 && extraCount > 0;
 
-    return (
-      <View
-        key={`${data.id}-food-${index}`}
-        style={styles.foodItem}
-      >
-        <View style={styles.imageWrapper}>
-          <Image
-            source={{ uri: food.image }}
-            style={styles.foodImg}
-          />
+          return (
+            <View key={`${data.id}-food-${index}`} style={styles.foodItem}>
+              <View style={styles.imageWrapper}>
+                <Image source={{ uri: food.image }} style={styles.foodImg} />
 
-          {isLastVisible && (
-            <View style={styles.overlay}>
-              <Text style={styles.overlayText}>
-                +{extraCount}
-              </Text>
+                {isLastVisible && (
+                  <View style={styles.overlay}>
+                    <Text style={styles.overlayText}>+{extraCount}</Text>
+                  </View>
+                )}
+              </View>
+
+              {food.itemName ? (
+                <Text style={styles.foodName}>{food.itemName}</Text>
+              ) : null}
             </View>
-          )}
-        </View>
-
-        {food.name ? (
-          <Text style={styles.foodName}>
-            {food.name}
-          </Text>
-        ) : null}
+          );
+        })}
       </View>
-    );
-  })}
-</View>
 
       {/* Rating */}
       <View style={styles.ratingRow}>
@@ -223,24 +213,24 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   imageWrapper: {
-  position: "relative",
-},
+    position: "relative",
+  },
 
-overlay: {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: "rgba(46, 55, 42, 0.6)",
-  justifyContent: "center",
-  alignItems: "center",
-  borderRadius:Radius.round,
-},
+  overlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(46, 55, 42, 0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: Radius.round,
+  },
 
-overlayText: {
-  color:Colors.textLight,
-  fontSize:Typography.body,
-  fontFamily: fontStyle.regular,
-},
+  overlayText: {
+    color: Colors.textLight,
+    fontSize: Typography.body,
+    fontFamily: fontStyle.regular,
+  },
 });

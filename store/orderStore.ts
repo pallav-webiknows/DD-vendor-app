@@ -1,6 +1,3 @@
-
-
-
 import { create } from "zustand";
 
 /* ================= TYPES ================= */
@@ -17,7 +14,8 @@ export type Order = {
   orderId: string;
   branchId: number;
   status: string;
-
+  decisionAt?: string | null;
+  preparationTime?: any | null;
   customerName: string;
   formattedTime: string;
 
@@ -58,35 +56,31 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
   sheetOpen: false,
 
   /* ================= HYDRATE (API MERGE) ================= */
-hydrateOrders: (incomingOrders) =>
-  set((state) => {
-    const merged = [...state.orders];
+  hydrateOrders: (incomingOrders) =>
+    set((state) => {
+      const merged = [...state.orders];
 
-    incomingOrders.forEach((incoming) => {
-      const index = merged.findIndex(
-        (o) => o.orderId === incoming.orderId
-      );
+      incomingOrders.forEach((incoming) => {
+        const index = merged.findIndex((o) => o.orderId === incoming.orderId);
 
-      if (index >= 0) {
-        // Preserve latest local status if it's different
-        merged[index] = {
-          ...merged[index],
-          ...incoming,
-        };
-      } else {
-        merged.push(incoming);
-      }
-    });
+        if (index >= 0) {
+          // Preserve latest local status if it's different
+          merged[index] = {
+            ...merged[index],
+            ...incoming,
+          };
+        } else {
+          merged.push(incoming);
+        }
+      });
 
-    return { orders: merged };
-  }),
+      return { orders: merged };
+    }),
 
   /* ================= UPSERT (SOCKET) ================= */
   upsertOrder: (order) =>
     set((state) => {
-      const index = state.orders.findIndex(
-        (o) => o.orderId === order.orderId
-      );
+      const index = state.orders.findIndex((o) => o.orderId === order.orderId);
 
       if (index >= 0) {
         const updated = [...state.orders];
@@ -101,7 +95,7 @@ hydrateOrders: (incomingOrders) =>
   updateStatus: (id, status) =>
     set((state) => ({
       orders: state.orders.map((o) =>
-        o.orderId === id ? { ...o, status } : o
+        o.orderId === id ? { ...o, status } : o,
       ),
     })),
 
