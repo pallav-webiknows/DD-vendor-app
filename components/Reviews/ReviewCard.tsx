@@ -5,6 +5,7 @@ import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { ms } from "react-native-size-matters";
 
 const ReviewCard = ({ data, width = 280, onReply }: any) => {
+  console.log("ReviewCard data", data);
   return (
     <View style={[styles.card, { width }]}>
       <Image source={{ uri: data.avatar }} style={styles.avatar} />
@@ -18,14 +19,41 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
       </Text>
 
       {/* Food images */}
-      <View style={styles.foodRow}>
-        {data.foods?.map((food: any) => (
-          <View key={food.name} style={styles.foodItem}>
-            <Image source={{ uri: food.image }} style={styles.foodImg} />
-            <Text style={styles.foodName}>{food.name}</Text>
-          </View>
-        ))}
+   {/* Food images */}
+<View style={styles.foodRow}>
+  {data.foods?.slice(0, 3).map((food: any, index: number) => {
+    const extraCount = data.foods.length - 3;
+    const isLastVisible = index === 2 && extraCount > 0;
+
+    return (
+      <View
+        key={`${data.id}-food-${index}`}
+        style={styles.foodItem}
+      >
+        <View style={styles.imageWrapper}>
+          <Image
+            source={{ uri: food.image }}
+            style={styles.foodImg}
+          />
+
+          {isLastVisible && (
+            <View style={styles.overlay}>
+              <Text style={styles.overlayText}>
+                +{extraCount}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {food.name ? (
+          <Text style={styles.foodName}>
+            {food.name}
+          </Text>
+        ) : null}
       </View>
+    );
+  })}
+</View>
 
       {/* Rating */}
       <View style={styles.ratingRow}>
@@ -194,4 +222,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 14,
   },
+  imageWrapper: {
+  position: "relative",
+},
+
+overlay: {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: "rgba(46, 55, 42, 0.6)",
+  justifyContent: "center",
+  alignItems: "center",
+  borderRadius:Radius.round,
+},
+
+overlayText: {
+  color:Colors.textLight,
+  fontSize:Typography.body,
+  fontFamily: fontStyle.regular,
+},
 });

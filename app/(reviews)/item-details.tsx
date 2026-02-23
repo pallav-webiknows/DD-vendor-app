@@ -73,7 +73,19 @@ const FOOD_ITEMS = [
 
 export default function AllReviews() {
   const { width } = useWindowDimensions();
-  const ITEM_WIDTH = width / 3 - 20;
+
+  /* ---------------- RESPONSIVE GRID ---------------- */
+
+  const NUM_COLUMNS =
+    width < 380 ? 2 :
+    width < 768 ? 3 : 4;
+
+  const HORIZONTAL_PADDING = 16;
+  const GAP = 12;
+
+  const ITEM_WIDTH =
+    (width - HORIZONTAL_PADDING * 2 - GAP * (NUM_COLUMNS - 1)) /
+    NUM_COLUMNS;
 
   const [activeType, setActiveType] = useState("most");
   const [activeCategory, setActiveCategory] = useState("all");
@@ -97,14 +109,14 @@ export default function AllReviews() {
   const filteredData = useMemo(() => {
     let data = [...FOOD_ITEMS];
 
-    // Most / Least Order
-    if (activeType === "most") {
-      data.sort((a, b) => b.orderCount - a.orderCount);
-    } else {
-      data.sort((a, b) => a.orderCount - b.orderCount);
-    }
+    // Sort by most / least ordered
+    data.sort((a, b) =>
+      activeType === "most"
+        ? b.orderCount - a.orderCount
+        : a.orderCount - b.orderCount
+    );
 
-    // Category Filter
+    // Category filter
     if (activeCategory !== "all") {
       data = data.filter((item) => item.category === activeCategory);
     }
@@ -133,10 +145,13 @@ export default function AllReviews() {
       <FlatList
         data={filteredData}
         keyExtractor={(item) => item.id}
-        numColumns={3}
+        numColumns={NUM_COLUMNS}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
-        columnWrapperStyle={{ justifyContent: "space-between" }}
+        columnWrapperStyle={{
+          gap: GAP,
+          marginBottom: GAP,
+        }}
         renderItem={({ item }) => (
           <FoodCard
             width={ITEM_WIDTH}
@@ -144,9 +159,7 @@ export default function AllReviews() {
             date={item.date}
             orderCount={item.orderCount}
             rating={item.rating}
-            image={
-              "https://images.unsplash.com/photo-1594007654729-407eedc4be65"
-            }
+            image="https://images.unsplash.com/photo-1594007654729-407eedc4be65"
           />
         )}
         ListEmptyComponent={<EmptyState />}
@@ -165,7 +178,9 @@ const EmptyState = () => (
       color={Colors.darkGreen}
     />
     <Text style={styles.emptyTitle}>No Items Found</Text>
-    <Text style={styles.emptySub}>Try changing category or order type</Text>
+    <Text style={styles.emptySub}>
+      Try changing category or order type
+    </Text>
   </View>
 );
 
@@ -195,4 +210,4 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     color: Colors.gray600,
   },
-});
+}); 

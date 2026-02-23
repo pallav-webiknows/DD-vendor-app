@@ -81,14 +81,30 @@ export const ENDPOINTS = {
     VENDOR_ORDER_STATUS: `/vendor-orders`,
   },
 
+  /* ================= ORDER REVIEWS ================= */
   REVIEW_FLOW: {
     GET_REVIEWS: `${vendorApi}/order/reviews`,
-    RESPOND_REVIEW: (id: number) => `${vendorApi}/replay/order/review/${id}`,
-    LIKE_REVIEW: (id: number) => `${vendorApi}/order/review/like/${id}`,
+    RESPOND_REVIEW: (id: number) =>
+      `${vendorApi}/replay/order/review/${id}`,
+    LIKE_REVIEW: (id: number) =>
+      `${vendorApi}/order/review/like/${id}`,
+    GET_REVIEW_BREAKDOWN: `${vendorApi}/order/reviews/breakdown`,
   },
 
+  /* ================= ITEM REVIEWS ================= */
+  ITEM_REVIEW_FLOW: {
+    GET_ITEM_REVIEWS: `${vendorApi}/item/reviews`,
+    LIKE_ITEM_REVIEW: (id: number) =>
+      `${vendorApi}/item/review/like/${id}`,
+    RESPOND_ITEM_REVIEW: (id: number) =>
+      `${vendorApi}/replay/item/review/${id}`,
+  },
+
+  /* ================= REPORTS & ANALYTICS ================= */
   REPORTS: {
     GET_INSIGHTS: `${vendorApi}/reports/insights`,
+    GET_MOST_ORDERED_ITEMS: `${vendorApi}/most/ordered/items`,
+    GET_LEAST_ORDERED_ITEMS: `${vendorApi}/least/ordered/items`,
   },
 
   PROFILE_MANAGEMENT: {

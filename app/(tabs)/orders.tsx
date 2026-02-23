@@ -51,7 +51,7 @@ export default function Orders() {
     "preparing" | "ready" | "picked_up"
   >("preparing");
 
-  // const [orders, setOrders] = useState<any[]>([]);
+
   const [loading, setLoading] = useState(false);
 
   const [showBanner, setShowBanner] = useState(true);
@@ -77,7 +77,7 @@ const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
         const response = await vendorOrderApi.getVendorOrderStatus({
           branch_id: BRANCH_ID,
         });
-
+console.log("Order fetch response", response.data.data);
         if (response.data.success) {
           // setOrders(response.data.data || []);
           hydrateOrders(response?.data?.data || []);
@@ -93,7 +93,6 @@ const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
 
     fetchOrders();
   }, [isOnline]);
-
   // ================================
   // FILTER BY ACTIVE TAB
   // ================================
@@ -127,7 +126,6 @@ const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
   return (
     <GradientScreen>
       <CommonHeader title="Orders" menuItems={menuItems as any} />
-
       {/* ONLINE / OFFLINE TOGGLE */}
       <View style={styles.toggleContainer}>
         <Text
@@ -149,7 +147,6 @@ const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
         {tabs.map((tab) => {
           const isActive = activeTab === tab.key;
           const isDisabled = !isOnline;
-
           return (
             <TouchableOpacity
               key={tab.key}

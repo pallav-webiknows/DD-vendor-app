@@ -13,15 +13,14 @@ import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CommonHeader from "@/components/common/stackHeader";
+import { router } from "expo-router";
 const { width, height } = Dimensions.get("window");
 
 const ReferApp = () => {
   return (
     <GradientScreen>
-      <SafeAreaView>
-        <StatusBar barStyle="light-content" />
-        <CommonHeader title="Refer app" />
-        {/* Cake Image */}
+      <SafeAreaView style={{ flex: 1, justifyContent: "space-between" }}>
+        <CommonHeader title="Refer app" onBackPress={()=>router.push("/(tabs)/profile")} />
         <View style={styles.imageWrapper}>
           <Image
             source={require("../../assets/png/refer.png")}
@@ -57,13 +56,12 @@ const styles = StyleSheet.create({
     marginTop: height * 0.05,
   },
   image: {
-    width: width * 0.55,
-    height: width * 0.55,
+    width: width * 0.8,
+    height: width * 0.8,
   },
   bottomContainer: {
     paddingHorizontal: 24,
-    paddingTop: 40,
-    paddingBottom: 40,
+    paddingBottom: 120,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     alignItems: "center",

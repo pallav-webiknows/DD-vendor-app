@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { Colors } from "@/theme";
+import { router } from "expo-router";
 
 const notifications = Array.from({ length: 9 }).map((_, index) => ({
   id: index.toString(),
@@ -44,7 +45,7 @@ const NotificationScreen = () => {
   return (
     <GradientScreen>
       <SafeAreaView style={styles.safeArea}>
-        <CommonHeader title="Notifications" />
+        <CommonHeader title="Notifications" onBackPress={()=>router.push("/(tabs)/profile")} />
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id}
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
   listContainer: {
     paddingTop: 10,
     paddingBottom: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: 26,
   },
   itemContainer: {
     flexDirection: "row",

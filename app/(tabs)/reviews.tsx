@@ -5,6 +5,8 @@ import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import ReviewCard from "@/components/Reviews/ReviewCard";
 import ReplyModal from "@/components/Reviews/ReviewReplay";
 import { Colors, fontStyle, Spacing, Typography } from "@/theme";
+import { useEffect } from "react";
+import { useReviewReportStore } from "@/store/reviewReport.store";
 
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -16,10 +18,9 @@ import {
   StyleSheet,
   Dimensions,
   ScrollView,
- 
+
 } from "react-native";
 
-import Toast from "react-native-toast-message";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
@@ -30,9 +31,61 @@ const SPACING = 12;
 const ITEM_WIDTH =
   (width - HORIZONTAL_PADDING * 2 - SPACING * 2) / 2.2;
 export default function Reviews() {
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS);
+  // const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [selectedReview, setSelectedReview] = useState<any>(null);
- 
+  const {
+    reviews,
+    breakdown,
+    fetchReviews,
+    fetchBreakdown,
+    loading,
+  } = useReviewReportStore();
+
+  useEffect(() => {
+    fetchReviews({ branch_id: 4 });
+    fetchBreakdown({ branch_id: 4 });
+  }, []);
+  const ratingData = breakdown?.breakdown || {};
+
+  const breakdownData = [
+    {
+      label: "5-star",
+      value: Number(ratingData["5"]?.percentage || 0),
+      color: "#8EC6E8",
+    },
+    {
+      label: "4-star",
+      value: Number(ratingData["4"]?.percentage || 0),
+      color: "#F28C8C",
+    },
+    {
+      label: "Below 3-star",
+      value:
+        Number(ratingData["1"]?.percentage || 0) +
+        Number(ratingData["2"]?.percentage || 0) +
+        Number(ratingData["3"]?.percentage || 0),
+      color: "#F2B35D",
+    },
+  ];
+
+  const mappedReviews = reviews.map((item) => ({
+    id: item.id.toString(),
+    name: item.user_name,
+    avatar: `https://i.pravatar.cc/150?u=${item.user_id}`,
+    comment: item.message,
+    rating: item.rating,
+    date: "", // if backend doesn’t give
+    sentiment:
+      item.rating >= 4
+        ? "positive"
+        : item.rating === 3
+          ? "neutral"
+          : "negative",
+    foods: item.items?.map((food: any) => ({
+      image: `https://dd-backend.webiknows.cloud/${food.item_image}`,
+    })),
+    reply: item.reply_message || "",
+  }));
   const handlePostReply = (replyText: string) => {
     setReviews((prev) =>
       prev.map((item) =>
@@ -53,11 +106,7 @@ export default function Reviews() {
           title="Your Weekly Rating Breakdown Review !!"
           subtitle="Top restaurants in your area have a menu score of 90%"
           date="Last updated on 01/10/2004"
-          data={[
-            { label: "5-star", value: 95, color: "#8EC6E8" },
-            { label: "4-star", value: 85, color: "#F28C8C" },
-            { label: "Below 3-star", value: 60, color: "#F2B35D" },
-          ]}
+          data={breakdownData}
         />
         <View style={styles.container}>
           <View style={styles.header}>
@@ -71,7 +120,7 @@ export default function Reviews() {
           </View>
 
           <FlatList
-            data={reviews}
+            data={mappedReviews.slice(0, 5)} // Show only first 5 reviews
             horizontal
             showsHorizontalScrollIndicator={false}
             keyExtractor={(item) => item.id}
@@ -99,23 +148,23 @@ export default function Reviews() {
             </TouchableOpacity>
           </View>
 
-          <View >
-<FlatList
-  data={MOST_ORDERED_ITEMS}
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  keyExtractor={(_, index) => index.toString()}
-  contentContainerStyle={{
-    paddingHorizontal: HORIZONTAL_PADDING,
-  }}
-  ItemSeparatorComponent={() => (
-    <View style={{ width: SPACING }} />
-  )}
-  renderItem={({ item }) => (
-    <FoodCard width={ITEM_WIDTH} {...item} />
-  )}
-/>
-            {/* {renderDots()} */}
+          <View style={{ paddingBottom: 20 }}>
+            <FlatList
+              data={MOST_ORDERED_ITEMS}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(_, index) => index.toString()}
+              contentContainerStyle={{
+                paddingHorizontal: HORIZONTAL_PADDING,
+                paddingBottom: 20,
+              }}
+              ItemSeparatorComponent={() => (
+                <View style={{ width: SPACING }} />
+              )}
+              renderItem={({ item }) => (
+                <FoodCard width={ITEM_WIDTH} {...item} />
+              )}
+            />
           </View>
         </View>
         <ReplyModal
@@ -131,7 +180,7 @@ export default function Reviews() {
 const styles = StyleSheet.create({
   container: {
     paddingTop: 20,
-    paddingHorizontal:Spacing.lg,
+    paddingHorizontal: Spacing.lg,
   },
   sectionContainer: {
     paddingHorizontal: 16,
@@ -157,11 +206,11 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
   },
   carouselWrapper: {
-     width: "100%",
+    width: "100%",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: HORIZONTAL_PADDING,
-    backgroundColor:"red",
+    backgroundColor: "red",
   },
   carouselItem: {
     flex: 1,

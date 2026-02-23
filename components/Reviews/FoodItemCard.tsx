@@ -57,7 +57,7 @@ export default FoodCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor:Colors.lightBackground,
+    backgroundColor:Colors.green50,
     borderRadius: Radius.sm,
     paddingVertical:Spacing.sm,
     paddingHorizontal:Spacing.md,

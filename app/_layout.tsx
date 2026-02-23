@@ -4,9 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
-import FirebaseMessagingService from "@/service/pushNotificationService"; // adjust path
+// import FirebaseMessagingService from "@/service/pushNotificationService"; 
 import { useRef } from "react";
-// import { usePushNotifications } from "@/hooks/usePush";
 import {
   useFonts,
   Poppins_400Regular,
@@ -61,25 +60,25 @@ export default function RootLayout() {
     return unsub;
   }, []);
 
-  useEffect(() => {
-    async function initFCM() {
-      const permission = await FirebaseMessagingService.requestPermission();
+  // useEffect(() => {
+  //   async function initFCM() {
+  //     const permission = await FirebaseMessagingService.requestPermission();
 
-      if (!permission) {
-        console.log("❌ Permission not granted");
-        return;
-      }
+  //     if (!permission) {
+  //       console.log("❌ Permission not granted");
+  //       return;
+  //     }
 
-      await FirebaseMessagingService.getFCMToken();
+  //     await FirebaseMessagingService.getFCMToken();
 
-      FirebaseMessagingService.listenForeground();
-      FirebaseMessagingService.listenNotificationOpened();
-      FirebaseMessagingService.listenTokenRefresh();
-      FirebaseMessagingService.checkInitialNotification();
-    }
+  //     FirebaseMessagingService.listenForeground();
+  //     FirebaseMessagingService.listenNotificationOpened();
+  //     FirebaseMessagingService.listenTokenRefresh();
+  //     FirebaseMessagingService.checkInitialNotification();
+  //   }
 
-    initFCM();
-  }, []);
+  //   initFCM();
+  // }, []);
 
   /* ---------------- BOOTSTRAP ---------------- */
   useEffect(() => {

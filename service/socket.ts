@@ -7,8 +7,8 @@ let socket: Socket | null = null;
 export const connectVendorSocket = (vendorId: string, branchId: string) => {
   if (socket?.connected) return;
 
-  socket = io("http://192.168.1.66:3001", {
-    transports: ["websocket"],
+  socket = io("https://dd-backend.webiknows.cloud", {
+ transports: ["polling", "websocket"],
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,

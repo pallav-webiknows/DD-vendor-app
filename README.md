@@ -4,6 +4,7 @@ npx expo run:android
 # or
 
 npx expo run:ios
+npx expo start --clear
 
 expo app start
 npx expo start
