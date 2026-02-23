@@ -26,7 +26,7 @@ import Toast from "react-native-toast-message";
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
 type MpinLoginStep = "MPIN" | "TERMS";
 const OTP_TIMER = 60;
-const OtpBasedLoginForm = async ({ setIsMpinLogin }: any) => {
+const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const phone = useField();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
@@ -35,7 +35,16 @@ const OtpBasedLoginForm = async ({ setIsMpinLogin }: any) => {
   const isPhoneValid = phone.value.length === 10;
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
   const isOtpComplete = otp.every((d) => d !== "");
-  const token = await fcmTokenStorage.getToken();
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadToken = async () => {
+      const t = await fcmTokenStorage.getToken();
+      setToken(t);
+    };
+
+    loadToken();
+  }, []);
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
@@ -72,7 +81,7 @@ const OtpBasedLoginForm = async ({ setIsMpinLogin }: any) => {
       await verifyOtp({
         phone: phone.value,
         otp: otp.join(""),
-        fcm_token: token,
+        fcm_token: token ?? "",
       });
       Toast.show({
         type: "success",

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { authApi, vendorApi } from "@/api";
-import { saveToken, getToken, removeToken } from "@/utils/storage";
+import { saveToken, getToken, removeToken, clearBranch } from "@/utils/storage";
+import fcmTokenStorage from "@/utils/fcmTokenStorage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface User {
   id: number;
@@ -165,6 +167,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async () => {
     await removeToken();
+    await fcmTokenStorage.removeToken();
+    await clearBranch();
+    await AsyncStorage.clear();
     set({
       token: null,
       user: null,

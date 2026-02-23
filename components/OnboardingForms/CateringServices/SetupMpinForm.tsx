@@ -4,6 +4,7 @@ import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import Toast from "react-native-toast-message";
 
 const MPIN_LENGTH = 4;
 
@@ -14,7 +15,7 @@ type StepFormProps = {
 const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
   const [mpin, setMpin] = useState<string[]>(Array(MPIN_LENGTH).fill(""));
   const [confirmMpin, setConfirmMpin] = useState<string[]>(
-    Array(MPIN_LENGTH).fill("")
+    Array(MPIN_LENGTH).fill(""),
   );
   const [error, setError] = useState("");
 
@@ -33,8 +34,13 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
 
     try {
       setError("");
-      await addVendorMpin(Number(mpinValue)); // ✅ API CALL
-      onSuccess(); // ✅ move onboarding forward
+      const res = await addVendorMpin(Number(mpinValue));
+      Toast.show({
+        type: "success",
+        text1: `${res?.message}`,
+      });
+
+      onSuccess();
     } catch (e) {
       setError("Failed to set MPIN. Try again.");
     }

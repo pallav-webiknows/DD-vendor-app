@@ -17,10 +17,12 @@ const menuItems = [
   {
     label: "Notification",
     icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/notifications-screen"),
   },
   {
     label: "My Payment",
     icon: <MaterialIcons name="payments" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/payment-screen"),
   },
   {
     label: "Transfer Ownership",
@@ -37,10 +39,12 @@ const menuItems = [
   {
     label: "Refer App",
     icon: <Ionicons name="share-social-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/refer-app"),
   },
   {
     label: "Terms",
     icon: <Ionicons name="document-text-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/term-conditions"),
   },
   {
     label: "Help & Support",
@@ -122,6 +126,7 @@ const ProfileScreen = () => {
             icon={item.icon}
             label={item.label}
             size={itemSize}
+            onPress={item.onPress}
           />
         ))}
       </View>
@@ -155,7 +160,7 @@ export default ProfileScreen;
 /* ---------------------------------- */
 /* Reusable Menu Item */
 /* ---------------------------------- */
-const MenuItem = ({ icon, label, size }) => {
+const MenuItem = ({ icon, label, size, onPress }) => {
   return (
     <TouchableOpacity
       style={[
@@ -167,6 +172,7 @@ const MenuItem = ({ icon, label, size }) => {
         },
       ]}
       activeOpacity={0.85}
+      onPress={onPress}
     >
       <View style={styles.iconWrapper}>{icon}</View>
       <Text style={styles.menuText}>{label}</Text>
