@@ -79,23 +79,21 @@ export const ENDPOINTS = {
     VENDOR_ORDER_HISTORY: `/vendor-orders/history`,
     MARK_VENDOR_READY: (id: number) => `/vendor-order/ready/${id}`,
     VENDOR_ORDER_STATUS: `/vendor-orders`,
+    VENDOR_ONLiNE_STATUS: `${vendorApi}/online-offline`,
   },
 
   /* ================= ORDER REVIEWS ================= */
   REVIEW_FLOW: {
     GET_REVIEWS: `${vendorApi}/order/reviews`,
-    RESPOND_REVIEW: (id: number) =>
-      `${vendorApi}/replay/order/review/${id}`,
-    LIKE_REVIEW: (id: number) =>
-      `${vendorApi}/order/review/like/${id}`,
+    RESPOND_REVIEW: (id: number) => `${vendorApi}/replay/order/review/${id}`,
+    LIKE_REVIEW: (id: number) => `${vendorApi}/order/review/like/${id}`,
     GET_REVIEW_BREAKDOWN: `${vendorApi}/order/reviews/breakdown`,
   },
 
   /* ================= ITEM REVIEWS ================= */
   ITEM_REVIEW_FLOW: {
     GET_ITEM_REVIEWS: `${vendorApi}/item/reviews`,
-    LIKE_ITEM_REVIEW: (id: number) =>
-      `${vendorApi}/item/review/like/${id}`,
+    LIKE_ITEM_REVIEW: (id: number) => `${vendorApi}/item/review/like/${id}`,
     RESPOND_ITEM_REVIEW: (id: number) =>
       `${vendorApi}/replay/item/review/${id}`,
   },

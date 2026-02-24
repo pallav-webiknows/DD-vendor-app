@@ -11,14 +11,27 @@ export const getToken = () => SecureStore.getItemAsync(TOKEN_KEY);
 export const removeToken = () => SecureStore.deleteItemAsync(TOKEN_KEY);
 
 export const saveBranch = async (branch: any) => {
-  await AsyncStorage.setItem(BRANCH_KEY, JSON.stringify(branch));
+  try {
+    await AsyncStorage.setItem(BRANCH_KEY, JSON.stringify(branch));
+  } catch (error) {
+    console.log("Error saving branch:", error);
+  }
 };
 
 export const getBranch = async () => {
-  const data = await AsyncStorage.getItem(BRANCH_KEY);
-  return data ? JSON.parse(data) : null;
+  try {
+    const data = await AsyncStorage.getItem(BRANCH_KEY);
+    return data ? JSON.parse(data) : null;
+  } catch (error) {
+    console.log("Error getting branch:", error);
+    return null;
+  }
 };
 
 export const clearBranch = async () => {
-  await AsyncStorage.removeItem(BRANCH_KEY);
+  try {
+    await AsyncStorage.removeItem(BRANCH_KEY);
+  } catch (error) {
+    console.log("Error clearing branch:", error);
+  }
 };

@@ -15,13 +15,11 @@ import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import Carousel from "react-native-reanimated-carousel";
 import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
-
+import { getBranch, saveBranch } from "@/utils/storage";
 import { Colors, fontStyle, Spacing } from "@/theme";
 import { router } from "expo-router";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { useOrderStore } from "@/store/orderStore";
-
-const BRANCH_ID = 4;
 
 const menuItems = [
   {
@@ -46,6 +44,7 @@ const banners = [
 ];
 
 export default function Orders() {
+  const [branch, setBranch] = useState<any>(null);
   const [isOnline, setIsOnline] = useState(false);
   const [activeTab, setActiveTab] = useState<
     "preparing" | "ready" | "picked_up"
@@ -59,10 +58,22 @@ export default function Orders() {
   const { width } = useWindowDimensions();
   const orders = useOrderStore((s) => s.orders);
   const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
-
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
+
+  useEffect(() => {
+    const loadBranch = async () => {
+      const storedBranch = await getBranch();
+      if (storedBranch) {
+        setBranch(storedBranch);
+        setIsOnline(!!storedBranch.isOnline);
+      }
+    };
+
+    loadBranch();
+  }, []);
+
   useEffect(() => {
     if (!isOnline) return;
 
@@ -71,7 +82,7 @@ export default function Orders() {
         setLoading(true);
 
         const response = await vendorOrderApi.getVendorOrderStatus({
-          branch_id: BRANCH_ID,
+          branch_id: branch?.id,
         });
         if (response.data.success) {
           // setOrders(response.data.data || []);
@@ -90,6 +101,29 @@ export default function Orders() {
   // ================================
   // FILTER BY ACTIVE TAB
   // ================================
+
+  const MarkOnlineStatus = async (online: boolean) => {
+    if (!branch?.id) return;
+
+    try {
+      setLoading(true);
+
+      await vendorOrderApi.setVendorOnlineStatus(online, branch.id);
+
+      const updatedBranch = {
+        ...branch,
+        isOnline: online ? 1 : 0,
+      };
+
+      setBranch(updatedBranch);
+      await saveBranch(updatedBranch);
+      setIsOnline(online);
+    } catch (error) {
+      console.log("Error updating online status:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => order.status === activeTab);
   }, [orders, activeTab]);
@@ -130,7 +164,8 @@ export default function Orders() {
 
         <Switch
           value={isOnline}
-          onValueChange={setIsOnline}
+          disabled={!branch}
+          onValueChange={MarkOnlineStatus}
           trackColor={{ false: "#ccc", true: "#A5D6A7" }}
           thumbColor={isOnline ? "#2E7D32" : "#f4f3f4"}
         />
@@ -233,6 +268,7 @@ export default function Orders() {
                 total={order.payment?.total}
                 preparationTime={order.preparationTime}
                 decisionAt={order.decisionAt}
+                delivery={order.deliveryAgentDetails}
               />
             ))}
           </ScrollView>

@@ -27,6 +27,7 @@
       "usesCleartextTraffic": true,
       "package": "com.vendor.deardabba",
       "permissions": [
+        "INTERNET",
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
       ],

@@ -13,4 +13,9 @@ export const vendorOrderApi = {
 
   getVendorOrderStatus: (params?: any) =>
     api.get(ENDPOINTS.VENDOR_ORDER_FLOW.VENDOR_ORDER_STATUS, { params }),
+  setVendorOnlineStatus: (isOnline: boolean, branchId: number) =>
+    api.put(ENDPOINTS.VENDOR_ORDER_FLOW.VENDOR_ONLiNE_STATUS, {
+      is_online: isOnline,
+      branch_id: branchId,
+    }),
 };

@@ -31,6 +31,8 @@ const Index = () => {
           id: b.id,
           name: b.branch_name,
           address: b.address,
+          isOnline: b.is_online,
+          vendorId: b.vendor_id,
         }));
 
         setBranches(formatted.length ? formatted : dummyBranches);
@@ -43,12 +45,10 @@ const Index = () => {
 
     fetchBranches();
   }, []);
-  /* ================= LOADING STATE ================= */
 
   if (loading) {
     return <AppLoader label="Branch's Loading..." />;
   }
-
   return (
     <GradientScreen>
       <View style={{ flex: 1 }}>

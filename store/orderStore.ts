@@ -2,6 +2,15 @@ import { create } from "zustand";
 
 /* ================= TYPES ================= */
 
+export type Delivery = {
+  id: number;
+  name: string;
+  phone: string;
+  vehicle?: {
+    licencePlate: string;
+    model: string;
+  };
+};
 export type OrderItem = {
   id: string;
   name: string;
@@ -24,7 +33,7 @@ export type Order = {
     paid: boolean;
     mode: string;
   };
-
+  deliveryAgentDetails?: Delivery | null;
   instructions?: string | null;
   items: OrderItem[];
 };

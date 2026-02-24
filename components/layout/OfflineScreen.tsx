@@ -66,8 +66,8 @@ export default function NetworkStatusBar() {
         <View style={styles.content}>
           <Ionicons
             name={isConnected ? "wifi" : "wifi-outline"}
-            size={14}
-            color="#fff"
+            size={20}
+            color={Colors.textLight}
           />
 
           <Text style={styles.text}>
@@ -93,6 +93,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
+    gap: 6,
   },
   text: {
     color: Colors.textLight,

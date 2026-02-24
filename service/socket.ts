@@ -5,20 +5,22 @@ import { useOrderStore } from "@/store/orderStore";
 let socket: Socket | null = null;
 
 export const connectVendorSocket = (vendorId: string, branchId: string) => {
-  if (socket?.connected) return;
+  if (socket) return;
 
   socket = io("https://dd-backend.webiknows.cloud", {
- transports: ["polling", "websocket"],
+    transports: ["polling", "websocket"],
+    // transports: ["websocket"],
     reconnection: true,
     reconnectionAttempts: Infinity,
-    reconnectionDelay: 1000,
-    forceNew: true,
+    reconnectionDelay: 2000,
+    forceNew: false,
   });
 
   /* ================= CONNECT ================= */
 
   socket.on("connect", () => {
-    console.log("🟢 Vendor socket connected");
+    console.log("🟢 Connected:", socket?.id);
+
     const vendorNumber = Number(vendorId);
     const branchNumber = Number(branchId);
     socket?.emit("register", {
@@ -39,30 +41,39 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
   socket.on("disconnect", () => {
     console.log("🔴 Vendor socket disconnected");
   });
+  socket.on("connect_error", (err) => {
+    console.log("❌ Connect error:", err.message);
+  });
 
+  socket.on("error", (err) => {
+    console.log("❌ Socket error:", err);
+  });
   socket.on("NEW_ORDER", async (order) => {
     console.log("🆕 New order received", order);
     // useOrderStore.getState().addOrder(order);
-     useOrderStore.getState().upsertOrder(order);
+    useOrderStore.getState().upsertOrder(order);
   });
 
   socket.on("STATUS_UPDATE", (order) => {
     // useOrderStore.getState().updateOrderStatus(orderId, status);
-     useOrderStore.getState().upsertOrder(order);
+    useOrderStore.getState().upsertOrder(order);
   });
 
   socket.on("DELIVERY_ASSIGNED", (data) => {
-  console.log("Delivery Assigned:", data);
+    console.log("Delivery Assigned:", data);
 
-  // useOrderStore.getState().updateOrder({
-  //   orderId: data.orderId,
-  //   status: data.status,
-  //   delivery: data.delivery,
-  // });
-});
+    const normalizedDelivery = {
+      id: data.delivery.id,
+      name: data.delivery.name,
+      phone: data.delivery.phone,
+      vehicle: data.delivery.vehicle,
+    };
 
+    useOrderStore
+      .getState()
+      .updateOrderDelivery(data.orderId, normalizedDelivery);
+  });
 };
-
 
 export const disconnectVendorSocket = () => {
   socket?.removeAllListeners();

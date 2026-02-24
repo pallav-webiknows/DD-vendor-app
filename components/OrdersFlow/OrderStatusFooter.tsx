@@ -9,7 +9,16 @@ type Props = {
   branchId: number;
   preparationTime: number;
   decisionAt?: string | null;
-  createdAt?: string | null; // ✅ fallback support
+  createdAt?: string | null;
+  delivery?: {
+    id: number;
+    name: string;
+    phone: string;
+    vehicle?: {
+      licencePlate: string;
+      model: string;
+    };
+  } | null;
 };
 
 export default function OrderStatusFooter({
@@ -18,6 +27,7 @@ export default function OrderStatusFooter({
   branchId,
   preparationTime,
   decisionAt,
+  delivery,
 }: Props) {
   const createdAt = Date.now();
   switch (status) {
@@ -36,7 +46,9 @@ export default function OrderStatusFooter({
       );
 
     case "ready":
-      return <PickedUp />;
+      return (
+        <PickedUp orderId={orderId} branchId={branchId} delivery={delivery} />
+      );
 
     case "picked_up":
       return <Delivered />;

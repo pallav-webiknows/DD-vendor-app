@@ -192,7 +192,8 @@ const DineInSetup = () => {
             <Text style={styles.sectionTitle}>{current.title}</Text>
 
             <Switch
-           
+              trackColor={{ false: "#ccc", true: "#A5D6A7" }}
+              thumbColor={mode === "weekend" ? "#2E7D32" : "#f4f3f4"}
               value={mode === "weekend"}
               onValueChange={(v) => {
                 setMode(v ? "weekend" : "weekday");
@@ -324,8 +325,6 @@ const DineInSetup = () => {
             value={facilities}
             onChange={setFacilities}
           />
-
-  
 
           {errors.images && (
             <Text style={styles.errorText}>{errors.images}</Text>
