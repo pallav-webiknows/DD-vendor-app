@@ -19,6 +19,7 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
@@ -30,15 +31,29 @@ const ITEM_WIDTH = (width - HORIZONTAL_PADDING * 2 - SPACING * 2) / 2.2;
 export default function Reviews() {
   // const [reviews, setReviews] = useState(INITIAL_REVIEWS);
   const [selectedReview, setSelectedReview] = useState<any>(null);
-  const { reviews, breakdown, fetchReviews, fetchBreakdown, loading } =
-    useReviewReportStore();
-
+  const {
+    reviews,
+    breakdown,
+    mostOrderedItems,
+    fetchReviews,
+    fetchBreakdown,
+    fetchMostOrderedItems,
+    loading,
+  } = useReviewReportStore();
+  const { replyToReview } = useReviewReportStore();
   useEffect(() => {
     fetchReviews({ branch_id: 4 });
     fetchBreakdown({ branch_id: 4 });
+    fetchMostOrderedItems({ branch_id: 4 });
   }, []);
   const ratingData = breakdown?.breakdown || {};
-
+  const mappedMostOrdered = mostOrderedItems.map((item: any) => ({
+    name: item.title,
+    orderCount: Number(item.total_orders),
+    rating: item.rating ?? 0, // fallback if null
+    discount: item.discount,
+    image: `https://dd-backend.webiknows.cloud/${item.image?.replace(/\\/g, "/")}`,
+  }));
   const breakdownData = [
     {
       label: "5-star",
@@ -63,7 +78,8 @@ export default function Reviews() {
   const mappedReviews = reviews.map((item) => ({
     id: item.id.toString(),
     name: item.user_name,
-    avatar: `https://i.pravatar.cc/150?u=${item.user_id}`,
+    order_id: item.order_id,
+    avatar: `https://images.unsplash.com/photo-1528892952291-009c663ce843`,
     comment: item.message,
     rating: item.rating,
     date: "", // if backend doesn’t give
@@ -79,13 +95,23 @@ export default function Reviews() {
     })),
     reply: item.reply_message || "",
   }));
-  const handlePostReply = (replyText: string) => {
-    setReviews((prev) =>
-      prev.map((item) =>
-        item.id === selectedReview.id ? { ...item, reply: replyText } : item,
-      ),
-    );
-    setSelectedReview(null);
+  const handlePostReply = async (replyText: string) => {
+    if (!selectedReview) return;
+
+    const res = await replyToReview(selectedReview.order_id, replyText);
+
+    if (res?.success) {
+      Toast.show({
+        text1: "Reply posted successfully",
+        type: "success",
+      });
+      setSelectedReview(null);
+    } else {
+      Toast.show({
+        text1: "Something went wrong",
+        type: "error",
+      });
+    }
   };
 
   return (
@@ -120,7 +146,7 @@ export default function Reviews() {
             snapToInterval={CARD_WIDTH + SPACING}
             decelerationRate="fast"
             snapToAlignment="start"
-            contentContainerStyle={{ paddingLeft: 16, paddingRight: 8 }}
+            contentContainerStyle={{ paddingLeft: 8, paddingRight: 8 }}
             ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
             renderItem={({ item }) => (
               <ReviewCard
@@ -143,7 +169,7 @@ export default function Reviews() {
 
           <View style={{ paddingBottom: 20 }}>
             <FlatList
-              data={MOST_ORDERED_ITEMS}
+              data={mappedMostOrdered}
               horizontal
               showsHorizontalScrollIndicator={false}
               keyExtractor={(_, index) => index.toString()}

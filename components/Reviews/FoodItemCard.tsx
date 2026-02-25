@@ -6,7 +6,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { ms, Scale } from "react-native-size-matters";
 
-const FoodCard = ({ name, date, orderCount, rating, image, width }) => {
+const FoodCard = ({
+  name,
+  date,
+  orderCount,
+  rating,
+  image,
+  width,
+  discount = 0,
+}) => {
   const renderStars = () => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -44,10 +52,20 @@ const FoodCard = ({ name, date, orderCount, rating, image, width }) => {
 
       <Text style={styles.name}>{name}</Text>
 
-      <Text style={styles.subText}>
-        {date} • {orderCount} order
-      </Text>
-
+      <Text style={styles.subText}>{orderCount} order</Text>
+      {discount > 0 && (
+        <View style={styles.discountBadge}>
+          <Text
+            style={{
+              color: Colors.textLight,
+              fontFamily: fontStyle.regular,
+              fontSize: Typography.tiny,
+            }}
+          >
+            {discount}% OFF
+          </Text>
+        </View>
+      )}
       <View style={styles.ratingContainer}>{renderStars()}</View>
     </View>
   );
@@ -57,10 +75,10 @@ export default FoodCard;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor:Colors.green50,
+    backgroundColor: Colors.green50,
     borderRadius: Radius.sm,
-    paddingVertical:Spacing.sm,
-    paddingHorizontal:Spacing.md,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
@@ -68,26 +86,36 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-image: {
-  width: "100%",
-  aspectRatio: 1,
-  borderRadius: Radius.sm,
-  resizeMode: "cover",
-  marginBottom: 10,
-},
+  image: {
+    width: "100%",
+    aspectRatio: 1,
+    borderRadius: Radius.sm,
+    resizeMode: "cover",
+    marginBottom: 10,
+  },
   name: {
-    fontSize:Typography.body,
+    fontSize: Typography.small,
     color: Colors.textDark,
-    fontFamily:fontStyle.regular,
+    fontFamily: fontStyle.regular,
     marginBottom: 4,
   },
   subText: {
     fontSize: Typography.tiny,
     color: Colors.gray600,
     marginBottom: 8,
-    fontFamily:fontStyle.regular
+    fontFamily: fontStyle.regular,
   },
   ratingContainer: {
     flexDirection: "row",
+  },
+  discountBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 6,
+    color: "#fff",
+    paddingVertical: 3,
+    borderRadius: Radius.xs,
   },
 });

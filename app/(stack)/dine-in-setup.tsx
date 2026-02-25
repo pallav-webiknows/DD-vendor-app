@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -16,11 +16,13 @@ import { SelectionItem, SliderInput } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import ImageUploadButton from "@/components/common/ImageUploadButton";
-import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
 
 import Toast from "react-native-toast-message";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
+import { useDiningStore } from "@/store/diningStore";
+import { api } from "@/api/client";
+import { ENDPOINTS } from "@/api/endpoints";
 
 /* ------------------------------------------------ */
 /* CONFIG */
@@ -50,6 +52,9 @@ const DISCOUNT_OPTIONS = [
 /* ------------------------------------------------ */
 
 const DineInSetup = () => {
+  const { createDiningSetup, loading, success, error, reset } =
+    useDiningStore();
+
   const [mode, setMode] = useState<"weekday" | "weekend">("weekday");
 
   const [openingTime, setOpeningTime] = useState(new Date());
@@ -58,34 +63,52 @@ const DineInSetup = () => {
   const [discount, setDiscount] = useState(10);
   const [discountFor, setDiscountFor] = useState<string[]>([]);
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
+
   const [about, setAbout] = useState("");
   const [facilities, setFacilities] = useState("");
+  const [maxGuests, setMaxGuests] = useState("");
+
   const [images, setImages] = useState<any[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const current = CONFIG[mode];
   const { width } = useWindowDimensions();
 
-  const CONTAINER_PADDING = 16 * 2; // same as content padding
-  const GAP = 12; // space between items
-  const NUM_COLUMNS = 3;
-
-  const itemSize =
-    (width - CONTAINER_PADDING - GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
   /* ------------------------------------------------ */
   /* HELPERS */
   /* ------------------------------------------------ */
 
-  const toggleDay = useCallback((day: string) => {
-    setSelectedDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
-    );
-  }, []);
+  const formatTime = (d: Date) => d.toTimeString().slice(0, 8);
+
+  const toggleDay = useCallback(
+    (day: string) => {
+      setSelectedDays((prev) => {
+        const updated = prev.includes(day)
+          ? prev.filter((d) => d !== day)
+          : [...prev, day];
+
+        if (errors.days) {
+          setErrors((prev) => ({ ...prev, days: "" }));
+        }
+
+        return updated;
+      });
+    },
+    [errors.days],
+  );
 
   const toggleDiscount = (value: string) => {
-    setDiscountFor((prev) =>
-      prev.includes(value) ? prev.filter((d) => d !== value) : [...prev, value],
-    );
+    setDiscountFor((prev) => {
+      const updated = prev.includes(value)
+        ? prev.filter((d) => d !== value)
+        : [...prev, value];
+
+      if (errors.discountFor) {
+        setErrors((prev) => ({ ...prev, discountFor: "" }));
+      }
+
+      return updated;
+    });
   };
 
   const addImage = (file: any) => {
@@ -94,15 +117,6 @@ const DineInSetup = () => {
       setErrors((prev) => ({ ...prev, images: "" }));
     }
   };
-
-  const formatTime = (d: Date) => d.toTimeString().slice(0, 8);
-
-  /* ------------------------------------------------ */
-  /* SELECT ALL */
-  /* ------------------------------------------------ */
-
-  const allDaysSelected = selectedDays.length === current.days.length;
-  const allDiscountSelected = discountFor.length === DISCOUNT_OPTIONS.length;
 
   /* ------------------------------------------------ */
   /* VALIDATION */
@@ -120,15 +134,23 @@ const DineInSetup = () => {
     }
 
     if (!discountFor.length) {
-      newErrors.discountFor = "Select discount type";
+      newErrors.discountFor = "Select at least one discount type";
     }
 
-    if (!discount || discount <= 0) {
-      newErrors.discount = "Enter valid discount";
+    if (discount <= 0 || discount > 100) {
+      newErrors.discount = "Discount must be between 1–100";
+    }
+
+    if (!maxGuests || isNaN(Number(maxGuests))) {
+      newErrors.maxGuests = "Enter valid guest capacity";
     }
 
     if (!about.trim()) {
       newErrors.about = "About section is required";
+    }
+
+    if (!facilities.trim()) {
+      newErrors.facilities = "Facilities is required";
     }
 
     if (!images.length) {
@@ -136,15 +158,29 @@ const DineInSetup = () => {
     }
 
     setErrors(newErrors);
-
     return Object.keys(newErrors).length === 0;
   };
 
   /* ------------------------------------------------ */
   /* SUBMIT */
   /* ------------------------------------------------ */
+  const resetForm = () => {
+    setMode("weekday");
+    setOpeningTime(new Date());
+    setClosingTime(new Date());
 
-  const handleSave = () => {
+    setDiscount(10);
+    setDiscountFor([]);
+    setSelectedDays([]);
+
+    setAbout("");
+    setFacilities("");
+    setMaxGuests("");
+
+    setImages([]);
+    setErrors({});
+  };
+  const handleSave = async () => {
     if (!validate()) {
       Toast.show({
         type: "error",
@@ -152,30 +188,48 @@ const DineInSetup = () => {
       });
       return;
     }
-
-    const payload = {
+    await createDiningSetup({
       type: mode,
-      opening_time: formatTime(openingTime),
-      closing_time: formatTime(closingTime),
       discount_percentage: discount,
       discount_for: discountFor,
       days: selectedDays.map((d) => d.toLowerCase()),
-      about: about.trim(),
-      facilities: facilities.trim(),
+      start_time: formatTime(openingTime),
+      end_time: formatTime(closingTime),
+      about_us: about.trim(),
+      available_facilities: facilities.trim(),
+      maximum_guest_count: Number(maxGuests),
       images,
-    };
-
-    console.log("FINAL PAYLOAD =>", payload);
-
-    Toast.show({
-      type: "success",
-      text1: "Dining setup saved 🎉",
     });
   };
 
   /* ------------------------------------------------ */
+  /* STORE RESPONSE HANDLING */
+  /* ------------------------------------------------ */
+
+  useEffect(() => {
+    if (success) {
+      Toast.show({
+        type: "success",
+        text1: "Dining setup created successfully 🎉",
+      });
+      resetForm();
+      reset();
+    }
+
+    if (error) {
+      Toast.show({
+        type: "error",
+        text1: error,
+      });
+    }
+  }, [success, error]);
+
+  /* ------------------------------------------------ */
   /* UI */
   /* ------------------------------------------------ */
+
+  const allDaysSelected = selectedDays.length === current.days.length;
+  const allDiscountSelected = discountFor.length === DISCOUNT_OPTIONS.length;
 
   return (
     <GradientScreen>
@@ -204,7 +258,7 @@ const DineInSetup = () => {
           </View>
 
           {/* Time */}
-          <Text style={styles.sectionTitle}>Add your working Time</Text>
+          <Text style={styles.sectionTitle}>Working Time</Text>
           <Text style={styles.subText}>{current.subtitle}</Text>
 
           <View style={styles.timeRow}>
@@ -224,16 +278,22 @@ const DineInSetup = () => {
 
           {/* Discount */}
           <Text style={styles.sectionTitle}>Add Discount</Text>
+
           <SliderInput
             value={discount}
             min={1}
             max={100}
-            onChange={setDiscount}
+            onChange={(val) => {
+              setDiscount(val);
+              if (errors.discount) {
+                setErrors((prev) => ({ ...prev, discount: "" }));
+              }
+            }}
           />
 
           {/* Discount For */}
           <View style={styles.headerRow}>
-            <Text style={styles.sectionTitle}>Add discount for</Text>
+            <Text style={styles.sectionTitle}>Discount For</Text>
             <Text
               style={styles.selectAll}
               onPress={() =>
@@ -266,7 +326,6 @@ const DineInSetup = () => {
           {/* Days */}
           <View style={styles.headerRow}>
             <Text style={styles.sectionTitle}>Select Days</Text>
-
             <Text
               style={styles.selectAll}
               onPress={() =>
@@ -291,46 +350,68 @@ const DineInSetup = () => {
 
           {errors.days && <Text style={styles.errorText}>{errors.days}</Text>}
 
-          {/* About */}
-          <Text style={styles.sectionTitle}>Add about Us</Text>
+          {/* Guest Capacity */}
+          <Text style={styles.sectionTitle}>Max Guest Capacity</Text>
+
           <FloatingInput
-            label="Add max Guest Capacity"
-            value={about}
-            error={errors.about}
-            required
+            label="Enter guest capacity"
+            keyboardType="numeric"
+            value={maxGuests}
+            error={errors.maxGuests}
             onChange={(text) => {
-              setAbout(text);
-              if (errors.about) {
-                setErrors((prev) => ({ ...prev, about: "" }));
+              setMaxGuests(text);
+              if (errors.maxGuests) {
+                setErrors((prev) => ({
+                  ...prev,
+                  maxGuests: "",
+                }));
               }
             }}
           />
+
+          {/* About */}
+          <Text style={styles.sectionTitle}>About Us</Text>
+
           <FloatingInput
             label="eg. 1600 for two"
             value={about}
             error={errors.about}
-            required
             onChange={(text) => {
               setAbout(text);
               if (errors.about) {
-                setErrors((prev) => ({ ...prev, about: "" }));
+                setErrors((prev) => ({
+                  ...prev,
+                  about: "",
+                }));
               }
             }}
           />
 
           {/* Facilities */}
           <Text style={styles.sectionTitle}>Facilities</Text>
+
           <FloatingInput
             label="eg. Takeaway available"
             value={facilities}
-            onChange={setFacilities}
+            error={errors.facilities}
+            onChange={(text) => {
+              setFacilities(text);
+              if (errors.facilities) {
+                setErrors((prev) => ({
+                  ...prev,
+                  facilities: "",
+                }));
+              }
+            }}
           />
 
           {errors.images && (
             <Text style={styles.errorText}>{errors.images}</Text>
           )}
-
-          {/* Image Grid */}
+          <Text style={{ color: Colors.textDark, fontSize: Typography.small }}>
+            Upload your Dine In Images
+          </Text>
+          {/* Image Upload */}
           <View style={styles.imageGrid}>
             {[...Array(6)].map((_, i) => (
               <View key={i} style={styles.imageItem}>
@@ -339,7 +420,12 @@ const DineInSetup = () => {
             ))}
           </View>
 
-          <PrimaryButton title="Proceed" fullWidth onPress={handleSave} />
+          <PrimaryButton
+            title={loading ? "Saving..." : "Proceed"}
+            fullWidth
+            disabled={loading}
+            onPress={handleSave}
+          />
         </ScrollView>
       </BottomDrawer>
     </GradientScreen>

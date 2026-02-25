@@ -108,4 +108,8 @@ export const ENDPOINTS = {
   PROFILE_MANAGEMENT: {
     GET_BUSNESSINFO: `${vendorApi}/business-information`,
   },
+
+  DINE_IN_SETUP: {
+    CREATE_DINING_SETUP: `/dining-setup`,
+  },
 };

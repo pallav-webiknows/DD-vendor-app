@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
   ScrollView,
   ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 
 import CommonHeader from "@/components/common/stackHeader";
@@ -16,7 +17,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import Carousel from "react-native-reanimated-carousel";
 import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
 import { getBranch, saveBranch } from "@/utils/storage";
-import { Colors, fontStyle, Spacing } from "@/theme";
+import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 import { router } from "expo-router";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { useOrderStore } from "@/store/orderStore";
@@ -51,7 +52,7 @@ export default function Orders() {
   >("preparing");
 
   const [loading, setLoading] = useState(false);
-
+  const [refreshing, setRefreshing] = useState(false);
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -61,7 +62,26 @@ export default function Orders() {
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
+  const fetchOrders = async (isRefresh = false) => {
+    if (!branch?.id) return;
 
+    try {
+      if (!isRefresh) setLoading(true);
+
+      const response = await vendorOrderApi.getVendorOrderStatus({
+        branch_id: branch.id,
+      });
+
+      if (response.data.success) {
+        hydrateOrders(response?.data?.data || []);
+      }
+    } catch (error) {
+      console.log("Order fetch error", error);
+    } finally {
+      if (!isRefresh) setLoading(false);
+      setRefreshing(false);
+    }
+  };
   useEffect(() => {
     const loadBranch = async () => {
       const storedBranch = await getBranch();
@@ -74,30 +94,6 @@ export default function Orders() {
     loadBranch();
   }, []);
 
-  useEffect(() => {
-    if (!isOnline) return;
-
-    const fetchOrders = async () => {
-      try {
-        setLoading(true);
-
-        const response = await vendorOrderApi.getVendorOrderStatus({
-          branch_id: branch?.id,
-        });
-        if (response.data.success) {
-          // setOrders(response.data.data || []);
-          hydrateOrders(response?.data?.data || []);
-        }
-      } catch (error) {
-        console.log("Order fetch error", error);
-        // setOrders([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, [isOnline]);
   // ================================
   // FILTER BY ACTIVE TAB
   // ================================
@@ -151,6 +147,16 @@ export default function Orders() {
     { key: "ready", label: "Ready", count: readyCount },
     { key: "picked_up", label: "Picked Up", count: pickedCount },
   ];
+
+  useEffect(() => {
+    if (!isOnline || !branch?.id) return;
+    fetchOrders();
+  }, [isOnline, branch?.id]);
+  const onRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    await fetchOrders(true);
+  };
   return (
     <GradientScreen>
       <CommonHeader title="Orders" menuItems={menuItems as any} />
@@ -246,13 +252,36 @@ export default function Orders() {
                   <Image source={item.image} style={styles.bannerImage} />
                 )}
               />
+              <View style={styles.pagination}>
+                {banners.map((_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.dot,
+                      activeIndex === index && styles.activeDot,
+                    ]}
+                  />
+                ))}
+              </View>
             </View>
           )}
 
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={{ padding: 16, paddingBottom: 80 }}
+            contentContainerStyle={{
+              padding: 16,
+              paddingBottom: 80,
+              flexGrow: 1,
+            }}
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[Colors.darkGreen]}
+                tintColor={Colors.darkGreen}
+              />
+            }
           >
             {filteredOrders.map((order) => (
               <OrderItemCard
@@ -385,5 +414,30 @@ const styles = StyleSheet.create({
   closeText: {
     color: "#fff",
     fontWeight: "600",
+  },
+
+  pagination: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 8,
+    // position: "absolute",
+    // bottom: 10,
+    width: "100%",
+  },
+
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.lightBackground,
+    marginHorizontal: 4,
+  },
+
+  activeDot: {
+    backgroundColor: Colors.darkGreen,
+    width: 12,
+    height: 12,
+    borderRadius: Radius.round,
   },
 });

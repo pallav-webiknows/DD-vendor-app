@@ -5,9 +5,9 @@ import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { ms } from "react-native-size-matters";
 
 const ReviewCard = ({ data, width = 280, onReply }: any) => {
-  console.log("ReviewCard data", data);
   return (
     <View style={[styles.card, { width }]}>
+      {/* Avatar */}
       <Image source={{ uri: data.avatar }} style={styles.avatar} />
 
       {/* Name */}
@@ -18,8 +18,7 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
         {data.comment}
       </Text>
 
-      {/* Food images */}
-      {/* Food images */}
+      {/* Food Images */}
       <View style={styles.foodRow}>
         {data.foods?.slice(0, 3).map((food: any, index: number) => {
           const extraCount = data.foods.length - 3;
@@ -57,30 +56,46 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
         ))}
       </View>
 
+      {/* Date */}
       <Text style={styles.date}>{data.date}</Text>
 
-      {/* Reply bubble */}
-      {data.reply ? (
-        <View style={styles.replyBubble}>
-          <Text style={styles.replyText}>{data.reply}</Text>
+      {/* Reply Section */}
+      {data.reply && (
+        <View style={styles.replyContainer}>
+          <Text style={styles.replyLabel}>Your Reply</Text>
+          <View style={styles.replyBubble}>
+            <Text style={styles.replyText}>{data.reply}</Text>
+          </View>
         </View>
-      ) : null}
+      )}
+
+      {/* Divider */}
+      <View style={styles.divider} />
 
       {/* Actions */}
-      <View style={styles.actions}>
-        <TouchableOpacity style={styles.deleteBtn}>
-          <Text style={styles.deleteText}>Delete</Text>
-        </TouchableOpacity>
-
-        {!data.reply && (
+      <View style={styles.actionsRow}>
+        {!data.reply ? (
           <TouchableOpacity style={styles.replyBtn} onPress={onReply}>
             <Text style={styles.replyBtnText}>Reply</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={styles.editBtn} onPress={onReply}>
+            <Text style={styles.editText}>Edit Reply</Text>
           </TouchableOpacity>
         )}
 
         <View style={styles.iconRow}>
-          <Ionicons name="heart-outline" size={24} />
-          <Ionicons name="share-social-outline" size={24} />
+          <TouchableOpacity>
+            <Ionicons name="heart-outline" size={20} color={Colors.gray700} />
+          </TouchableOpacity>
+
+          <TouchableOpacity>
+            <Ionicons
+              name="share-social-outline"
+              size={20}
+              color={Colors.gray700}
+            />
+          </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -88,47 +103,51 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
 };
 
 export default ReviewCard;
-
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.textLight,
-    borderRadius: Spacing.lg,
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.md,
-    alignItems: "center",
+    borderRadius: 18,
+    padding: 16,
+    minHeight: 360, // ✅ fixed consistent height
+    justifyContent: "space-between",
     shadowColor: "#000",
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-    margin: Spacing.xs,
+    elevation: 3,
+    marginVertical: 8,
   },
 
   avatar: {
     width: ms(60),
     height: ms(60),
     borderRadius: Radius.round,
-    marginBottom: Spacing.md,
+    alignSelf: "center",
+    marginBottom: 10,
   },
 
   name: {
     fontSize: Typography.body,
     fontFamily: fontStyle.semiBold,
     color: Colors.gray800,
-    marginBottom: Spacing.sm,
+    textAlign: "center",
+    marginBottom: 6,
   },
 
   comment: {
     fontSize: Typography.tiny,
     fontFamily: fontStyle.regular,
+    fontStyle: "italic",
     color: Colors.gray600,
     textAlign: "center",
-    paddingHorizontal: 10,
+    marginBottom: 10,
+    paddingHorizontal: 8,
   },
 
   foodRow: {
     flexDirection: "row",
-    marginVertical: 12,
+    justifyContent: "center",
+    marginVertical: 10,
   },
 
   foodItem: {
@@ -150,68 +169,81 @@ const styles = StyleSheet.create({
 
   ratingRow: {
     flexDirection: "row",
-    marginVertical: 4,
+    justifyContent: "center",
   },
 
   date: {
     fontSize: 11,
     color: "#999",
-    marginBottom: 8,
-  },
-
-  replyBubble: {
-    backgroundColor: "#E8F5E9",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    marginTop: 8,
-  },
-
-  replyText: {
-    fontSize: 11,
-    color: "#2E7D32",
     textAlign: "center",
   },
 
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 14,
+  replyContainer: {
     width: "100%",
-    justifyContent: "space-between",
   },
 
-  deleteBtn: {
+  replyLabel: {
+    fontSize: 10,
+    color: Colors.gray600,
+    marginBottom: 4,
+  },
+
+  replyBubble: {
     backgroundColor: Colors.gray50,
-    paddingVertical: 8,
-    paddingHorizontal: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 6,
+    width: "100%", // ✅ full width reply
   },
 
-  deleteText: {
-    color: Colors.brandRed,
-    fontFamily: fontStyle.regular,
+  replyText: {
     fontSize: 12,
+    color: Colors.darkGreen,
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: "#eee",
+    marginVertical: 12,
+  },
+
+  actionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
   replyBtn: {
-    backgroundColor: Colors.green50,
+    backgroundColor: Colors.lightBackground,
     paddingVertical: 8,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     borderRadius: 6,
   },
 
   replyBtnText: {
     color: Colors.darkGreen,
-    fontWeight: "600",
-    fontFamily: fontStyle.regular,
     fontSize: 12,
+    fontWeight: "600",
+  },
+
+  editBtn: {
+    backgroundColor: Colors.lightBackground,
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 6,
+  },
+
+  editText: {
+    fontSize: 12,
+    color: Colors.darkGreen,
+    fontWeight: "600",
   },
 
   iconRow: {
     flexDirection: "row",
     gap: 14,
   },
+
   imageWrapper: {
     position: "relative",
   },
@@ -230,7 +262,7 @@ const styles = StyleSheet.create({
 
   overlayText: {
     color: Colors.textLight,
-    fontSize: Typography.body,
-    fontFamily: fontStyle.regular,
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
