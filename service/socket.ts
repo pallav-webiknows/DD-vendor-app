@@ -1,19 +1,27 @@
 import { io, Socket } from "socket.io-client";
 
 import { useOrderStore } from "@/store/orderStore";
+import { useEffect } from "react";
 
 let socket: Socket | null = null;
 
 export const connectVendorSocket = (vendorId: string, branchId: string) => {
-  if (socket) return;
-
+  if (socket?.connected) {
+    console.log("🔄 Socket already connected:", socket.id);
+    return socket;
+  }
   socket = io("https://dd-backend.webiknows.cloud", {
-    transports: ["polling", "websocket"],
-    // transports: ["websocket"],
+       transports: ['websocket', 'polling'],  // ✅ BOTH transports
+    upgrade: true,
+    timeout: 15000,
+    path: '/socket.io/',
+    secure: true,
     reconnection: true,
-    reconnectionAttempts: Infinity,
-    reconnectionDelay: 2000,
+    reconnectionAttempts: 5,        // ✅ Don't spam infinite
+    reconnectionDelay: 1000,
+    randomizationFactor: 0.5,
     forceNew: false,
+
   });
 
   /* ================= CONNECT ================= */
@@ -69,14 +77,23 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
       vehicle: data.delivery.vehicle,
     };
 
-    useOrderStore
-      .getState()
-      .updateOrderDelivery(data.orderId, normalizedDelivery);
+    // useOrderStore
+    //   .getState()
+    //   .updateOrderDelivery(data.orderId, normalizedDelivery);
   });
 };
 
 export const disconnectVendorSocket = () => {
+  console.log("🔴 Disconnecting vendor socket...");
   socket?.removeAllListeners();
   socket?.disconnect();
   socket = null;
+};
+
+
+export const useSocketConnection = (vendorId: string, branchId: string) => {
+  useEffect(() => {
+    const sock = connectVendorSocket(vendorId, branchId);
+    return () => disconnectVendorSocket();
+  }, [vendorId, branchId]);
 };

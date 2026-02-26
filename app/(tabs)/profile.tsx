@@ -35,6 +35,7 @@ const menuItems = [
   {
     label: "Learning",
     icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
+    onPress:() => router.push("/(profile)/learning-center"),
   },
   {
     label: "Refer App",

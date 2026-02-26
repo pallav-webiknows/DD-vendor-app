@@ -21,6 +21,8 @@ import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 import { router } from "expo-router";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { useOrderStore } from "@/store/orderStore";
+import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
+import { useAuthStore } from "@/store/auth.store";
 
 const menuItems = [
   {
@@ -59,6 +61,8 @@ export default function Orders() {
   const { width } = useWindowDimensions();
   const orders = useOrderStore((s) => s.orders);
   const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
+   const {  user } =
+      useAuthStore();
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
@@ -88,6 +92,9 @@ export default function Orders() {
       if (storedBranch) {
         setBranch(storedBranch);
         setIsOnline(!!storedBranch.isOnline);
+          if (storedBranch.isOnline && user?.id) {
+          connectVendorSocket(String(user!.id), String(storedBranch.id));
+        }
       }
     };
 
@@ -114,6 +121,14 @@ export default function Orders() {
       setBranch(updatedBranch);
       await saveBranch(updatedBranch);
       setIsOnline(online);
+
+          if (online && user?.id) {
+        console.log("🟢 Going ONLINE - Connecting socket...");
+        connectVendorSocket(String(user.id), String(branch.id));
+      } else {
+        console.log("🔴 Going OFFLINE - Disconnecting socket...");
+        disconnectVendorSocket();
+      }
     } catch (error) {
       console.log("Error updating online status:", error);
     } finally {
