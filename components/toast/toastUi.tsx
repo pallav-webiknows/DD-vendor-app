@@ -60,7 +60,7 @@ export function ToastUI({ text1, text2, type = "info", props }: Props) {
 const styles = StyleSheet.create({
   wrapper: {
     width: "100%",
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
   },
 
   container: {
@@ -77,8 +77,8 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    padding: Spacing.md,
+    gap: 2,
+    padding: Spacing.sm,
   },
 
   image: {

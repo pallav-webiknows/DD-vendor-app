@@ -180,11 +180,17 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
                 setActiveIndex((prev) => (prev === index ? null : index));
               }}
             >
-              {isExpanded && !isCompleted && (
+              <View
+                style={{
+                  display: isExpanded && !isCompleted ? "flex" : "none",
+                }}
+              >
                 <Form onSuccess={() => handleSuccess(index)} />
-              )}
+              </View>
 
-              {isExpanded && isCompleted && (
+              <View
+                style={{ display: isExpanded && isCompleted ? "flex" : "none" }}
+              >
                 <Text
                   style={{
                     color: Colors.gray600,
@@ -194,7 +200,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
                 >
                   This step is already completed
                 </Text>
-              )}
+              </View>
             </StepAccordion>
           );
         })}

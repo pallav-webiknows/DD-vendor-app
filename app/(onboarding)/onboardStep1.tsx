@@ -2,15 +2,10 @@ import AppLoader from "@/components/common/AppLoader";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import {
-  Colors,
-  fontStyle,
-  Typography,
-  Spacing,
-  Radius,
-  Layout,
-} from "@/theme";
-
+import { Colors, fontStyle, Typography, Spacing, Radius } from "@/theme";
+import * as Clipboard from "expo-clipboard";
+import Toast from "react-native-toast-message";
+import { MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 
@@ -18,6 +13,7 @@ import RestaurantsImg from "@/assets/png/restaurant.png";
 import TiffinImg from "@/assets/png/tiffin.png";
 import CateringImg from "@/assets/png/catering.png";
 import HomeChefImg from "@/assets/png/home_chef.png";
+const vendorId = 47; // Replace with dynamic value later
 
 import {
   FlatList,
@@ -52,7 +48,7 @@ export default function OnboardStep1() {
   const columns = isTablet ? 3 : 2;
 
   // logo responsive
-  const logoSize = Math.min(width * (isTablet ? 0.4 : 0.65), 260);
+  const logoSize = Math.min(width * (isTablet ? 0.4 : 0.65), 300);
 
   const {
     fetchAllWorkingModes,
@@ -97,45 +93,67 @@ export default function OnboardStep1() {
   }
 
   /* ---------------- UI ---------------- */
+  const handleCopy = async () => {
+    await Clipboard.setStringAsync(`Vendor ID: ${vendorId}`);
 
+    Toast.show({
+      type: "success",
+      text1: "Copied",
+      text2: "Vendor ID copied to clipboard",
+      // position: "bottom",
+      // visibilityTime: 1200,
+    });
+  };
   return (
     <GradientScreen>
-      {/* ---------- HEADER ---------- */}
-      <View style={styles.header}>
-        <Image
-          source={require("@/assets/png/AppLogo.png")}
-          style={{
-            width: logoSize,
-            height: logoSize,
-          }}
-          resizeMode="contain"
-        />
-      </View>
-
-      {/* ---------- GRID ---------- */}
-      <FlatList
-        data={workingModes?.data ?? []}
-        numColumns={columns}
-        key={columns} // forces relayout when column count changes
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={styles.gridContainer}
-        columnWrapperStyle={styles.row}
-        renderItem={({ item }) => (
-          <Pressable
-            style={styles.card}
-            onPress={() => {
-              setSelectedVendor(item);
-              setSelectedOptionId(null);
+      <View style={{ flex: 1, justifyContent: "center" }}>
+        <View style={styles.header}>
+          <Image
+            source={require("@/assets/png/AppLogo.png")}
+            style={{
+              width: logoSize,
+              height: logoSize,
             }}
-          >
-            <Image
-              source={WORKING_MODE_IMAGES[item.id]}
-              style={styles.cardIcon}
-            />
-            <Text style={styles.cardTitle}>{item.name}</Text>
-          </Pressable>
-        )}
-      />
+            resizeMode="contain"
+          />
+        </View>
+        <View>
+          <FlatList
+            data={workingModes?.data ?? []}
+            numColumns={columns}
+            key={columns}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.gridContainer}
+            columnWrapperStyle={styles.row}
+            renderItem={({ item }) => (
+              <Pressable
+                style={styles.card}
+                onPress={() => {
+                  setSelectedVendor(item);
+                  setSelectedOptionId(null);
+                }}
+              >
+                <Image
+                  source={WORKING_MODE_IMAGES[item.id]}
+                  style={styles.cardIcon}
+                />
+                <Text style={styles.cardTitle}>{item.name}</Text>
+              </Pressable>
+            )}
+          />
+          <View style={styles.vendorIdContainer}>
+            <Text style={styles.vendorIdText}>Vendor ID: {vendorId}</Text>
+
+            <Pressable onPress={handleCopy} style={styles.copyButton}>
+              <MaterialIcons
+                name="content-copy"
+                size={16}
+                color={Colors.darkGreen}
+              />
+            </Pressable>
+          </View>
+        </View>
+      </View>
 
       {/* ---------- MODAL ---------- */}
       <Modal visible={!!selectedVendor} animationType="slide" transparent>
@@ -216,14 +234,14 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     aspectRatio: 1,
-    marginHorizontal: Spacing.sm,
-    padding: Spacing.md,
+    marginHorizontal: Spacing.lg,
+    padding: Spacing.sm,
     backgroundColor: Colors.textLight,
     borderRadius: Radius.lg,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: Colors.gray300,
+    borderColor: Colors.gray200,
   },
 
   cardIcon: {
@@ -231,10 +249,9 @@ const styles = StyleSheet.create({
     height: "60%",
     resizeMode: "contain",
   },
-
   cardTitle: {
     textAlign: "center",
-    fontSize: Typography.h3,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     marginTop: Spacing.sm,
@@ -300,5 +317,32 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
     color: Colors.gray600,
     marginBottom: Spacing.xxl,
+  },
+  vendorIdContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.md,
+    marginBottom: Spacing.lg,
+    gap: 12,
+    backgroundColor: Colors.textLight,
+    alignSelf: "center",
+    borderColor: Colors.green200,
+    borderWidth: 0.8,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.sm,
+  },
+
+  vendorIdText: {
+    fontSize: Typography.tiny,
+    color: Colors.gray600,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  copyButton: {
+    padding: 6,
+    borderRadius: 6,
+    backgroundColor: Colors.gray100,
   },
 });

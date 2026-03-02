@@ -194,7 +194,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       const fileUri = FileSystem.documentDirectory + "sample-menu-items.csv";
 
       await FileSystem.downloadAsync(
-        "https://deardabba.webiknows.cloud/uploads/menu_items/bulk-restaurant-sample.csv",
+        "https://dd-backend.webiknows.cloud/uploads/menu_items/bulk-restaurant-sample.csv",
         fileUri,
       );
 

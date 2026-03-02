@@ -12,6 +12,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
 import {
   FontAwesome6,
+  Ionicons,
   MaterialCommunityIcons,
   MaterialIcons,
 } from "@expo/vector-icons";
@@ -36,17 +37,6 @@ const menuItems = [
     icon: "pricetag-outline",
     onPress: () => router.push("/(stack)/price"),
   },
-  {
-    label: "Dine-in Setup",
-    icon: "cafe-outline",
-    onPress: () => router.push("/(stack)/dine-in-setup"),
-  },
-
-  {
-    icon: "calendar-outline",
-    label: "Dining Request",
-    onPress: () => router.push("/(stack)/dining-request"),
-  },
 ];
 
 export default function MenuInsightsScreen() {
@@ -55,8 +45,7 @@ export default function MenuInsightsScreen() {
   const isSmallScreen = width < 360;
 
   /* ✅ PERFECT 2-COLUMN WIDTH */
-  const cardWidth = (width - H_PADDING - GAP) / 2;
-
+  const cardWidth = (width - H_PADDING - GAP - 6) / 2;
   return (
     <GradientScreen>
       <View style={styles.screen}>
@@ -92,25 +81,21 @@ export default function MenuInsightsScreen() {
               style={{ width: cardWidth }}
               icon={
                 <MaterialIcons
-                  name="assignment-add"
-                  size={26}
+                  name="menu-book"
+                  size={22}
                   color={Colors.primary}
                 />
               }
-              label="Add new item"
+              label="Add Item"
               onPressButton={() => router.push("/(stack)/addNewItem")}
             />
 
             <ActionCard
               style={{ width: cardWidth }}
               icon={
-                <MaterialCommunityIcons
-                  name="note-edit"
-                  size={26}
-                  color={Colors.primary}
-                />
+                <Ionicons name="fast-food" size={20} color={Colors.primary} />
               }
-              label="Edit items"
+              label="Edit Items"
               onPressButton={() => router.push("/(stack)/edit-item")}
             />
 
@@ -118,12 +103,12 @@ export default function MenuInsightsScreen() {
               style={{ width: cardWidth }}
               icon={
                 <MaterialCommunityIcons
-                  name="shape"
-                  size={26}
+                  name="shape-outline"
+                  size={22}
                   color={Colors.primary}
                 />
               }
-              label="Edit category"
+              label="Manage Categories"
               onPressButton={() => router.push("/(stack)/edit-category")}
             />
 
@@ -132,12 +117,40 @@ export default function MenuInsightsScreen() {
               icon={
                 <FontAwesome6
                   name="ranking-star"
-                  size={26}
+                  size={20}
                   color={Colors.primary}
                 />
               }
-              label="Highlight items"
+              label="Highlight Items"
               onPressButton={() => router.push("/(stack)/highligh-items")}
+            />
+
+            {/* ✅ NEW CARD 1 */}
+            <ActionCard
+              style={{ width: cardWidth }}
+              icon={
+                <MaterialCommunityIcons
+                  name="silverware-fork-knife"
+                  size={20}
+                  color={Colors.primary}
+                />
+              }
+              label="Dine-in Setup"
+              onPressButton={() => router.push("/(stack)/dine-in-setup")}
+            />
+
+            {/* ✅ NEW CARD 2 */}
+            <ActionCard
+              style={{ width: cardWidth }}
+              icon={
+                <MaterialCommunityIcons
+                  name="table-chair"
+                  size={20}
+                  color={Colors.primary}
+                />
+              }
+              label="Manage Dine-in"
+              onPressButton={() => router.push("/(stack)/dining-request")}
             />
           </View>
         </View>
@@ -289,26 +302,26 @@ const styles = StyleSheet.create({
 
   actionCard: {
     backgroundColor: Colors.textLight,
-    borderRadius: CARD_RADIUS,
-    paddingVertical: 20,
+    borderRadius: 10,
+    paddingVertical: 16,
     alignItems: "center",
     marginBottom: GAP,
-    elevation: 5,
+    borderWidth: 1,
+    borderColor: Colors.gray300 + "40",
   },
-
   iconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: Colors.primary + "15",
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: Colors.lightBackground,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 10,
   },
 
   actionTitle: {
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.body,
+    fontSize: Typography.tiny,
     color: Colors.textDark,
     textAlign: "center",
   },

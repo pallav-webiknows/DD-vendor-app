@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,16 @@ import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { fontStyle, Typography } from "@/theme";
 
+/* ================= TYPES ================= */
+
 type FileType = "image" | "pdf" | "audio" | "csv" | "any";
+
+type NormalizedFile = {
+  uri: string;
+  name: string;
+  type: string;
+  size?: number;
+};
 
 type UploadButtonProps = {
   label?: string;
@@ -23,9 +32,12 @@ type UploadButtonProps = {
   height?: number;
   borderRadius?: number;
   fileType?: FileType;
-  onPick: (file: any) => void;
+  onPick: (file: NormalizedFile) => void;
   loading?: boolean;
+  maxSizeMB?: number; // optional size validation
 };
+
+/* ================= COMPONENT ================= */
 
 const UploadButton: React.FC<UploadButtonProps> = ({
   label = "Upload here",
@@ -38,11 +50,44 @@ const UploadButton: React.FC<UploadButtonProps> = ({
   fileType = "any",
   onPick,
   loading = false,
+  maxSizeMB,
 }) => {
+  const [internalLoading, setInternalLoading] = useState(false);
+
+  const isBusy = loading || internalLoading;
+
+  /* ================= NORMALIZER ================= */
+
+  const normalizeFile = (asset: any): NormalizedFile => {
+    return {
+      uri: asset.uri,
+      name: asset.name || asset.fileName || `file-${Date.now()}`,
+      type: asset.mimeType || asset.type || "application/octet-stream",
+      size: asset.size,
+    };
+  };
+
+  /* ================= SIZE VALIDATION ================= */
+
+  const validateSize = (size?: number) => {
+    if (!maxSizeMB || !size) return true;
+
+    const maxBytes = maxSizeMB * 1024 * 1024;
+    if (size > maxBytes) {
+      Alert.alert("File too large", `Maximum allowed size is ${maxSizeMB}MB`);
+      return false;
+    }
+    return true;
+  };
+
   /* ================= PICK HANDLER ================= */
 
   const pickFile = async () => {
+    if (isBusy) return;
+
     try {
+      setInternalLoading(true);
+
       /* ---------- IMAGE ---------- */
       if (fileType === "image") {
         const permission =
@@ -55,11 +100,16 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
         const result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
-          quality: 1,
+          allowsEditing: false,
+          quality: 0.9,
         });
 
         if (!result.canceled && result.assets?.length) {
-          onPick(result.assets[0]);
+          const file = normalizeFile(result.assets[0]);
+
+          if (!validateSize(file.size)) return;
+
+          onPick(file);
         }
 
         return;
@@ -68,24 +118,31 @@ const UploadButton: React.FC<UploadButtonProps> = ({
       /* ---------- MIME MAP ---------- */
       const typeMap: Record<FileType, string | string[]> = {
         pdf: "application/pdf",
-        audio: "audio/*",
+        audio: ["audio/*", "audio/mpeg", "audio/mp3", "audio/m4a"],
         csv: ["text/csv", "application/csv", "application/vnd.ms-excel"],
         any: "*/*",
-        image: "*/*", // unused here
+        image: "*/*",
       };
 
       /* ---------- DOCUMENT PICK ---------- */
       const result = await DocumentPicker.getDocumentAsync({
         type: typeMap[fileType],
         copyToCacheDirectory: true,
+        multiple: false,
       });
 
       if (!result.canceled && result.assets?.length) {
-        onPick(result.assets[0]);
+        const file = normalizeFile(result.assets[0]);
+
+        if (!validateSize(file.size)) return;
+
+        onPick(file);
       }
     } catch (err) {
       console.log("File pick error:", err);
       Alert.alert("Error", "Failed to pick file");
+    } finally {
+      setInternalLoading(false);
     }
   };
 
@@ -102,10 +159,10 @@ const UploadButton: React.FC<UploadButtonProps> = ({
         },
       ]}
       onPress={pickFile}
-      disabled={loading}
+      disabled={isBusy}
       activeOpacity={0.85}
     >
-      {loading ? (
+      {isBusy ? (
         <ActivityIndicator color={textColor} />
       ) : (
         <>

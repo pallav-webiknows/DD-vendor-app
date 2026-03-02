@@ -76,8 +76,7 @@ export default function OnboardStep2() {
 
   return (
     <GradientScreen>
-      <CommonHeader onBackPress={handleChangeWorkingMode} />
-      {/* key forces clean remount when mode changes */}
+      {/* <CommonHeader onBackPress={handleChangeWorkingMode} /> */}
       <OnboardingFlow key={modeId} vendorId={modeId} />
     </GradientScreen>
   );

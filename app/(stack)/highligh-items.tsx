@@ -348,7 +348,21 @@ const HighlightCard = ({
       {/* ACTION */}
       <TouchableOpacity
         style={styles.deleteBtn}
-        onPress={() => setDeleteId(item.id)}
+        onPress={async () => {
+          try {
+            await onClear(item.id);
+
+            Toast.show({
+              type: "success",
+              text1: "Highlight removed successfully",
+            });
+          } catch (error) {
+            Toast.show({
+              type: "error",
+              text1: "Failed to remove highlight",
+            });
+          }
+        }}
       >
         <Ionicons name="trash-outline" size={15} color="#dc2626" />
         <Text style={styles.deleteText}>Remove Highlight</Text>

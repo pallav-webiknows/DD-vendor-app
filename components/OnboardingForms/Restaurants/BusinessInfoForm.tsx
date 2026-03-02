@@ -30,8 +30,8 @@ const ALL_DAYS = [
   "Saturday",
   "Sunday",
 ];
-const PERCENTAGE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
-  const value = (i + 5).toString(); // 5 → 15
+const PERCENTAGE_OPTIONS = Array.from({ length: 15 }, (_, i) => {
+  const value = (i + 1).toString(); // 1 → 15
   return { label: `${value}%`, value };
 });
 
@@ -59,6 +59,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
   const [isVeg, setIsVeg] = useState<boolean>(true);
+  const [businessPercentage, setBusinessPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
   const [latitude, setLatitude] = useState<string | null>(null);
   const [longitude, setLongitude] = useState<string | null>(null);
   const [mediaData, setMediaData] = useState<{
@@ -284,23 +288,24 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         });
         return;
       }
+    } else {
+      if (!businessPercentage) {
+        Toast.show({
+          type: "info",
+          text1: "Please select business percentage",
+        });
+        return;
+      }
     }
-
     const formData = new FormData();
 
     // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
-      formData.append(
-        "restaurant_percentage",
-        restaurantPercentage!.value, // e.g. "15"
-      );
-
-      formData.append(
-        "catering_percentage",
-        cateringPercentage!.value, // e.g. "20"
-      );
+      formData.append("restaurant_percentage", restaurantPercentage!.value);
+      formData.append("catering_percentage", cateringPercentage!.value);
+    } else {
+      formData.append("business_percentage", businessPercentage!.value);
     }
-
     // ---------- TEXT ----------
     formData.append("owner_full_name", ownerName);
     formData.append("restaurant_name", restaurantName);
@@ -349,7 +354,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
-      <Text allowFontScaling={false}style={styles.sectionTitle}>Basic Details</Text>
+      <Text allowFontScaling={false} style={styles.sectionTitle}>
+        Basic Details
+      </Text>
 
       <FloatingInput
         label="Owner’s Full Name"
@@ -396,8 +403,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* CONTACT DETAILS */}
-      <Text allowFontScaling={false}style={styles.sectionTitle}>Owner Contact Details</Text>
-      <Text allowFontScaling={false}style={styles.helperText}>
+      <Text allowFontScaling={false} style={styles.sectionTitle}>
+        Owner Contact Details
+      </Text>
+      <Text allowFontScaling={false} style={styles.helperText}>
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
@@ -411,7 +420,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
         }}
       />
-      <Text allowFontScaling={false}style={styles.successText}>
+      <Text allowFontScaling={false} style={styles.successText}>
         You will receive a verification email on this ID
       </Text>
 
@@ -428,7 +437,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         }}
       />
 
-      <Text allowFontScaling={false}style={styles.helperText}>
+      <Text allowFontScaling={false} style={styles.helperText}>
         Provide your WhatsApp number to get insights on menu, ratings etc
       </Text>
 
@@ -461,7 +470,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
                 setErrors((e) => ({ ...e, whatsapp: undefined }));
             }}
           />
-          <Text allowFontScaling={false}style={styles.successText}>
+          <Text allowFontScaling={false} style={styles.successText}>
             We’ll send an OTP to verify this number
           </Text>
         </>
@@ -470,7 +479,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* BUSINESS CATEGORY */}
-      <Text allowFontScaling={false}style={styles.sectionTitle}>Business Category</Text>
+      <Text allowFontScaling={false} style={styles.sectionTitle}>
+        Business Category
+      </Text>
       <Text
         style={{
           color: Colors.textDark,
@@ -488,39 +499,48 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         onSelect={(item) => setBusinessCategory(item)}
       />
 
-      {isRestaurantAndCatering && (
-        <>
-          <Divider />
+      <Divider />
 
-          <Text allowFontScaling={false}style={styles.sectionTitle}>Business Percentage</Text>
-          <Text allowFontScaling={false}style={styles.helperText}>
-            Please select how your business is split
-          </Text>
+      <Text style={styles.sectionTitle}>Business Percentage</Text>
+      <Text style={styles.helperText}>
+        Please select how your business is split
+      </Text>
 
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <CommonDropdown
-                label="Restaurant %"
-                value={restaurantPercentage}
-                options={PERCENTAGE_OPTIONS}
-                onSelect={setRestaurantPercentage}
-              />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <CommonDropdown
-                label="Catering %"
-                value={cateringPercentage}
-                options={PERCENTAGE_OPTIONS}
-                onSelect={setCateringPercentage}
-              />
-            </View>
+      {isRestaurantAndCatering ? (
+        // 🔥 SHOW TWO DROPDOWNS
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <CommonDropdown
+              label="Restaurant %"
+              value={restaurantPercentage}
+              options={PERCENTAGE_OPTIONS}
+              onSelect={setRestaurantPercentage}
+            />
           </View>
-        </>
+
+          <View style={{ flex: 1 }}>
+            <CommonDropdown
+              label="Catering %"
+              value={cateringPercentage}
+              options={PERCENTAGE_OPTIONS}
+              onSelect={setCateringPercentage}
+            />
+          </View>
+        </View>
+      ) : (
+        // 🔥 SHOW ONE DROPDOWN
+        <CommonDropdown
+          label="Business %"
+          value={businessPercentage}
+          options={PERCENTAGE_OPTIONS}
+          onSelect={setBusinessPercentage}
+        />
       )}
 
       <Divider />
-      <Text allowFontScaling={false}style={styles.sectionTitle}>Food Type</Text>
+      <Text allowFontScaling={false} style={styles.sectionTitle}>
+        Food Type
+      </Text>
       <View
         style={{
           flex: 1,
@@ -545,7 +565,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
       {/* WORKING DAYS */}
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text allowFontScaling={false}style={styles.sectionTitle}>Working Days</Text>
+        <Text allowFontScaling={false} style={styles.sectionTitle}>
+          Working Days
+        </Text>
         <ToggleButton
           label="Select All"
           value={workingDays.length === ALL_DAYS.length}
@@ -569,7 +591,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* TIMING */}
-      <Text allowFontScaling={false}style={styles.sectionTitle}>Outlet Timing</Text>
+      <Text allowFontScaling={false} style={styles.sectionTitle}>
+        Outlet Timing
+      </Text>
 
       <View style={styles.row}>
         <TimeInput

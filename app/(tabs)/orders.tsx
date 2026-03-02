@@ -61,8 +61,7 @@ export default function Orders() {
   const { width } = useWindowDimensions();
   const orders = useOrderStore((s) => s.orders);
   const hydrateOrders = useOrderStore((s) => s.hydrateOrders);
-   const {  user } =
-      useAuthStore();
+  const { user } = useAuthStore();
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
@@ -92,7 +91,7 @@ export default function Orders() {
       if (storedBranch) {
         setBranch(storedBranch);
         setIsOnline(!!storedBranch.isOnline);
-          if (storedBranch.isOnline && user?.id) {
+        if (storedBranch.isOnline && user?.id) {
           connectVendorSocket(String(user!.id), String(storedBranch.id));
         }
       }
@@ -122,7 +121,7 @@ export default function Orders() {
       await saveBranch(updatedBranch);
       setIsOnline(online);
 
-          if (online && user?.id) {
+      if (online && user?.id) {
         console.log("🟢 Going ONLINE - Connecting socket...");
         connectVendorSocket(String(user.id), String(branch.id));
       } else {
@@ -246,7 +245,7 @@ export default function Orders() {
       {/* ONLINE + ORDERS */}
       {isOnline && !loading && filteredOrders.length > 0 && (
         <>
-          {showBanner && (
+          {/* {showBanner && (
             <View style={styles.carouselWrapper}>
               <TouchableOpacity
                 style={styles.closeButton}
@@ -279,7 +278,7 @@ export default function Orders() {
                 ))}
               </View>
             </View>
-          )}
+          )} */}
 
           <ScrollView
             style={{ flex: 1 }}
@@ -435,7 +434,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 12,
     // position: "absolute",
     // bottom: 10,
     width: "100%",

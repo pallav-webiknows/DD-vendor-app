@@ -10,9 +10,15 @@ import { Colors, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { useMemo, useState } from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View,useWindowDimensions } from "react-native";
+import {
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import Toast from "react-native-toast-message";
-;
 import { Spacing, Radius } from "@/theme";
 import { moderateScale as ms } from "react-native-size-matters";
 
@@ -35,15 +41,14 @@ export default function RestaurantAddressModal({
     left?: UploadImageFile;
     kitchen?: UploadImageFile;
   }>({});
-const { width } = useWindowDimensions();
-const isTablet = width >= 768;
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
 
-// 2 columns always
-const GAP = Spacing.xl;
-const horizontalPadding = Spacing.xl * 2;
+  // 2 columns always
+  const GAP = Spacing.xl;
+  const horizontalPadding = Spacing.xl * 2;
 
-const cardSize =
-  (width - horizontalPadding - GAP) / 3;
+  const cardSize = (width - horizontalPadding - GAP) / 3;
 
   /* ================= AUDIO ================= */
 
@@ -104,12 +109,15 @@ const cardSize =
         >
           <View>
             <View style={styles.card}>
-              <Text allowFontScaling={false}style={styles.label}>
+              <Text allowFontScaling={false} style={styles.label}>
                 Voice Directions{" "}
-                <Text allowFontScaling={false}style={styles.hint}>
+                <Text allowFontScaling={false} style={styles.hint}>
                   (Optional – help riders reach you easily)
                 </Text>
-                <Text allowFontScaling={false}style={{ color: Colors.brandRed, marginBottom: 12 }}>
+                <Text
+                  allowFontScaling={false}
+                  style={{ color: Colors.brandRed, marginBottom: 12 }}
+                >
                   (Max 5 MB Allowed *)
                 </Text>
               </Text>
@@ -126,39 +134,43 @@ const cardSize =
             </View>
 
             <View style={styles.section}>
-              <Text allowFontScaling={false}style={styles.sectionTitle}>
+              <Text allowFontScaling={false} style={styles.sectionTitle}>
                 Upload Photos / Videos (Optional)
               </Text>
-              <Text allowFontScaling={false}style={{ color: Colors.brandRed, marginBottom: 12 }}>
+              <Text
+                allowFontScaling={false}
+                style={{ color: Colors.brandRed, marginBottom: 12 }}
+              >
                 (Max 5 MB Allowed each*)
               </Text>
-           <View style={styles.grid}>
-  {[
-    { key: "front", label: "Front" },
-    { key: "right", label: "Right" },
-    { key: "left", label: "Left" },
-    { key: "kitchen", label: "Kitchen" },
-  ].map(({ key, label }) => (
-    <View
-      key={key}
-      style={{
-        width: cardSize,
-        aspectRatio: 1,
-      }}
-    >
-      <ImageUploadButton
-        label={label}
-        value={images[key as keyof typeof images]}
-        onChange={(v) =>
-          setImages((p) => ({ ...p, [key]: v }))
-        }
-      />
-    </View>
-  ))}
-</View>
-
+              <View style={styles.grid}>
+                {[
+                  { key: "front", label: "Front" },
+                  { key: "right", label: "Right" },
+                  { key: "left", label: "Left" },
+                  { key: "kitchen", label: "Kitchen" },
+                ].map(({ key, label }) => (
+                  <View
+                    key={key}
+                    style={{
+                      width: cardSize,
+                      aspectRatio: 1,
+                    }}
+                  >
+                    <ImageUploadButton
+                      label={label}
+                      value={images[key as keyof typeof images]}
+                      onChange={(v) => setImages((p) => ({ ...p, [key]: v }))}
+                    />
+                  </View>
+                ))}
+              </View>
             </View>
-            {errorMsg && <Text allowFontScaling={false}style={styles.inlineError}>{errorMsg}</Text>}
+            {errorMsg && (
+              <Text allowFontScaling={false} style={styles.inlineError}>
+                {errorMsg}
+              </Text>
+            )}
 
             <PrimaryButton
               title="Save"
@@ -229,4 +241,3 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
   },
 });
-
