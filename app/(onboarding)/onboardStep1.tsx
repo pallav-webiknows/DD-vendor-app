@@ -13,7 +13,6 @@ import RestaurantsImg from "@/assets/png/restaurant.png";
 import TiffinImg from "@/assets/png/tiffin.png";
 import CateringImg from "@/assets/png/catering.png";
 import HomeChefImg from "@/assets/png/home_chef.png";
-const vendorId = 47; // Replace with dynamic value later
 
 import {
   FlatList,
@@ -26,6 +25,8 @@ import {
   ScrollView,
   useWindowDimensions,
 } from "react-native";
+
+import { useAuthStore } from "@/store/auth.store";
 
 const WORKING_MODE_IMAGES: Record<number, any> = {
   1: RestaurantsImg,
@@ -59,7 +60,7 @@ export default function OnboardStep1() {
     selectedWorkingModeLoading,
     selectedWorkingMode,
   } = useOnboardingStore();
-
+  const { user } = useAuthStore();
   /* ---------------- fetch ---------------- */
 
   useEffect(() => {
@@ -67,6 +68,7 @@ export default function OnboardStep1() {
     getSelectedWorkingMode();
   }, []);
 
+  const vendorId = user?.id;
   useEffect(() => {
     if (!selectedWorkingModeLoading && selectedWorkingMode?.length > 0) {
       router.replace("/(onboarding)/onboardStep2");
@@ -141,17 +143,19 @@ export default function OnboardStep1() {
               </Pressable>
             )}
           />
-          <View style={styles.vendorIdContainer}>
-            <Text style={styles.vendorIdText}>Vendor ID: {vendorId}</Text>
+          {vendorId && (
+            <View style={styles.vendorIdContainer}>
+              <Text style={styles.vendorIdText}>Vendor ID: {vendorId}</Text>
 
-            <Pressable onPress={handleCopy} style={styles.copyButton}>
-              <MaterialIcons
-                name="content-copy"
-                size={16}
-                color={Colors.darkGreen}
-              />
-            </Pressable>
-          </View>
+              <Pressable onPress={handleCopy} style={styles.copyButton}>
+                <MaterialIcons
+                  name="content-copy"
+                  size={16}
+                  color={Colors.darkGreen}
+                />
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
 
@@ -164,31 +168,33 @@ export default function OnboardStep1() {
               <Text style={styles.modalText}>Select your category</Text>
 
               <View style={styles.categoryGrid}>
-                {selectedVendor?.options.map((opt: any) => {
-                  const active = selectedOptionId === opt.id;
+                {selectedVendor?.options
+                  ?.slice()
+                  .sort((a: any, b: any) => a.id - b.id)
+                  .map((opt: any) => {
+                    const active = selectedOptionId === opt.id;
 
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      style={[
-                        styles.categoryChip,
-                        active && styles.categoryChipActive,
-                      ]}
-                      onPress={() => setSelectedOptionId(opt.id)}
-                    >
-                      <Text
+                    return (
+                      <Pressable
+                        key={opt.id}
                         style={[
-                          styles.categoryText,
-                          active && styles.categoryTextActive,
+                          styles.categoryChip,
+                          active && styles.categoryChipActive,
                         ]}
+                        onPress={() => setSelectedOptionId(opt.id)}
                       >
-                        {opt.option}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={[
+                            styles.categoryText,
+                            active && styles.categoryTextActive,
+                          ]}
+                        >
+                          {opt.option}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
               </View>
-
               <PrimaryButton
                 title="Save & Continue"
                 fullWidth

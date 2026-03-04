@@ -44,8 +44,11 @@ const NotificationScreen = () => {
 
   return (
     <GradientScreen>
-      <SafeAreaView style={styles.safeArea}>
-        <CommonHeader title="Notifications" onBackPress={()=>router.push("/(tabs)/profile")} />
+      <View>
+        <CommonHeader
+          title="Notifications"
+          onBackPress={() => router.push("/(tabs)/profile")}
+        />
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id}
@@ -53,16 +56,13 @@ const NotificationScreen = () => {
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
         />
-      </SafeAreaView>
+      </View>
     </GradientScreen>
   );
 };
 
 export default NotificationScreen;
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   safeArea: {
     flex: 1,
   },

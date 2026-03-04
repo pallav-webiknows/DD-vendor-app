@@ -111,5 +111,30 @@ export const ENDPOINTS = {
 
   DINE_IN_SETUP: {
     CREATE_DINING_SETUP: `/dining-setup`,
+    GET_DINING_SETUPS: (param: string) => `/dining-setup/${param}`,
+    UPDATE_DINING_SETUP: (id: number) => `/dining-setup/${id}`,
+    DELETE_DINING_SETUP: (id: number) => `/dining-setup/${id}`,
+
+    GET_UPCOMING_RESERVATIONS: `/dining-setup/reservations/upcoming`,
+    GET_DINEIN_BOOKINGS: `/vendor/dining-bookings`,
+
+    DINEIN_BOOKING_DECISION: `/dining-booking/decision`,
+    DINEIN_BOOKING_ACTION: (id: number) =>
+      `/vendor/dining-booking/${id}/action`,
+  },
+  VENDOR_PROFILE_MANAGEMENT: {
+    GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
+    UPDATE_VENDOR_PROFILE: `${vendorApi}/vendor/update`,
+    UPDATE_VENDOR_PASSWORD: `${vendorApi}/update-password`,
+
+    UPDATE_BUSINESS_INFORMATION: `${vendorApi}/update/business-information`,
+    UPDATE_BUSINESS_CATEGORY: `${vendorApi}/update/business-category`,
+    UPDATE_LEGAL_DOCUMENTATION: `${vendorApi}/update/legal-documentation`,
+    UPDATE_BANK_PAYMENT_SETUP: `${vendorApi}/update/bank-payment-setup`,
+    UPDATE_BRANDING: `${vendorApi}/update/branding`,
+    UPDATE_WORKING_DAYS: `${vendorApi}/update/working-days`,
+
+    TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership`,
+    TRACK_TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership/track`,
   },
 };

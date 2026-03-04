@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 4,
     padding: Spacing.sm,
   },
 

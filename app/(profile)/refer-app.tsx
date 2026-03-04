@@ -19,8 +19,11 @@ const { width, height } = Dimensions.get("window");
 const ReferApp = () => {
   return (
     <GradientScreen>
+      <CommonHeader
+        title="Refer app"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
       <SafeAreaView style={{ flex: 1, justifyContent: "space-between" }}>
-        <CommonHeader title="Refer app" onBackPress={()=>router.push("/(tabs)/profile")} />
         <View style={styles.imageWrapper}>
           <Image
             source={require("../../assets/png/refer.png")}

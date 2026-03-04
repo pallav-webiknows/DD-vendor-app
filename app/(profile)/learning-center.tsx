@@ -38,7 +38,7 @@ const LearningCenter = () => {
 
   return (
     <GradientScreen>
-      <SafeAreaView style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <CommonHeader
           title="Learning Center"
           onBackPress={() => router.push("/(tabs)/profile")}
@@ -83,7 +83,7 @@ const LearningCenter = () => {
             </View>
           </View>
         </Modal>
-      </SafeAreaView>
+      </View>
     </GradientScreen>
   );
 };

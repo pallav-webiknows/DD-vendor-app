@@ -1,4 +1,4 @@
-import { Slot, SplashScreen } from "expo-router";
+import { Slot } from "expo-router";
 import { InteractionManager, View } from "react-native";
 import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
@@ -21,7 +21,9 @@ import { toastConfig } from "@/components/toast/toastConfig";
 import { useAuthStore } from "@/store/auth.store";
 import { Colors } from "@/theme";
 import { usePendingOrderSound } from "@/hooks/usePendingOrderSound";
-SplashScreen.preventAutoHideAsync();
+
+import * as SplashScreen from "expo-splash-screen";
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -46,9 +48,9 @@ export default function RootLayout() {
     hydrateAuth();
   }, []);
   useEffect(() => {
-    if (phase === "gradient" || phase === "video" || phase === "app") {
+    if (phase !== "boot") {
       InteractionManager.runAfterInteractions(() => {
-        SplashScreen.hideAsync();
+        SplashScreen.hideAsync().catch(() => {});
       });
     }
   }, [phase]);
@@ -126,7 +128,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <OfflineScreen />
+      {!isConnected && <OfflineScreen />}
       <View style={{ flex: 1, backgroundColor: Colors.primary }}>
         <Slot />
         <Toast config={toastConfig} />

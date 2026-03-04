@@ -227,6 +227,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   };
 
   const handleSave = async () => {
+    if (actionLoading) return;
     const newErrors: typeof errors = {};
 
     const ownerErr = Validators.name(ownerName, "Owner name");
@@ -300,9 +301,13 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     const formData = new FormData();
 
     // ---------- BUSINESS PERCENTAGE ----------
+    // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
-      formData.append("restaurant_percentage", restaurantPercentage!.value);
-      formData.append("catering_percentage", cateringPercentage!.value);
+      formData.append("business_percentage", restaurantPercentage!.value);
+      formData.append(
+        "restaurant_and_catering_percentage",
+        cateringPercentage!.value,
+      );
     } else {
       formData.append("business_percentage", businessPercentage!.value);
     }
@@ -541,7 +546,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Text allowFontScaling={false} style={styles.sectionTitle}>
         Food Type
       </Text>
-      <View
+      {/* <View
         style={{
           flex: 1,
           flexDirection: "row",
@@ -560,6 +565,15 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           label="Non Veg"
           selected={isVeg === false}
           onPress={() => setIsVeg(false)}
+        />
+      </View> */}
+      <View style={styles.vegToggleRow}>
+        <Text style={styles.toggleLabel}>Pure Veg Only</Text>
+
+        <ToggleButton
+          label={isVeg ? "Yes" : "No"}
+          value={isVeg}
+          onChange={(value) => setIsVeg(value)}
         />
       </View>
 
@@ -670,5 +684,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     marginBottom: 20,
+  },
+  vegToggleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 6,
+  },
+
+  toggleLabel: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
   },
 });

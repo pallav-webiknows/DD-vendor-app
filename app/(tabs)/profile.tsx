@@ -35,7 +35,7 @@ const menuItems = [
   {
     label: "Learning",
     icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
-    onPress:() => router.push("/(profile)/learning-center"),
+    onPress: () => router.push("/(profile)/learning-center"),
   },
   {
     label: "Refer App",
@@ -50,6 +50,7 @@ const menuItems = [
   {
     label: "Help & Support",
     icon: <Ionicons name="help-circle-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/help-support"),
   },
 ];
 
@@ -101,7 +102,10 @@ const ProfileScreen = () => {
             👋
           </Text>
 
-          <TouchableOpacity activeOpacity={0.8}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => router.push("/(profile)/edit-vendor-profile")}
+          >
             <Feather name="edit-3" size={18} color="#16a34a" />
           </TouchableOpacity>
         </View>
