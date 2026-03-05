@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
+import {initI18n} from "@/i18n";
 import FirebaseMessagingService from "@/service/pushNotificationService";
 import { useRef } from "react";
 import {
@@ -36,6 +37,7 @@ export default function RootLayout() {
   const fcmOpenedRef = useRef<(() => void) | null>(null);
   const fcmTokenRef = useRef<(() => void) | null>(null);
   const [isConnected, setIsConnected] = useState(true);
+  const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
     "boot",
   );
@@ -99,6 +101,12 @@ export default function RootLayout() {
     })();
   }, [fontsLoaded]);
 
+  //language translation function call here
+   useEffect(() => {
+    initI18n().then(() => setReady(true));
+  }, []);
+
+  if (!ready) return null;
   /* ---------------- SPLASH FLOW ---------------- */
   const onGradientFinish = useCallback(() => {
     if (shouldPlayVideo) {

@@ -1,0 +1,30 @@
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import * as SecureStore from "expo-secure-store";
+
+import en from "../app-languages/en/common.json";
+import hi from "../app-languages/hi/common.json";
+import mr from "../app-languages/mr/common.json";
+
+export const LANGUAGE_KEY = "LANGUAGE";
+
+const resources = {
+  en: { translation: en },
+  hi: { translation: hi },
+  mr: { translation: mr },
+};
+
+export const initI18n = async () => {
+  const savedLang = await SecureStore.getItemAsync(LANGUAGE_KEY);
+
+  await i18n.use(initReactI18next).init({
+    resources,
+    lng: savedLang || "en",
+    fallbackLng: "en",
+    interpolation: {
+      escapeValue: false,
+    },
+  });
+};
+
+export default i18n;

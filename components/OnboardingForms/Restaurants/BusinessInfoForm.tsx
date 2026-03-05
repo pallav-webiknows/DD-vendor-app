@@ -567,7 +567,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           onPress={() => setIsVeg(false)}
         />
       </View> */}
+       
       <View style={styles.vegToggleRow}>
+       
         <Text style={styles.toggleLabel}>Pure Veg Only</Text>
 
         <ToggleButton
@@ -576,9 +578,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           onChange={(value) => setIsVeg(value)}
         />
       </View>
+      {!isVeg && (<Text style={{ color: Colors.brandRed ,fontSize: Typography.tiny, fontStyle: "italic" }}>Now your outlet serves VEG, NON-VEG Both</Text>)}
 
       {/* WORKING DAYS */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between",alignItems: "center" }}>
         <Text allowFontScaling={false} style={styles.sectionTitle}>
           Working Days
         </Text>

@@ -6,6 +6,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ms } from "react-native-size-matters";
+import i18n from "@/i18n";
 
 type Option = {
   label: string;
@@ -29,20 +30,35 @@ export const LANGUAGES: Option[] = [
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState<Option | null>(null);
 
+  // const handleProceed = async () => {
+  //   if (!language) return;
+
+  //   try {
+  //     // ✅ Save language
+  //     await SecureStore.setItemAsync("LANGUAGE", language.value);
+
+  //     // ✅ Always go through index.tsx
+  //     router.replace("/");
+  //   } catch (e) {
+  //     console.error("Failed to save language", e);
+  //   }
+  // };
+
+
   const handleProceed = async () => {
-    if (!language) return;
+  if (!language) return;
 
-    try {
-      // ✅ Save language
-      await SecureStore.setItemAsync("LANGUAGE", language.value);
+  try {
+    await SecureStore.setItemAsync("LANGUAGE", language.value);
 
-      // ✅ Always go through index.tsx
-      router.replace("/");
-    } catch (e) {
-      console.error("Failed to save language", e);
-    }
-  };
+    // change app language
+    await i18n.changeLanguage(language.value);
 
+    router.replace("/");
+  } catch (e) {
+    console.error("Failed to save language", e);
+  }
+};
   return (
     <GradientScreen>
       <View style={styles.container}>

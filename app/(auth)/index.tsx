@@ -4,6 +4,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
+
 import { useAuthStore } from "@/store/auth.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
@@ -12,6 +13,7 @@ import { Validators } from "@/utils/validator";
 
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Image,
   Keyboard,
@@ -28,6 +30,7 @@ type MpinLoginStep = "MPIN" | "TERMS";
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const phone = useField();
+  const { t } = useTranslation();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
   const [timer, setTimer] = useState(OTP_TIMER);
@@ -145,17 +148,17 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   return (
     <View style={styles.loginWrapper}>
       <Text allowFontScaling={false} style={styles.title}>
-        Get Started
+        {t("get_started")}
       </Text>
 
       {step === "PHONE" && (
         <>
           <Text allowFontScaling={false} style={styles.subtitle}>
-            Enter your mobile number to continue
+             {t("enter_mobile_continue", { phone: maskPhone(phone.value) })}
           </Text>
 
           <FloatingInput
-            label="Phone Number"
+            label={t("phone_number")}
             keyboardType="phone-pad"
             value={phone.value}
             maxLength={10}
@@ -174,7 +177,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
           <View style={styles.buttonGroup}>
             <PrimaryButton
-              title="Continue"
+              title={t("continue")}
               fullWidth
               loading={authLoading}
               disabled={!isPhoneValid}
@@ -182,7 +185,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             />
 
             <PrimaryButton
-              title="Continue with MPIN"
+              title={t("continue_with_mpin")}
               fullWidth
               onPress={() => setIsMpinLogin(true)}
             />
@@ -193,7 +196,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       {step === "OTP" && (
         <>
           <Text allowFontScaling={false} style={styles.subtitle}>
-            Enter the OTP sent to {maskPhone(phone.value)}
+           {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
           <OtpInput length={6} value={otp} onChange={setOtp} />
@@ -201,7 +204,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
           <Text allowFontScaling={false} style={styles.resendText}>
             {canResend ? (
               <Text onPress={handleResendOtp} style={styles.resendBtn}>
-                Resend OTP
+                {t("resend_otp")}
               </Text>
             ) : (
               `Resend OTP in ${timer}s`
@@ -209,7 +212,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
           </Text>
           <View style={styles.buttonGroup}>
             <PrimaryButton
-              title="Continue"
+              title={t("continue")}
               fullWidth
               loading={authLoading}
               disabled={!isOtpComplete}
@@ -217,7 +220,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             />
 
             <PrimaryButton
-              title="Change number"
+              title={t("change_number")}
               fullWidth
               onPress={() => setStep("PHONE")}
             />

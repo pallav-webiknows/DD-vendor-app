@@ -52,7 +52,7 @@ const BranchSetupContainer = ({ onSuccess }: { onSuccess: () => void }) => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Add Number Of Branches</Text>
+      <Text style={styles.sectionTitle}>Total Number Of Branches</Text>
 
       <FloatingInput
         label="Add here"
@@ -233,24 +233,6 @@ const BranchCSVUpload = ({
     // You said you will handle API here
     onSuccess();
   };
-
-  // const downloadCsv = async () => {
-  //   try {
-  //     const fileUri = FileSystem.documentDirectory + "sample-branches.csv";
-
-  //     await FileSystem.downloadAsync(
-  //       "https://dd-backend.webiknows.cloud/uploads/branches/branch_file-1749539250847-344368273.csv",
-  //       fileUri,
-  //     );
-
-  //     await Sharing.shareAsync(fileUri, {
-  //       mimeType: "text/csv",
-  //       dialogTitle: "Download CSV",
-  //     });
-  //   } catch {
-  //     Alert.alert("Error", "Failed to download CSV");
-  //   }
-  // };
 
   const downloadCsv = async () => {
     try {

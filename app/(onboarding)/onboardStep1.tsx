@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     textAlign: "center",
-    fontSize: Typography.small,
+    fontSize: Typography.body,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     marginTop: Spacing.sm,
