@@ -209,13 +209,26 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     } as any);
   };
   const validateTimings = (open: Date, close: Date) => {
-    if (!open || !close) return "Opening and closing time are required";
+
+    if (!open || !close) {
+      return "Please select both opening and closing time.";
+    }
 
     const openMinutes = open.getHours() * 60 + open.getMinutes();
     const closeMinutes = close.getHours() * 60 + close.getMinutes();
 
-    if (closeMinutes <= openMinutes) {
-      return "Closing time must be after opening time";
+    if (closeMinutes === openMinutes) {
+      return "Opening and closing time cannot be the same.";
+    }
+
+    if (closeMinutes < openMinutes) {
+      return "Closing time must be after opening time.";
+    }
+
+    const minDuration = 60;
+
+    if (closeMinutes - openMinutes < minDuration) {
+      return "Business hours must be at least 1 hour.";
     }
 
     return null;
@@ -299,8 +312,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       }
     }
     const formData = new FormData();
-
-    // ---------- BUSINESS PERCENTAGE ----------
     // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
       formData.append("business_percentage", restaurantPercentage!.value);
@@ -332,7 +343,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("floor", "0");
     formData.append("pincode", "400001");
     formData.append("landmark", "Near main road");
-    console.log(mediaData);
     // ---------- OPTIONAL MEDIA ----------
     appendIfExists(formData, "front_pic", mediaData?.images?.front);
     appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
@@ -395,7 +405,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           label="Address"
           required
           value={address}
-          onChange={() => {}}
+          onChange={() => { }}
           editable={false}
           pointerEvents="none"
         />
@@ -507,69 +517,52 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       <Text style={styles.sectionTitle}>Business Percentage</Text>
-      <Text style={styles.helperText}>
-        Please select how your business is split
-      </Text>
 
       {isRestaurantAndCatering ? (
-        // 🔥 SHOW TWO DROPDOWNS
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <View style={{ flex: 1 }}>
+        <>
+          <View style={styles.percentageBox}>
+            <Text style={styles.percentLabel}>Restaurant Contribution</Text>
+
             <CommonDropdown
-              label="Restaurant %"
+              label="Restaurant Revenue %"
               value={restaurantPercentage}
               options={PERCENTAGE_OPTIONS}
               onSelect={setRestaurantPercentage}
             />
           </View>
 
-          <View style={{ flex: 1 }}>
+          <View style={styles.percentageBox}>
+            <Text style={styles.percentLabel}>Catering Contribution</Text>
+
             <CommonDropdown
-              label="Catering %"
+              label="Catering Revenue %"
               value={cateringPercentage}
               options={PERCENTAGE_OPTIONS}
               onSelect={setCateringPercentage}
             />
           </View>
-        </View>
+        </>
       ) : (
-        // 🔥 SHOW ONE DROPDOWN
-        <CommonDropdown
-          label="Business %"
-          value={businessPercentage}
-          options={PERCENTAGE_OPTIONS}
-          onSelect={setBusinessPercentage}
-        />
+        <View style={styles.percentageBox}>
+          <Text style={styles.percentLabel}>
+             {businessCategory?.label}
+          </Text>
+
+          <CommonDropdown
+            label="Business Revenue %"
+            value={businessPercentage}
+            options={PERCENTAGE_OPTIONS}
+            onSelect={setBusinessPercentage}
+          />
+        </View>
       )}
 
       <Divider />
       <Text allowFontScaling={false} style={styles.sectionTitle}>
         Food Type
       </Text>
-      {/* <View
-        style={{
-          flex: 1,
-          flexDirection: "row",
-          justifyContent: "space-between",
-        }}
-      >
-        <SelectionItem
-          type="radio"
-          label="Pure Veg"
-          selected={isVeg === true}
-          onPress={() => setIsVeg(true)}
-        />
-
-        <SelectionItem
-          type="radio"
-          label="Non Veg"
-          selected={isVeg === false}
-          onPress={() => setIsVeg(false)}
-        />
-      </View> */}
-       
       <View style={styles.vegToggleRow}>
-       
+
         <Text style={styles.toggleLabel}>Pure Veg Only</Text>
 
         <ToggleButton
@@ -578,10 +571,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           onChange={(value) => setIsVeg(value)}
         />
       </View>
-      {!isVeg && (<Text style={{ color: Colors.brandRed ,fontSize: Typography.tiny, fontStyle: "italic" }}>Now your outlet serves VEG, NON-VEG Both</Text>)}
+      {!isVeg && (<Text style={{ color: Colors.brandRed, fontSize: Typography.tiny, fontStyle: "italic" }}>Now your outlet serves VEG, NON-VEG Both</Text>)}
 
       {/* WORKING DAYS */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between",alignItems: "center" }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom:4 }}>
         <Text allowFontScaling={false} style={styles.sectionTitle}>
           Working Days
         </Text>
@@ -613,26 +606,31 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </Text>
 
       <View style={styles.row}>
-        <TimeInput
-          label="Opening Time"
-          value={openingTime}
-          onChange={(t) => {
-            setOpeningTime(t);
-            if (timeError) setTimeError(null);
-          }}
-        />
-        <TimeInput
-          label="Closing Time"
-          value={closingTime}
-          onChange={(t) => {
-            setClosingTime(t);
-            if (timeError) setTimeError(null);
-          }}
-        />
+        <View style={{ flex: 1, marginRight: 8 }}>
+
+          <TimeInput
+            label="Opening Time"
+            value={openingTime}
+            onChange={(t) => {
+              setOpeningTime(t);
+              if (timeError) setTimeError(null);
+            }}
+          />
+        </View>
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <TimeInput
+            label="Closing Time"
+            value={closingTime}
+            onChange={(t) => {
+              setClosingTime(t);
+              if (timeError) setTimeError(null);
+            }}
+          />
+        </View>
       </View>
       {timeError && (
         <Text
-          style={{ color: Colors.brandRed, fontSize: 12, marginBottom: 10 }}
+          style={{ color: Colors.brandRed, fontSize: Typography.small, marginBottom: 10 }}
         >
           {timeError}
         </Text>
@@ -685,8 +683,8 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
+    justifyContent: "space-between",
+    marginBottom: 16,
   },
   vegToggleRow: {
     flexDirection: "row",
@@ -694,7 +692,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 6,
   },
+  percentageBox: {
+    marginBottom: 16
+  },
 
+  percentLabel: {
+    fontSize: 13,
+    color: Colors.gray600,
+    marginBottom: 6,
+    fontFamily: fontStyle.medium
+  },
   toggleLabel: {
     fontSize: Typography.small,
     fontFamily: fontStyle.medium,

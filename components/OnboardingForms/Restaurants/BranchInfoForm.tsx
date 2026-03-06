@@ -294,7 +294,6 @@ const styles = StyleSheet.create({
     fontSize: Typography.h3,
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
-    marginBottom: 10,
   },
 
   branchTitle: {

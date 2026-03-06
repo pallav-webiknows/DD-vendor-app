@@ -124,12 +124,19 @@ export default function OnboardStep1() {
             data={workingModes?.data ?? []}
             numColumns={columns}
             key={columns}
+            initialNumToRender={6}
+            maxToRenderPerBatch={6}
+            windowSize={5}
+            removeClippedSubviews
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={styles.gridContainer}
             columnWrapperStyle={styles.row}
             renderItem={({ item }) => (
               <Pressable
-                style={styles.card}
+                style={({ pressed }) => [
+                  styles.card,
+                  pressed && { transform: [{ scale: 0.98 }] },
+                ]}
                 onPress={() => {
                   setSelectedVendor(item);
                   setSelectedOptionId(null);
@@ -234,20 +241,24 @@ const styles = StyleSheet.create({
 
   row: {
     justifyContent: "space-between",
-    marginBottom: Spacing.lg,
   },
 
   card: {
     flex: 1,
     aspectRatio: 1,
-    marginHorizontal: Spacing.lg,
-    padding: Spacing.sm,
+    padding: Spacing.xs,
+    margin: Spacing.sm,
     backgroundColor: Colors.textLight,
     borderRadius: Radius.lg,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: Colors.gray200,
+    shadowColor: "#0101019b",
+    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
+    elevation: 4
   },
 
   cardIcon: {
@@ -283,28 +294,30 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: Typography.h2,
     fontFamily: fontStyle.bold,
+    marginBottom: 6
   },
 
   modalText: {
-    marginVertical: Spacing.sm,
     color: Colors.gray600,
+    marginBottom: Spacing.lg
   },
 
   categoryGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.sm,
-    paddingVertical: Spacing.md,
+    marginBottom: Spacing.lg
   },
 
   categoryChip: {
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.round,
     borderWidth: 1,
-    borderColor: Colors.gray300,
+    borderColor: Colors.gray200,
+    minWidth: 110,
+    alignItems: "center"
   },
-
   categoryChipActive: {
     backgroundColor: Colors.primary,
     borderColor: Colors.primary,
@@ -312,6 +325,8 @@ const styles = StyleSheet.create({
 
   categoryText: {
     fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+    color: Colors.darkGreen,
   },
 
   categoryTextActive: {
@@ -328,16 +343,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: Spacing.md,
+    marginTop: Spacing.lg,
     marginBottom: Spacing.lg,
-    gap: 12,
+    gap: 10,
     backgroundColor: Colors.textLight,
     alignSelf: "center",
-    borderColor: Colors.green200,
-    borderWidth: 0.8,
+    borderColor: Colors.green100,
+    borderWidth: 1,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.round
   },
 
   vendorIdText: {
@@ -347,8 +362,8 @@ const styles = StyleSheet.create({
   },
 
   copyButton: {
-    padding: 6,
-    borderRadius: 6,
-    backgroundColor: Colors.gray100,
-  },
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: Colors.gray100
+  }
 });

@@ -32,8 +32,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         id: "business",
         header: "step 1",
         title: "Business Information",
-        shortDisc:
-          "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
+        shortDisc:"Location/ Owners details/ closing & oping hrs.",
         points: 20,
         Form: BusinessInfoForm,
         lockUntilPrevComplete: false,
@@ -60,7 +59,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         id: "legal",
         header: "step 4",
         title: "Legal Documentation",
-        shortDisc: "Location/ Owners details/ closing & oping hrs.",
+        shortDisc:"Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
         points: 5,
         Form: LegalDocForm,
         lockUntilPrevComplete: true,
