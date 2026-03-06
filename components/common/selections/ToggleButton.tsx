@@ -12,9 +12,9 @@ const ToggleButton = ({ label, value, onChange }: Props) => {
   return (
     <TouchableOpacity
       onPress={() => onChange(!value)}
-      style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap:8  }}
     >
-      {label && <Text style={{ marginRight: 12, fontSize: Typography.body }}>{label}</Text>}
+      {label && <Text style={{fontSize: Typography.body }}>{label}</Text>}
       <View
         style={{
           width: 40,
