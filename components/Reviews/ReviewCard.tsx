@@ -3,8 +3,19 @@ import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { ms } from "react-native-size-matters";
-
+import { Share } from "react-native";
 const ReviewCard = ({ data, width = 280, onReply }: any) => {
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message:
+          "Check out this restaurant review on DearDabba!\nhttps://deardabba.com/review/" +
+          data.id,
+      });
+    } catch (error) {
+      console.log("Share error", error);
+    }
+  };
   return (
     <View style={[styles.card, { width }]}>
       {/* Avatar */}
@@ -89,7 +100,7 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
             <Ionicons name="heart-outline" size={20} color={Colors.gray700} />
           </TouchableOpacity>
 
-          <TouchableOpacity>
+          <TouchableOpacity onPress={handleShare}>
             <Ionicons
               name="share-social-outline"
               size={20}

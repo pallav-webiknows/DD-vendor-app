@@ -4,166 +4,185 @@ import FoodCard from "@/components/Reviews/FoodItemCard";
 
 import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
 import { UnderLinedTabBar } from "@/components/ui/UnderLinedTabBar";
+
 import { Colors, fontStyle, Spacing, Typography } from "@/theme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   FlatList,
   StyleSheet,
   Text,
   useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
 
-/* ---------------- FAKE DATA ---------------- */
+import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
+import { useReviewReportStore } from "@/store/reviewReport.store";
+import { router } from "expo-router";
 
-const FOOD_ITEMS = [
-  {
-    id: "1",
-    name: "Burger King",
-    date: "12 Feb 2025",
-    orderCount: 212,
-    rating: 4.5,
-    category: "main",
-  },
-  {
-    id: "2",
-    name: "Samosa",
-    date: "12 Feb 2025",
-    orderCount: 95,
-    rating: 4.2,
-    category: "starter",
-  },
-  {
-    id: "3",
-    name: "Fish Masala",
-    date: "12 Feb 2025",
-    orderCount: 178,
-    rating: 4.6,
-    category: "main",
-  },
-  {
-    id: "4",
-    name: "Paneer Tikka",
-    date: "10 Feb 2025",
-    orderCount: 60,
-    rating: 4.1,
-    category: "special",
-  },
-  {
-    id: "5",
-    name: "Veg Biryani",
-    date: "09 Feb 2025",
-    orderCount: 140,
-    rating: 4.4,
-    category: "main",
-  },
-  {
-    id: "6",
-    name: "French Fries",
-    date: "08 Feb 2025",
-    orderCount: 40,
-    rating: 4.0,
-    category: "starter",
-  },
-];
-
-/* ---------------- SCREEN ---------------- */
-
-export default function AllReviews() {
+export default function MostOrderedItems() {
   const { width } = useWindowDimensions();
 
   /* ---------------- RESPONSIVE GRID ---------------- */
 
-  const NUM_COLUMNS =
-    width < 380 ? 2 :
-    width < 768 ? 3 : 4;
+  const NUM_COLUMNS = width < 380 ? 2 : width < 768 ? 3 : 4;
 
   const HORIZONTAL_PADDING = 16;
   const GAP = 12;
 
   const ITEM_WIDTH =
-    (width - HORIZONTAL_PADDING * 2 - GAP * (NUM_COLUMNS - 1)) /
-    NUM_COLUMNS;
+    (width - HORIZONTAL_PADDING * 2 - GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
+
+  /* ---------------- STORES ---------------- */
+
+  const { categories, subCategories, fetchCategories, fetchSubCategories } =
+    useCategoryManagementStore();
+
+  const { fetchMostOrderedItems, mostOrderedItems, loading } =
+    useReviewReportStore();
+
+  /* ---------------- STATE ---------------- */
 
   const [activeType, setActiveType] = useState("most");
-  const [activeCategory, setActiveCategory] = useState("all");
+  const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [activeSubCategory, setActiveSubCategory] = useState<string>("all");
+
+  /* ---------------- FETCH CATEGORIES ---------------- */
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  /* ---------------- WHEN CATEGORY SELECTED ---------------- */
+
+  useEffect(() => {
+    if (activeCategory !== "all") {
+      fetchSubCategories(Number(activeCategory));
+    }
+  }, [activeCategory]);
+
+  /* ---------------- FETCH ITEMS ---------------- */
+
+  useEffect(() => {
+    fetchMostOrderedItems({
+      branch_id: 4,
+      category_id: activeCategory !== "all" ? activeCategory : undefined,
+      sub_category_id:
+        activeSubCategory !== "all" ? activeSubCategory : undefined,
+      order_type: activeType,
+    });
+  }, [activeCategory, activeSubCategory, activeType]);
 
   /* ---------------- TABS ---------------- */
 
-  const topTabs = [
+  const orderTabs = [
     { key: "most", title: "Most Ordered Items" },
     { key: "least", title: "Least Ordered Items" },
   ];
 
-  const categoryTabs = [
-    { key: "all", title: "Main Food Categories" },
-    { key: "special", title: "Specialized Categories" },
-    { key: "starter", title: "Appetizers & Starters" },
-    { key: "main", title: "Main Course" },
-  ];
+  /* ---------------- CATEGORY TABS ---------------- */
 
-  /* ---------------- FILTER LOGIC ---------------- */
+  const categoryTabs = useMemo(() => {
+    const apiTabs = categories.map((c) => ({
+      key: c.id.toString(),
+      title: c.name,
+    }));
 
-  const filteredData = useMemo(() => {
-    let data = [...FOOD_ITEMS];
+    return [{ key: "all", title: "All Categories" }, ...apiTabs];
+  }, [categories]);
 
-    // Sort by most / least ordered
-    data.sort((a, b) =>
-      activeType === "most"
-        ? b.orderCount - a.orderCount
-        : a.orderCount - b.orderCount
-    );
+  /* ---------------- SUB CATEGORY TABS ---------------- */
 
-    // Category filter
-    if (activeCategory !== "all") {
-      data = data.filter((item) => item.category === activeCategory);
-    }
+  const subCategoryTabs = useMemo(() => {
+    const apiTabs = subCategories.map((c) => ({
+      key: c.id.toString(),
+      title: c.name,
+    }));
 
-    return data;
-  }, [activeType, activeCategory]);
+    return [{ key: "all", title: "All Sub Categories" }, ...apiTabs];
+  }, [subCategories]);
 
-  /* ---------------- RENDER ---------------- */
+  /* ---------------- MAP FOOD DATA ---------------- */
+
+  const mappedFoods = mostOrderedItems.map((item) => ({
+    id: item.id,
+    name: item.title,
+    orderCount: Number(item.total_orders),
+    rating: item.rating ?? 0,
+    image: `https://dd-backend.webiknows.cloud/${item.image}`,
+  }));
+
+  /* ---------------- UI ---------------- */
 
   return (
     <GradientScreen>
-      <CommonHeader title="Menu" />
+      <CommonHeader
+        title="Menu Analytics"
+        onBackPress={() => router.push("/(tabs)/reviews")}
+      />
+
+      {/* MOST / LEAST TABS */}
 
       <UnderLinedTabBar
-        tabs={topTabs}
+        tabs={orderTabs}
         activeKey={activeType}
         onTabChange={setActiveType}
       />
 
+      {/* CATEGORY CHIPS */}
+
       <ChipFilledTabBar
         tabs={categoryTabs}
         activeKey={activeCategory}
-        onTabChange={setActiveCategory}
+        onTabChange={(key) => {
+          setActiveCategory(key);
+          setActiveSubCategory("all");
+        }}
       />
 
-      <FlatList
-        data={filteredData}
-        keyExtractor={(item) => item.id}
-        numColumns={NUM_COLUMNS}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.list}
-        columnWrapperStyle={{
-          gap: GAP,
-          marginBottom: GAP,
-        }}
-        renderItem={({ item }) => (
-          <FoodCard
-            width={ITEM_WIDTH}
-            name={item.name}
-            date={item.date}
-            orderCount={item.orderCount}
-            rating={item.rating}
-            image="https://images.unsplash.com/photo-1594007654729-407eedc4be65"
-          />
-        )}
-        ListEmptyComponent={<EmptyState />}
-      />
+      {/* SUB CATEGORY CHIPS */}
+
+      {activeCategory !== "all" && (
+        <ChipFilledTabBar
+          tabs={subCategoryTabs}
+          activeKey={activeSubCategory}
+          onTabChange={setActiveSubCategory}
+        />
+      )}
+
+      {/* LIST */}
+
+      {loading ? (
+        <ActivityIndicator
+          size="large"
+          color={Colors.darkGreen}
+          style={{ marginTop: 40 }}
+        />
+      ) : (
+        <FlatList
+          data={mappedFoods}
+          keyExtractor={(item) => item.id.toString()}
+          numColumns={NUM_COLUMNS}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.list}
+          columnWrapperStyle={{
+            gap: GAP,
+            marginBottom: GAP,
+          }}
+          renderItem={({ item }) => (
+            <FoodCard
+              width={ITEM_WIDTH}
+              name={item.name}
+              orderCount={item.orderCount}
+              rating={item.rating}
+              image={item.image}
+            />
+          )}
+          ListEmptyComponent={<EmptyState />}
+        />
+      )}
     </GradientScreen>
   );
 }
@@ -178,9 +197,7 @@ const EmptyState = () => (
       color={Colors.darkGreen}
     />
     <Text style={styles.emptyTitle}>No Items Found</Text>
-    <Text style={styles.emptySub}>
-      Try changing category or order type
-    </Text>
+    <Text style={styles.emptySub}>Try changing category or order type</Text>
   </View>
 );
 
@@ -210,4 +227,4 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     color: Colors.gray600,
   },
-}); 
+});

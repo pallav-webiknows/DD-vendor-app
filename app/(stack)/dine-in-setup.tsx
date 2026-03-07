@@ -15,7 +15,9 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 import { SelectionItem, SliderInput } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
 import { FloatingInput } from "@/components/common/FloatingInput";
-import ImageUploadButton from "@/components/common/ImageUploadButton";
+import ImageUploadButton, {
+  UploadImageFile,
+} from "@/components/common/ImageUploadButton";
 import { PrimaryButton } from "@/components/common/primaryButton";
 
 import Toast from "react-native-toast-message";
@@ -68,7 +70,9 @@ const DineInSetup = () => {
   const [facilities, setFacilities] = useState("");
   const [maxGuests, setMaxGuests] = useState("");
 
-  const [images, setImages] = useState<any[]>([]);
+  const [images, setImages] = useState<(UploadImageFile | null)[]>(
+    Array(6).fill(null),
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const current = CONFIG[mode];
@@ -111,13 +115,17 @@ const DineInSetup = () => {
     });
   };
 
-  const addImage = (file: any) => {
-    setImages((prev) => [...prev, file]);
+  const addImage = (index: number, file: UploadImageFile | null) => {
+    setImages((prev) => {
+      const updated = [...prev];
+      updated[index] = file;
+      return updated;
+    });
+
     if (errors.images) {
       setErrors((prev) => ({ ...prev, images: "" }));
     }
   };
-
   /* ------------------------------------------------ */
   /* VALIDATION */
   /* ------------------------------------------------ */
@@ -125,36 +133,63 @@ const DineInSetup = () => {
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
-    if (closingTime <= openingTime) {
-      newErrors.time = "Closing time must be after opening time";
+    /* ---------- Time Validation ---------- */
+
+    const timeError = validateTime();
+    if (timeError) {
+      newErrors.time = timeError;
     }
+
+    /* ---------- Days ---------- */
 
     if (!selectedDays.length) {
-      newErrors.days = "Select at least one day";
+      newErrors.days = "Please select at least one operating day.";
     }
 
+    /* ---------- Discount ---------- */
+
     if (!discountFor.length) {
-      newErrors.discountFor = "Select at least one discount type";
+      newErrors.discountFor = "Select where the discount should apply.";
     }
 
     if (discount <= 0 || discount > 100) {
-      newErrors.discount = "Discount must be between 1–100";
+      newErrors.discount = "Discount must be between 1% and 100%.";
     }
 
-    if (!maxGuests || isNaN(Number(maxGuests))) {
-      newErrors.maxGuests = "Enter valid guest capacity";
+    /* ---------- Guest Capacity ---------- */
+
+    if (!maxGuests.trim()) {
+      newErrors.maxGuests = "Please enter maximum guest capacity.";
+    } else if (isNaN(Number(maxGuests))) {
+      newErrors.maxGuests = "Guest capacity must be a valid number.";
+    } else if (Number(maxGuests) <= 0) {
+      newErrors.maxGuests = "Guest capacity must be greater than 0.";
+    } else if (Number(maxGuests) > 1000) {
+      newErrors.maxGuests = "Guest capacity seems too large.";
     }
+
+    /* ---------- About ---------- */
 
     if (!about.trim()) {
-      newErrors.about = "About section is required";
+      newErrors.about =
+        "Please provide a short description of your restaurant.";
+    } else if (about.trim().length < 10) {
+      newErrors.about =
+        "Description is too short. Please provide more details.";
     }
+
+    /* ---------- Facilities ---------- */
 
     if (!facilities.trim()) {
-      newErrors.facilities = "Facilities is required";
+      newErrors.facilities = "Please list available facilities.";
     }
 
-    if (!images.length) {
-      newErrors.images = "Upload at least one image";
+    /* ---------- Images ---------- */
+
+    const uploadedImages = images.filter(Boolean);
+
+    if (!uploadedImages.length) {
+      newErrors.images = "Please upload at least one restaurant image.";
     }
 
     setErrors(newErrors);
@@ -177,7 +212,7 @@ const DineInSetup = () => {
     setFacilities("");
     setMaxGuests("");
 
-    setImages([]);
+    setImages(Array(6).fill(null));
     setErrors({});
   };
   const handleSave = async () => {
@@ -188,7 +223,7 @@ const DineInSetup = () => {
       });
       return;
     }
-    await createDiningSetup({
+    const res = await createDiningSetup({
       type: mode,
       discount_percentage: discount,
       discount_for: discountFor,
@@ -198,10 +233,9 @@ const DineInSetup = () => {
       about_us: about.trim(),
       available_facilities: facilities.trim(),
       maximum_guest_count: Number(maxGuests),
-      images,
+      images: images.filter(Boolean),
     });
   };
-
   /* ------------------------------------------------ */
   /* STORE RESPONSE HANDLING */
   /* ------------------------------------------------ */
@@ -217,6 +251,7 @@ const DineInSetup = () => {
     }
 
     if (error) {
+      console.log(error);
       Toast.show({
         type: "error",
         text1: error,
@@ -290,6 +325,9 @@ const DineInSetup = () => {
               }
             }}
           />
+          {errors.discount && (
+            <Text style={styles.errorText}>{errors.discount}</Text>
+          )}
 
           {/* Discount For */}
           <View style={styles.headerRow}>
@@ -413,9 +451,13 @@ const DineInSetup = () => {
           </Text>
           {/* Image Upload */}
           <View style={styles.imageGrid}>
-            {[...Array(6)].map((_, i) => (
-              <View key={i} style={styles.imageItem}>
-                <ImageUploadButton onChange={addImage} />
+            {images.map((img, index) => (
+              <View key={index} style={styles.imageItem}>
+                <ImageUploadButton
+                  label={`Image ${index + 1}`}
+                  value={img}
+                  onChange={(file) => addImage(index, file)}
+                />
               </View>
             ))}
           </View>
@@ -462,7 +504,6 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h3,
     color: Colors.textDark,
-    marginBottom: Spacing.md,
   },
 
   subText: {

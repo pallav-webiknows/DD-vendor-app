@@ -1,17 +1,36 @@
 import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import LogoutConfirmModal from "@/components/ui/LogoutConfirmModel";
-import { useAuthStore } from "@/store/auth.store";
-import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
-import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+
+import { useAuthStore } from "@/store/auth.store";
 import { useProfileManagementStore } from "@/store/profile.store";
+
 import { clearBranch } from "@/utils/storage";
-import { useWindowDimensions } from "react-native";
+
+import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
+
+import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
+
+import { router } from "expo-router";
+
+import React, { useEffect, useState } from "react";
+
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  useWindowDimensions,
+} from "react-native";
+
+import Constants from "expo-constants";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { moderateScale, scale } from "react-native-size-matters";
+
+const appVersion = Constants.expoConfig?.version ?? "1.0.0";
+
+/* ---------------- MENU ---------------- */
 
 const menuItems = [
   {
@@ -27,10 +46,12 @@ const menuItems = [
   {
     label: "Transfer Ownership",
     icon: <Ionicons name="swap-horizontal-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/transfer-ownership"),
   },
   {
     label: "Settings",
     icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/app-setting"),
   },
   {
     label: "Learning",
@@ -54,12 +75,17 @@ const menuItems = [
   },
 ];
 
+/* ---------------- SCREEN ---------------- */
+
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
+
   const logout = useAuthStore((state) => state.logout);
+
   const { getBusinessInfo, businessData } = useProfileManagementStore();
 
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const NUM_COLUMNS = 4;
   const SPACING = scale(12);
@@ -67,9 +93,11 @@ const ProfileScreen = () => {
 
   const itemSize =
     (width - PADDING * 2 - SPACING * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
+
   useEffect(() => {
     getBusinessInfo();
   }, []);
+
   const formatAddress = (address: any) => {
     if (!address) return "";
 
@@ -83,6 +111,7 @@ const ProfileScreen = () => {
       .filter(Boolean)
       .join(", ");
   };
+
   const handleLogout = async () => {
     setShowLogout(false);
     await clearBranch();
@@ -94,6 +123,9 @@ const ProfileScreen = () => {
   return (
     <GradientScreen>
       <CommonHeader title="My Profile" />
+
+      {/* Profile Card */}
+
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
           <Text style={styles.greeting}>
@@ -106,16 +138,13 @@ const ProfileScreen = () => {
             activeOpacity={0.8}
             onPress={() => router.push("/(profile)/edit-vendor-profile")}
           >
-            <Feather name="edit-3" size={18} color="#16a34a" />
+            <Feather name="edit-3" size={18} color={Colors.primary} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.locationRow}>
-          <MaterialIcons
-            name="pin-drop"
-            size={moderateScale(22)}
-            color="#16a34a"
-          />
+          <MaterialIcons name="pin-drop" size={20} color={Colors.primary} />
+
           <Text style={styles.description} numberOfLines={3}>
             {formatAddress(businessData?.data.addressDetails) ||
               "Address not available"}
@@ -123,7 +152,8 @@ const ProfileScreen = () => {
         </View>
       </View>
 
-      {/* ---------------- Menu Grid ---------------- */}
+      {/* Menu Grid */}
+
       <View style={[styles.grid, { paddingHorizontal: PADDING }]}>
         {menuItems.map((item) => (
           <MenuItem
@@ -136,15 +166,22 @@ const ProfileScreen = () => {
         ))}
       </View>
 
-      {/* ---------------- Logout ---------------- */}
+      {/* Logout */}
+
       <TouchableOpacity
         onPress={() => setShowLogout(true)}
         style={styles.logout}
-        activeOpacity={0.8}
+        activeOpacity={0.85}
       >
-        <Ionicons name="log-out-outline" size={24} color={Colors.textLight} />
+        <Ionicons name="log-out-outline" size={22} color="#fff" />
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
+
+      {/* Version */}
+
+      <View style={[styles.versionContainer, { bottom: insets.bottom + 100 }]}>
+        <Text style={styles.versionText}>Version {appVersion}</Text>
+      </View>
 
       <ConfirmModal
         visible={showLogout}
@@ -162,39 +199,29 @@ const ProfileScreen = () => {
 
 export default ProfileScreen;
 
-/* ---------------------------------- */
-/* Reusable Menu Item */
-/* ---------------------------------- */
-const MenuItem = ({ icon, label, size, onPress }) => {
-  return (
-    <TouchableOpacity
-      style={[
-        styles.menuItem,
-        {
-          width: size,
-          height: size,
-          marginBottom: scale(12),
-        },
-      ]}
-      activeOpacity={0.85}
-      onPress={onPress}
-    >
-      <View style={styles.iconWrapper}>{icon}</View>
-      <Text style={styles.menuText}>{label}</Text>
-    </TouchableOpacity>
-  );
-};
+/* ---------------- MENU ITEM ---------------- */
+
+const MenuItem = ({ icon, label, size, onPress }) => (
+  <TouchableOpacity
+    style={[styles.menuItem, { width: size, height: size }]}
+    onPress={onPress}
+    activeOpacity={0.85}
+  >
+    <View style={styles.iconWrapper}>{icon}</View>
+    <Text style={styles.menuText}>{label}</Text>
+  </TouchableOpacity>
+);
+
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   profileCard: {
     backgroundColor: "#fff",
-    margin: 16,
+    marginHorizontal: 16,
+    marginTop: 12,
     borderRadius: 16,
     padding: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 4,
+    elevation: 3,
   },
 
   profileHeader: {
@@ -204,14 +231,14 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    fontSize: 18,
-    fontWeight: "600",
+    fontSize: moderateScale(17),
+    fontFamily: fontStyle.semiBold,
     color: "#111827",
   },
 
   locationRow: {
     flexDirection: "row",
-    marginTop: 10,
+    marginTop: 12,
     alignItems: "flex-start",
     backgroundColor: Colors.lightBackground,
     padding: 10,
@@ -224,22 +251,23 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     flex: 1,
     fontFamily: fontStyle.regular,
-    lineHeight: 18,
   },
+
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    marginTop: scale(10),
+    marginTop: scale(14),
   },
 
   menuItem: {
     backgroundColor: Colors.green50,
     borderRadius: Radius.md,
-    padding: Spacing.xs,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 3,
+    marginBottom: scale(12),
+    padding: Spacing.xs,
+    elevation: 2,
   },
 
   iconWrapper: {
@@ -252,25 +280,33 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
   },
 
-  /* -------- Logout -------- */
-
   logout: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     backgroundColor: Colors.brandRed,
     paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     borderRadius: 10,
     alignSelf: "center",
-    marginLeft: 20,
     marginTop: 12,
   },
 
   logoutText: {
     fontSize: Typography.small,
     fontFamily: fontStyle.medium,
-    color: Colors.textLight,
+    color: "#fff",
+  },
+
+  versionContainer: {
+    position: "absolute",
+    alignSelf: "center",
+  },
+
+  versionText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
   },
 });

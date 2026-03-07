@@ -23,6 +23,7 @@ export const useDiningStore = create<DiningState>((set) => ({
         loading: false,
         success: true,
       });
+      return res.data;
     } catch (error: any) {
       set({
         loading: false,

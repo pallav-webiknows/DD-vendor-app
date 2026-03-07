@@ -2,136 +2,340 @@ import React, { useState } from "react";
 import {
   View,
   Text,
-  FlatList,
-  TouchableOpacity,
-  Modal,
   StyleSheet,
-  Dimensions,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
 } from "react-native";
-import { Video, ResizeMode } from "expo-av";
-import { router } from "expo-router";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
+import { FloatingInput } from "@/components/common/FloatingInput";
+import { PrimaryButton } from "@/components/common/primaryButton";
 
-const { width, height } = Dimensions.get("window");
+import { Colors, Spacing, Typography, fontStyle } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
 
-const fakeSupport = [
-  { id: "1", title: "How to use the app?" },
-  { id: "2", title: "How to manage orders?" },
-  { id: "3", title: "How to update profile?" },
-  { id: "4", title: "How to contact support?" },
+/* ---------------- DATA ---------------- */
+
+const helpMenu = [
+  "DearDabba Management",
+  "Help Center",
+  "Check updates",
+  "Share feedback",
 ];
 
-const HelpSupport = () => {
-  const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
+const helpTopics = [
+  "Chat With Us",
+  "Orders & Delivery",
+  "Payments & Refunds",
+  "Account & Profile",
+  "Discounts & Offers",
+  "Restaurants & Menu",
+  "Customer Support",
+];
 
-  const renderItem = ({ item }: any) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => setSelectedVideo(item.id)}
-    >
-      <Text style={styles.cardText}>{item.title}</Text>
-    </TouchableOpacity>
+const faqData = [
+  {
+    q: "How do I place an order?",
+    a: "Open the app, browse restaurants, select items, add them to cart and proceed to checkout.",
+  },
+  {
+    q: "How can I track my order?",
+    a: "You can track your order in real-time from the Orders section of the app.",
+  },
+  {
+    q: "What if my order is late?",
+    a: "If your order is delayed, you can contact the restaurant or reach out to support.",
+  },
+  {
+    q: "Can I cancel my order?",
+    a: "Orders can be cancelled before the restaurant starts preparing them.",
+  },
+  {
+    q: "What happens if I receive the wrong order?",
+    a: "Please contact support immediately so we can resolve the issue.",
+  },
+];
+
+/* ---------------- SCREEN ---------------- */
+
+export default function HelpSupport() {
+  const [screen, setScreen] = useState<"menu" | "topics" | "faq" | "feedback">(
+    "menu",
   );
+
+  const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
+
+  const [question, setQuestion] = useState("");
+
+  const [email, setEmail] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [rating, setRating] = useState(0);
+
+  const [errors, setErrors] = useState<any>({});
+
+  /* ---------------- VALIDATION ---------------- */
+
+  const validateFeedback = () => {
+    const newErrors: any = {};
+
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    }
+
+    if (!feedback.trim()) {
+      newErrors.feedback = "Feedback message is required";
+    }
+
+    if (rating === 0) {
+      newErrors.rating = "Please rate your experience";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleFeedbackSubmit = () => {
+    if (!validateFeedback()) return;
+
+    Alert.alert("Thank You 🎉", "Your feedback has been submitted.");
+
+    setEmail("");
+    setFeedback("");
+    setRating(0);
+  };
+
+  const handleQuestionSubmit = () => {
+    if (!question.trim()) {
+      Alert.alert("Please enter your question");
+      return;
+    }
+
+    Alert.alert("Question Sent", "Our support team will contact you soon.");
+    setQuestion("");
+  };
+
+  /* ---------------- RENDERERS ---------------- */
+
+  const renderMenu = () => (
+    <View>
+      {helpMenu.map((item, index) => (
+        <TouchableOpacity
+          key={index}
+          style={styles.card}
+          onPress={() => {
+            if (item === "Help Center") setScreen("topics");
+            if (item === "Share feedback") setScreen("feedback");
+          }}
+        >
+          <Text style={styles.cardText}>{item}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  const renderTopics = () => (
+    <View>
+      {helpTopics.map((item, index) => (
+        <TouchableOpacity
+          key={index}
+          style={styles.card}
+          onPress={() => setScreen("faq")}
+        >
+          <Text style={styles.cardText}>{item}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  const renderFAQ = () => (
+    <View>
+      {faqData.map((item, index) => {
+        const open = activeFAQ === index;
+
+        return (
+          <View key={index} style={styles.faqItem}>
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => setActiveFAQ(open ? null : index)}
+            >
+              <Text style={styles.question}>
+                {index + 1}. {item.q}
+              </Text>
+
+              <Ionicons
+                name={open ? "remove-circle-outline" : "add-circle-outline"}
+                size={22}
+                color={Colors.primary}
+              />
+            </TouchableOpacity>
+
+            {open && <Text style={styles.answer}>{item.a}</Text>}
+          </View>
+        );
+      })}
+
+      <Text style={styles.askTitle}>Didn't find your question?</Text>
+
+      <FloatingInput
+        label="Ask your question"
+        value={question}
+        onChange={setQuestion}
+        multiline
+      />
+
+      <PrimaryButton title="Send" fullWidth onPress={handleQuestionSubmit} />
+    </View>
+  );
+
+  const renderFeedback = () => (
+    <View>
+      <Text style={styles.feedbackTitle}>Share Your Feedback With Us</Text>
+
+      <FloatingInput
+        label="Email"
+        value={email}
+        onChange={setEmail}
+        error={errors.email}
+      />
+
+      <FloatingInput
+        label="Share feedback"
+        value={feedback}
+        onChange={setFeedback}
+        error={errors.feedback}
+        multiline
+      />
+
+      <Text style={styles.rateTitle}>Rate your experience</Text>
+
+      <View style={styles.starRow}>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <TouchableOpacity key={i} onPress={() => setRating(i)}>
+            <Ionicons
+              name={i <= rating ? "star" : "star-outline"}
+              size={34}
+              color={Colors.primary}
+            />
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {errors.rating && <Text style={styles.errorText}>{errors.rating}</Text>}
+
+      <PrimaryButton title="Send" fullWidth onPress={handleFeedbackSubmit} />
+    </View>
+  );
+
+  /* ---------------- UI ---------------- */
 
   return (
     <GradientScreen>
-      <View style={{ flex: 1 }}>
-        <CommonHeader
-          title="Help & Support"
-          onBackPress={() => router.push("/(tabs)/profile")}
-        />
+      <CommonHeader
+        title={
+          screen === "menu"
+            ? "Help & Support"
+            : screen === "topics"
+              ? "Help Center"
+              : screen === "faq"
+                ? "Help Center"
+                : "Share feedback"
+        }
+        onBackPress={() => {
+          if (screen === "menu") return;
 
-        {/* Video List */}
-        <FlatList
-          data={fakeSupport}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-        />
+          if (screen === "topics") setScreen("menu");
+          if (screen === "faq") setScreen("topics");
+          if (screen === "feedback") setScreen("menu");
+        }}
+      />
 
-        {/* Video Modal */}
-        <Modal
-          visible={!!selectedVideo}
-          animationType="fade"
-          transparent
-          onRequestClose={() => setSelectedVideo(null)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              {/* Close Button */}
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => setSelectedVideo(null)}
-              >
-                <Text style={styles.closeText}>✕</Text>
-              </TouchableOpacity>
-
-              {/* Fake Video */}
-              <Video
-                source={{
-                  uri: "https://www.w3schools.com/html/mov_bbb.mp4",
-                }}
-                style={styles.video}
-                useNativeControls
-                resizeMode={ResizeMode.CONTAIN}
-                shouldPlay
-              />
-            </View>
-          </View>
-        </Modal>
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
+        {screen === "menu" && renderMenu()}
+        {screen === "topics" && renderTopics()}
+        {screen === "faq" && renderFAQ()}
+        {screen === "feedback" && renderFeedback()}
+      </ScrollView>
     </GradientScreen>
   );
-};
+}
 
-export default HelpSupport;
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  listContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
+  container: {
+    padding: Spacing.lg,
+    paddingBottom: 80,
   },
+
   card: {
-    backgroundColor: "#F2F2F2",
+    backgroundColor: "#F4F4F4",
+    borderRadius: 14,
     padding: 18,
-    borderRadius: 12,
-    marginBottom: 15,
+    marginBottom: Spacing.md,
   },
+
   cardText: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "#333",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
   },
-  modalOverlay: {
+
+  faqItem: {
+    marginBottom: 18,
+  },
+
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  question: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    paddingRight: 10,
   },
-  modalContent: {
-    width: width * 0.9,
-    height: height * 0.7,
-    backgroundColor: "#E5E5E5",
-    borderRadius: 12,
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
+
+  answer: {
+    marginTop: 10,
+    color: Colors.gray600,
+    lineHeight: 22,
   },
-  video: {
-    width: "100%",
-    height: "100%",
+
+  askTitle: {
+    textAlign: "center",
+    marginVertical: 20,
+    color: Colors.gray600,
   },
-  closeButton: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    zIndex: 10,
+
+  feedbackTitle: {
+    fontSize: Typography.h3,
+    fontFamily: fontStyle.semiBold,
+    marginBottom: 20,
   },
-  closeText: {
-    fontSize: 22,
-    fontWeight: "600",
+
+  rateTitle: {
+    marginTop: 20,
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  starRow: {
+    flexDirection: "row",
+    marginVertical: 20,
+    gap: 10,
+  },
+
+  errorText: {
+    color: Colors.brandRed,
+    marginBottom: 10,
   },
 });
