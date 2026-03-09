@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors, fontStyle } from "@/theme";
 import OrdersBottomSheet from "@/components/OrdersFlow/OrdersBottomSheet";
 import OrderAlertBar from "@/components/OrdersFlow/OrderAlertBar";
+import { useTranslation } from "react-i18next";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -57,6 +58,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const tabWidth = width / 5;
+   const { t } = useTranslation();
 
   return (
     <View style={{ flex: 1 }}>
@@ -73,23 +75,23 @@ export default function TabsLayout() {
           ],
         }}
       >
-        {renderTab("home", "home-outline", "home", "Home", tabWidth)}
+        {renderTab("home", "home-outline", "home", t("tab_home"), tabWidth)}
         {renderTab(
           "insights",
           "bar-chart-outline",
           "bar-chart",
-          "Insights",
+          t("tab_insights"),
           tabWidth,
         )}
-        {renderTab("orders", "receipt-outline", "receipt", "Orders", tabWidth)}
+        {renderTab("orders", "receipt-outline", "receipt", t("tab_orders"), tabWidth)}
         {renderTab(
           "reviews",
           "chatbubble-ellipses-outline",
           "chatbubble-ellipses",
-          "Reviews",
+         t("tab_reviews"),
           tabWidth,
         )}
-        {renderTab("profile", "person-outline", "person", "Profile", tabWidth)}
+        {renderTab("profile", "person-outline", "person",  t("tab_profile"), tabWidth)}
       </Tabs>
       <OrderAlertBar />
       <OrdersBottomSheet />

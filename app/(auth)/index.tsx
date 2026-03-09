@@ -233,6 +233,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
 const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const [vendorID, setVendorID] = useState("");
+   const { t } = useTranslation();
   const [mpin, setMpin] = useState<string[]>(Array(4).fill(""));
   const [error, setError] = useState<string | null>(null);
 
@@ -280,13 +281,12 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   return (
     <View style={styles.loginWrapper}>
       <Text allowFontScaling={false} style={styles.title}>
-        Get Started
+        {t("get_started")}
       </Text>
 
       <Text allowFontScaling={false} style={styles.subtitle}>
-        Enter your Vendor ID and MPIN
+      {t("enter_vendor_mpin")}
       </Text>
-
       <FloatingInput
         label="Vendor ID"
         value={vendorID}
@@ -316,14 +316,14 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
       <View style={styles.buttonGroup}>
         <PrimaryButton
-          title="Continue"
+          title={t("continue")}
           fullWidth
           loading={authLoading}
           disabled={!isVendorValid || !isMpinComplete}
           onPress={handleMpinLogin}
         />
 
-        <PrimaryButton title="Use OTP instead" fullWidth onPress={onBack} />
+        <PrimaryButton title={t("use_otp_instead")} fullWidth onPress={onBack} />
       </View>
     </View>
   );
@@ -331,7 +331,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
 const Index = () => {
   const [isMpinLogin, setIsMpinLogin] = useState(false);
-
+  const { t } = useTranslation();
   return (
     <GradientScreen>
       {/* Header */}
@@ -352,12 +352,13 @@ const Index = () => {
         )}
 
         <Text allowFontScaling={false} style={styles.bottomText}>
-          By continuing, you agree to DearDabba’s{" "}
+         {t("agree_terms")}
           <TouchableOpacity
             onPress={() => router.push("/(auth)/termCondition")}
           >
             <Text allowFontScaling={false} style={styles.termCondi}>
-              Terms & Conditions
+           
+              {t("terms_conditions")}
             </Text>
           </TouchableOpacity>
         </Text>

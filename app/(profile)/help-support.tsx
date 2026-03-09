@@ -15,6 +15,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 
 /* ---------------- DATA ---------------- */
 
@@ -243,13 +244,25 @@ export default function HelpSupport() {
                 ? "Help Center"
                 : "Share feedback"
         }
-        onBackPress={() => {
-          if (screen === "menu") return;
+    onBackPress={() => {
+  if (screen === "faq") {
+    setScreen("topics");
+    return;
+  }
 
-          if (screen === "topics") setScreen("menu");
-          if (screen === "faq") setScreen("topics");
-          if (screen === "feedback") setScreen("menu");
-        }}
+  if (screen === "topics") {
+    setScreen("menu");
+    return;
+  }
+
+  if (screen === "feedback") {
+    setScreen("menu");
+    return;
+  }
+
+  // if already at menu → go back to previous page
+  router.back();
+}}
       />
 
       <ScrollView

@@ -27,53 +27,13 @@ import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moderateScale, scale } from "react-native-size-matters";
+import { useTranslation } from "react-i18next";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
 /* ---------------- MENU ---------------- */
 
-const menuItems = [
-  {
-    label: "Notification",
-    icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/notifications-screen"),
-  },
-  {
-    label: "My Payment",
-    icon: <MaterialIcons name="payments" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/payment-screen"),
-  },
-  {
-    label: "Transfer Ownership",
-    icon: <Ionicons name="swap-horizontal-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/transfer-ownership"),
-  },
-  {
-    label: "Settings",
-    icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/app-setting"),
-  },
-  {
-    label: "Learning",
-    icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/learning-center"),
-  },
-  {
-    label: "Refer App",
-    icon: <Ionicons name="share-social-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/refer-app"),
-  },
-  {
-    label: "Terms",
-    icon: <Ionicons name="document-text-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/term-conditions"),
-  },
-  {
-    label: "Help & Support",
-    icon: <Ionicons name="help-circle-outline" size={moderateScale(22)} />,
-    onPress: () => router.push("/(profile)/help-support"),
-  },
-];
+
 
 /* ---------------- SCREEN ---------------- */
 
@@ -83,14 +43,55 @@ const ProfileScreen = () => {
   const logout = useAuthStore((state) => state.logout);
 
   const { getBusinessInfo, businessData } = useProfileManagementStore();
-
+const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   const NUM_COLUMNS = 4;
   const SPACING = scale(12);
   const PADDING = scale(16);
-
+const menuItems = [
+  {
+    label: t("notification"),
+    icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/notifications-screen"),
+  },
+  {
+    label: t("my_payment"),
+    icon: <MaterialIcons name="payments" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/payment-screen"),
+  },
+  {
+    label: t("transfer_ownership"),
+    icon: <Ionicons name="swap-horizontal-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/transfer-ownership"),
+  },
+  {
+    label: t("settings"),
+    icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/app-setting"),
+  },
+  {
+    label: t("learning"),
+    icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/learning-center"),
+  },
+  {
+    label: t("refer_app"),
+    icon: <Ionicons name="share-social-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/refer-app"),
+  },
+  {
+    label: t("terms"),
+    icon: <Ionicons name="document-text-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/term-conditions"),
+  },
+  {
+    label: t("help_support_profile"),
+    icon: <Ionicons name="help-circle-outline" size={moderateScale(22)} />,
+    onPress: () => router.push("/(profile)/help-support"),
+  },
+];
   const itemSize =
     (width - PADDING * 2 - SPACING * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
@@ -122,17 +123,17 @@ const ProfileScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="My Profile" />
+      <CommonHeader title={t("profile")} />
 
       {/* Profile Card */}
 
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
-          <Text style={styles.greeting}>
-            Hello,{" "}
-            {businessData?.data?.businessInfo?.owner_full_name || "DearDabba"}{" "}
-            👋
-          </Text>
+       <Text style={styles.greeting}>
+  {t("hello_user", {
+    name: businessData?.data?.businessInfo?.owner_full_name || "DearDabba",
+  })}
+</Text>
 
           <TouchableOpacity
             activeOpacity={0.8}
@@ -147,7 +148,7 @@ const ProfileScreen = () => {
 
           <Text style={styles.description} numberOfLines={3}>
             {formatAddress(businessData?.data.addressDetails) ||
-              "Address not available"}
+               t("address_not_available")}
           </Text>
         </View>
       </View>
@@ -174,21 +175,25 @@ const ProfileScreen = () => {
         activeOpacity={0.85}
       >
         <Ionicons name="log-out-outline" size={22} color="#fff" />
-        <Text style={styles.logoutText}>Logout</Text>
+        <Text style={styles.logoutText}>{t("logout")}</Text>
       </TouchableOpacity>
 
       {/* Version */}
 
       <View style={[styles.versionContainer, { bottom: insets.bottom + 100 }]}>
-        <Text style={styles.versionText}>Version {appVersion}</Text>
+        <Text style={styles.versionText}>
+  {t("version", { version: appVersion })}
+</Text>
       </View>
 
       <ConfirmModal
         visible={showLogout}
-        title="Are you sure you want to logout?"
+      
         image={require("@/assets/png/logout.png")}
-        confirmText="Logout"
-        cancelText="Cancel"
+       
+        title={t("confirm_logout")}
+confirmText={t("logout")}
+cancelText={t("cancel")}
         confirmColor="#ff4545"
         onConfirm={handleLogout}
         onCancel={() => setShowLogout(false)}

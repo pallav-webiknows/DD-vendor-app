@@ -1,13 +1,11 @@
-import React from "react";
+import React, { useTransition } from "react";
 import {
   Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native";
-import { AnimatedCircularProgress } from "react-native-circular-progress";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "@/theme";
 import {
@@ -20,7 +18,8 @@ import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
 import { clearBranch } from "@/utils/storage";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
-import { triggerOrderAlert } from "@/service/orderEffects";
+import { useTranslation } from "react-i18next";
+
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -41,7 +40,7 @@ const menuItems = [
 
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
-
+   const { t } = useTranslation();
   const isSmallScreen = width < 360;
 
   /* ✅ PERFECT 2-COLUMN WIDTH */
@@ -86,7 +85,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label="Add Item"
+              label={t("add_item")}
               onPressButton={() => router.push("/(stack)/addNewItem")}
             />
 
@@ -95,7 +94,7 @@ export default function MenuInsightsScreen() {
               icon={
                 <Ionicons name="fast-food" size={20} color={Colors.primary} />
               }
-              label="Edit Items"
+              label={t("edit_items")}
               onPressButton={() => router.push("/(stack)/edit-item")}
             />
 
@@ -108,7 +107,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label="Manage Categories"
+              label={t("manage_categories")} 
               onPressButton={() => router.push("/(stack)/edit-category")}
             />
 
@@ -121,7 +120,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label="Highlight Items"
+                label={t("highlight_items")} 
               onPressButton={() => router.push("/(stack)/highligh-items")}
             />
 
@@ -135,7 +134,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label="Dine-in Setup"
+               label={t("dine_in_setup")} 
               onPressButton={() => router.push("/(stack)/dine-in-setup")}
             />
 
@@ -149,7 +148,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label="Manage Dine-in"
+              label={t("manage_dine_in")}
               onPressButton={() => router.push("/(stack)/dining-request")}
             />
           </View>

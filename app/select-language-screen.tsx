@@ -14,19 +14,19 @@ type Option = {
 };
 
 export const LANGUAGES: Option[] = [
-  { label: "Marathi", value: "mr" },
-  { label: "English", value: "en" },
-  { label: "Assamese", value: "as" },
-  { label: "Bengali", value: "bn" },
-  { label: "Gujarati", value: "gu" },
-  { label: "Hindi", value: "hi" },
-  { label: "Kannada", value: "kn" },
-  { label: "Odia", value: "or" },
-  { label: "Punjabi", value: "pa" },
-  { label: "Tamil", value: "ta" },
-  { label: "Telugu", value: "te" },
-];
+  { label: "English (English)", value: "en" },
+  { label: "मराठी (Marathi)", value: "mr" },
+  { label: "हिन्दी (Hindi)", value: "hi" },
+  { label: "தமிழ் (Tamil)", value: "ta" },
+  { label: "ଓଡ଼ିଆ (Odia)", value: "or" },
 
+  // { label: "অসমীয়া (Assamese)", value: "as" },
+  // { label: "বাংলা (Bengali)", value: "bn" },
+  // { label: "ગુજરાતી (Gujarati)", value: "gu" },
+  // { label: "ಕನ್ನಡ (Kannada)", value: "kn" },
+  // { label: "ਪੰਜਾਬੀ (Punjabi)", value: "pa" },
+  // { label: "తెలుగు (Telugu)", value: "te" },
+];
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState<Option | null>(null);
 
