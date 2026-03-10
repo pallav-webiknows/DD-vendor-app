@@ -8,6 +8,7 @@ import { router } from "expo-router";
 import { vendorApi } from "@/api";
 import AppLoader from "@/components/common/AppLoader";
 import { saveBranch } from "@/utils/storage";
+import { useTranslation } from "react-i18next";
 /* ================= DUMMY FALLBACK ================= */
 
 const dummyBranches = [
@@ -20,6 +21,7 @@ const Index = () => {
   const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+   const { t } = useTranslation();
   useEffect(() => {
     const fetchBranches = async () => {
       try {
@@ -47,12 +49,12 @@ const Index = () => {
   }, []);
 
   if (loading) {
-    return <AppLoader label="Branch's Loading..." />;
+    return <AppLoader label={t("branch_loading")} />;
   }
   return (
     <GradientScreen>
       <View style={{ flex: 1 }}>
-        <BottomDrawer heightPercent={0.8} headerTitle="Select Branch">
+        <BottomDrawer heightPercent={0.8} headerTitle={t("select_branch")}>
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
@@ -69,7 +71,7 @@ const Index = () => {
           <View style={styles.fixedButton}>
             <PrimaryButton
               fullWidth
-              title="Proceed"
+              title={t("proceed")}
               disabled={!selectedId}
               onPress={async () => {
                 const selectedBranch = branches.find(

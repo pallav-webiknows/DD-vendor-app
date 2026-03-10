@@ -6,6 +6,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, {  useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ScrollView,
   StyleSheet,
@@ -18,6 +19,7 @@ const TermCondition = () => {
   const [accepted, setAccepted] = useState(false);
   const {fetchTermStatus}= useComplianceStore();
   const auth = useComplianceStore();
+   const { t } = useTranslation();
   const acceptTermCondition = (auth as any).acceptTermCondition;
   const { loading } = auth;
 const handleProceed = async () => {
@@ -36,7 +38,7 @@ const handleProceed = async () => {
     <GradientScreen>
       <View style={styles.container}>
         {/* Header */}
-        <Text allowFontScaling={false} style={styles.headerTitle}>Terms & Condition</Text>
+        <Text allowFontScaling={false} style={styles.headerTitle}>{t("terms_conditions")}</Text>
 
         {/* Content */}
         <ScrollView
@@ -114,7 +116,7 @@ const handleProceed = async () => {
 
         {/* CTA */}
         <PrimaryButton
-          title="Proceed"
+          title={t("proceed")}
           fullWidth
           disabled={!accepted}
           loading={loading}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,11 @@ import {
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import BottomDrawer from "@/components/ui/BottomDrawer";
-
+import { useTranslation } from "react-i18next";
+import * as SecureStore from "expo-secure-store";
+import Toast from "react-native-toast-message";
+import i18n from "@/i18n";
+import { LANGUAGES } from "@/app/select-language-screen"; // or wherever you exported it
 import { SelectionItem } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
@@ -33,7 +37,6 @@ const daysList = [
 ];
 
 const categories = ["Restaurant", "Cafe", "Cloud Kitchen"];
-const languages = ["English", "Hindi", "Gujarati"];
 
 /* ---------------- SCREEN ---------------- */
 
@@ -44,7 +47,9 @@ const AppSetting = () => {
   const [languageOpen, setLanguageOpen] = useState(false);
 
   const [category, setCategory] = useState("Restaurant");
-  const [language, setLanguage] = useState("English");
+  const { t } = useTranslation();
+
+const [language, setLanguage] = useState("en");
 
   const [mute, setMute] = useState(false);
 
@@ -60,7 +65,33 @@ const AppSetting = () => {
   const [openingTime, setOpeningTime] = useState(new Date());
   const [closingTime, setClosingTime] = useState(new Date());
 
+useEffect(() => {
+  const loadLanguage = async () => {
+    const saved = await SecureStore.getItemAsync("LANGUAGE");
+    if (saved) setLanguage(saved);
+  };
+
+  loadLanguage();
+}, []);
+
   /* ---------- HANDLERS ---------- */
+const changeLanguage = async (lang: string) => {
+  try {
+    await SecureStore.setItemAsync("LANGUAGE", lang);
+
+    await i18n.changeLanguage(lang);
+
+    setLanguage(lang);
+
+    Toast.show({
+      type: "success",
+      text1: t("language_updated"),
+      text2: t("language_changed_success"),
+    });
+  } catch (e) {
+    console.log("Language change error", e);
+  }
+};
 
   const toggleDay = (day: string) => {
     if (selectedDays.includes(day)) {
@@ -110,7 +141,7 @@ const AppSetting = () => {
             style={styles.dropdown}
             onPress={() => setCategoryOpen(!categoryOpen)}
           >
-            <Text style={styles.dropdownTitle}>Business Category</Text>
+            <Text style={styles.dropdownTitle}>{t("business_category")}</Text>
 
             <Ionicons
               name={categoryOpen ? "chevron-up" : "chevron-down"}
@@ -138,7 +169,7 @@ const AppSetting = () => {
             style={styles.dropdown}
             onPress={() => setWorkingOpen(!workingOpen)}
           >
-            <Text style={styles.dropdownTitle}>Working Days</Text>
+            <Text style={styles.dropdownTitle}>{t("working_days")}</Text>
 
             <Ionicons
               name={workingOpen ? "chevron-up" : "chevron-down"}
@@ -150,10 +181,10 @@ const AppSetting = () => {
           {workingOpen && (
             <View style={styles.section}>
               <View style={styles.rowBetween}>
-                <Text style={styles.sectionTitle}>Working Days</Text>
+                <Text style={styles.sectionTitle}>{t("working_days")}</Text>
 
                 <TouchableOpacity onPress={selectAll}>
-                  <Text style={styles.selectAll}>Select All</Text>
+                  <Text style={styles.selectAll}>{t("select_all")}</Text>
                 </TouchableOpacity>
               </View>
 
@@ -177,7 +208,7 @@ const AppSetting = () => {
             style={styles.dropdown}
             onPress={() => setTimeOpen(!timeOpen)}
           >
-            <Text style={styles.dropdownTitle}>Opening & Closing Time</Text>
+            <Text style={styles.dropdownTitle}>{t("opening_closing_time")}</Text>
 
             <Ionicons
               name={timeOpen ? "chevron-up" : "chevron-down"}
@@ -208,7 +239,7 @@ const AppSetting = () => {
             style={styles.dropdown}
             onPress={() => setLanguageOpen(!languageOpen)}
           >
-            <Text style={styles.dropdownTitle}>Select Language</Text>
+            <Text style={styles.dropdownTitle}>{t("select_language")}</Text>
 
             <Ionicons
               name={languageOpen ? "chevron-up" : "chevron-down"}
@@ -219,21 +250,21 @@ const AppSetting = () => {
 
           {languageOpen && (
             <View style={styles.dropdownContent}>
-              {languages.map((lang) => (
-                <SelectionItem
-                  key={lang}
-                  label={lang}
-                  selected={language === lang}
-                  onPress={() => setLanguage(lang)}
-                />
-              ))}
+         {LANGUAGES.map((lang) => (
+  <SelectionItem
+    key={lang.value}
+    label={lang.label}
+    selected={language === lang.value}
+    onPress={() => changeLanguage(lang.value)}
+  />
+))}
             </View>
           )}
 
           {/* MUTE NOTIFICATION */}
 
           <View style={styles.switchRow}>
-            <Text style={styles.dropdownTitle}>Mute Notification</Text>
+            <Text style={styles.dropdownTitle}>{t("mute_notification")}</Text>
 
             <Switch
               value={mute}
