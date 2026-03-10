@@ -3,4 +3,11 @@ import { ENDPOINTS } from "./endpoints";
 
 export const profileFlow = {
   get_busnessInfo: () => api.get(ENDPOINTS.PROFILE_MANAGEMENT.GET_BUSNESSINFO),
+
+  get_legalDocumentation: () =>
+    api.get(ENDPOINTS.PROFILE_MANAGEMENT.GET_LEGAL_DOCUMENTATION),
+
+  get_bankPayment: () => api.get(ENDPOINTS.PROFILE_MANAGEMENT.GET_BANK_PAYMENT),
+
+  get_branding: () => api.get(ENDPOINTS.PROFILE_MANAGEMENT.GET_BRANDING),
 };

@@ -14,9 +14,21 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CommonHeader from "@/components/common/stackHeader";
 import { router } from "expo-router";
+import * as Clipboard from "expo-clipboard";
+import { Alert } from "react-native";
+import Toast from "react-native-toast-message";
 const { width, height } = Dimensions.get("window");
 
 const ReferApp = () => {
+  const referralLink = "https://deardabba.com/referral";
+
+  const copyToClipboard = async () => {
+    await Clipboard.setStringAsync(referralLink);
+    Toast.show({
+      type: "success",
+      text1: "Link Copied!",
+    });
+  };
   return (
     <GradientScreen>
       <CommonHeader
@@ -41,7 +53,7 @@ const ReferApp = () => {
             will be rewarded with gifts and cashback!
           </Text>
 
-          <TouchableOpacity style={styles.button}>
+          <TouchableOpacity style={styles.button} onPress={copyToClipboard}>
             <Ionicons name="link-outline" size={18} color="#fff" />
             <Text style={styles.buttonText}>Copy link</Text>
           </TouchableOpacity>

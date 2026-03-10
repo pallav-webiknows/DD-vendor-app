@@ -23,8 +23,6 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import Toast from "react-native-toast-message";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { useDiningStore } from "@/store/diningStore";
-import { api } from "@/api/client";
-import { ENDPOINTS } from "@/api/endpoints";
 
 /* ------------------------------------------------ */
 /* CONFIG */
@@ -129,7 +127,24 @@ const DineInSetup = () => {
   /* ------------------------------------------------ */
   /* VALIDATION */
   /* ------------------------------------------------ */
+  const validateTime = () => {
+    if (!openingTime || !closingTime) {
+      return "Please select both opening and closing time.";
+    }
 
+    const start = new Date(openingTime);
+    const end = new Date(closingTime);
+
+    if (start.getTime() === end.getTime()) {
+      return "Opening and closing time cannot be the same.";
+    }
+
+    if (end <= start) {
+      return "Closing time must be later than opening time.";
+    }
+
+    return "";
+  };
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
@@ -173,7 +188,7 @@ const DineInSetup = () => {
     if (!about.trim()) {
       newErrors.about =
         "Please provide a short description of your restaurant.";
-    } else if (about.trim().length < 10) {
+    } else if (about.trim().length < 5) {
       newErrors.about =
         "Description is too short. Please provide more details.";
     }
@@ -300,15 +315,25 @@ const DineInSetup = () => {
             <TimeInput
               label="Start"
               value={openingTime}
-              onChange={setOpeningTime}
+              onChange={(time) => {
+                setOpeningTime(time);
+                if (errors.time) {
+                  setErrors((prev) => ({ ...prev, time: "" }));
+                }
+              }}
             />
+
             <TimeInput
               label="End"
               value={closingTime}
-              onChange={setClosingTime}
+              onChange={(time) => {
+                setClosingTime(time);
+                if (errors.time) {
+                  setErrors((prev) => ({ ...prev, time: "" }));
+                }
+              }}
             />
           </View>
-
           {errors.time && <Text style={styles.errorText}>{errors.time}</Text>}
 
           {/* Discount */}

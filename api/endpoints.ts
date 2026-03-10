@@ -107,6 +107,9 @@ export const ENDPOINTS = {
 
   PROFILE_MANAGEMENT: {
     GET_BUSNESSINFO: `${vendorApi}/business-information`,
+    GET_LEGAL_DOCUMENTATION: `${vendorApi}/legal-documentation`,
+    GET_BANK_PAYMENT: `${vendorApi}/bank-payment`,
+    GET_BRANDING: `${vendorApi}/branding`,
   },
 
   DINE_IN_SETUP: {
