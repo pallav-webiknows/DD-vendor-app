@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  Alert,
 } from "react-native";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
@@ -22,7 +23,7 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 
 type ModalType = "CATEGORY" | "SUB_CATEGORY" | "DISH_TYPE" | "DIETARY_TYPE";
 
-const ICON_MAP = {
+const ICON_MAP: any = {
   CATEGORY: "layers-outline",
   "Sub-Categories": "albums-outline",
   "Dish Types": "restaurant-outline",
@@ -50,6 +51,8 @@ const EditCategory = () => {
   const [modalType, setModalType] = useState<ModalType>("CATEGORY");
   const [modalVisible, setModalVisible] = useState(false);
 
+  const hasCategory = categories.length > 0;
+
   useEffect(() => {
     fetchCategories();
   }, []);
@@ -67,21 +70,34 @@ const EditCategory = () => {
     fetchDietaryTypes(categoryId);
   };
 
+  const openModal = (type: ModalType) => {
+    if (!hasCategory && type !== "CATEGORY") {
+      Alert.alert("Create Category", "Please create a category first.");
+      return;
+    }
+
+    Keyboard.dismiss();
+    setModalType(type);
+
+    setTimeout(() => {
+      setModalVisible(true);
+    }, 150);
+  };
+
   const handleAdd = async (value: string) => {
     const name = value.trim();
     if (!name) return;
-    const actions = {
+
+    const actions: any = {
       CATEGORY: () => createCategory(name),
       SUB_CATEGORY: () => {
         if (!selectedCategory) return;
         return createSubCategory(selectedCategory, name);
       },
-
       DISH_TYPE: () => {
         if (!selectedCategory) return;
         return createDishType(selectedCategory, name);
       },
-
       DIETARY_TYPE: () => {
         if (!selectedCategory) return;
         return createDietaryType(selectedCategory, name);
@@ -95,6 +111,7 @@ const EditCategory = () => {
   return (
     <GradientScreen>
       <CommonHeader title="Edit Category" />
+
       <BottomDrawer heightPercent={0.9}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -104,8 +121,15 @@ const EditCategory = () => {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.sheet}
           >
-            {/* ================= CATEGORY ================= */}
+            {/* CATEGORY SECTION */}
+
             <Text style={styles.sectionTitle}>Categories</Text>
+
+            {!hasCategory && (
+              <Text style={styles.helperText}>
+                Start by creating your first category.
+              </Text>
+            )}
 
             <View style={styles.list}>
               {categories.map((cat) => (
@@ -128,45 +152,37 @@ const EditCategory = () => {
                 </TouchableOpacity>
               ))}
 
-              <AddButton
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setModalType("CATEGORY");
-                  setTimeout(() => setModalVisible(true), 150);
-                }}
-              />
+              <AddButton onPress={() => openModal("CATEGORY")} />
             </View>
+
+            {/* SUB CATEGORY */}
 
             <Section
               title="Sub-Categories"
               data={subCategories}
               loading={loading}
-              onAdd={() => {
-                Keyboard.dismiss();
-                setModalType("SUB_CATEGORY");
-                setTimeout(() => setModalVisible(true), 150);
-              }}
+              disabled={!hasCategory}
+              onAdd={() => openModal("SUB_CATEGORY")}
             />
+
+            {/* DISH TYPES */}
 
             <Section
               title="Dish Types"
               data={dishTypes}
               loading={loading}
-              onAdd={() => {
-                Keyboard.dismiss();
-                setModalType("DISH_TYPE");
-                setTimeout(() => setModalVisible(true), 150);
-              }}
+              disabled={!hasCategory}
+              onAdd={() => openModal("DISH_TYPE")}
             />
+
+            {/* DIETARY TYPES */}
 
             <Section
               title="Dietary Types"
               data={dietaryTypes}
               loading={loading}
-              onAdd={() => {
-                setModalType("DIETARY_TYPE");
-                setModalVisible(true);
-              }}
+              disabled={!hasCategory}
+              onAdd={() => openModal("DIETARY_TYPE")}
             />
           </ScrollView>
         </KeyboardAvoidingView>
@@ -187,16 +203,22 @@ export default EditCategory;
 
 /* ================= REUSABLE COMPONENTS ================= */
 
-const Section = ({ title, data, loading, onAdd }: any) => (
+const Section = ({ title, data, loading, onAdd, disabled }: any) => (
   <View style={styles.sectionCard}>
     <View style={styles.subHeader}>
       <View style={styles.row}>
-        <Ionicons name={ICON_MAP[title]} size={24} color={Colors.darkGreen} />
+        <Ionicons name={ICON_MAP[title]} size={22} color={Colors.darkGreen} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
 
-      <AddButton inline onPress={onAdd} />
+      <AddButton inline disabled={disabled} onPress={onAdd} />
     </View>
+
+    {disabled && (
+      <Text style={styles.helperText}>
+        Add a category first to enable this section
+      </Text>
+    )}
 
     {loading ? (
       <ActivityIndicator color={Colors.primary} />
@@ -214,10 +236,15 @@ const Section = ({ title, data, loading, onAdd }: any) => (
   </View>
 );
 
-const AddButton = ({ onPress, inline }: any) => (
+const AddButton = ({ onPress, inline, disabled }: any) => (
   <TouchableOpacity
     onPress={onPress}
-    style={[styles.addBtn, inline && styles.inlineBtn]}
+    disabled={disabled}
+    style={[
+      styles.addBtn,
+      inline && styles.inlineBtn,
+      disabled && { opacity: 0.4 },
+    ]}
   >
     <Ionicons name="add-circle-outline" size={24} color={Colors.darkGreen} />
     <Text style={styles.addText}>Add</Text>
@@ -242,6 +269,13 @@ const styles = StyleSheet.create({
     lineHeight: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
+  },
+
+  helperText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: Colors.textDark,
+    opacity: 0.6,
   },
 
   sectionCard: {
@@ -284,9 +318,11 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.medium,
     fontSize: Typography.small,
   },
+
   activeChipText: {
     color: Colors.darkGreen,
   },
+
   softChip: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 16,

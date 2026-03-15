@@ -1,10 +1,49 @@
-import React from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  Share,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
+import { Colors, fontStyle, Radius, Typography } from "@/theme";
 import { ms } from "react-native-size-matters";
-import { Share } from "react-native";
+import { useReviewReportStore } from "@/store/reviewReport.store";
+
 const ReviewCard = ({ data, width = 280, onReply }: any) => {
+  const { likeReview } = useReviewReportStore();
+
+  const [liked, setLiked] = useState(Boolean(data?.is_liked));
+  const [loading, setLoading] = useState(false);
+
+  /** keep local state synced with API response */
+  useEffect(() => {
+    setLiked(Boolean(data?.is_liked));
+  }, [data?.is_liked]);
+
+  const handleLike = async () => {
+    if (loading) return;
+
+    try {
+      setLoading(true);
+
+      const newValue = liked ? 0 : 1;
+
+      /** Optimistic UI */
+      setLiked(!liked);
+
+      await likeReview(data.order_id, newValue);
+    } catch (err) {
+      /** revert if API fails */
+      setLiked((prev) => !prev);
+      console.log("Like failed", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleShare = async () => {
     try {
       await Share.share({
@@ -16,6 +55,7 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
       console.log("Share error", error);
     }
   };
+
   return (
     <View style={[styles.card, { width }]}>
       {/* Avatar */}
@@ -47,9 +87,11 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
                 )}
               </View>
 
-              {food.itemName ? (
-                <Text style={styles.foodName}>{food.itemName}</Text>
-              ) : null}
+              {food.itemName && (
+                <Text style={styles.foodName} numberOfLines={1}>
+                  {food.itemName}
+                </Text>
+              )}
             </View>
           );
         })}
@@ -68,19 +110,19 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
       </View>
 
       {/* Date */}
-      <Text style={styles.date}>{data.date}</Text>
+      {data.date ? <Text style={styles.date}>{data.date}</Text> : null}
 
-      {/* Reply Section */}
+      {/* Reply */}
       {data.reply && (
         <View style={styles.replyContainer}>
           <Text style={styles.replyLabel}>Your Reply</Text>
+
           <View style={styles.replyBubble}>
             <Text style={styles.replyText}>{data.reply}</Text>
           </View>
         </View>
       )}
 
-      {/* Divider */}
       <View style={styles.divider} />
 
       {/* Actions */}
@@ -96,11 +138,21 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
         )}
 
         <View style={styles.iconRow}>
-          <TouchableOpacity>
-            <Ionicons name="heart-outline" size={20} color={Colors.gray700} />
+          {/* LIKE */}
+          <TouchableOpacity
+            onPress={handleLike}
+            disabled={loading}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={liked ? "heart" : "heart-outline"}
+              size={20}
+              color={liked ? "#E53935" : Colors.gray700}
+            />
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={handleShare}>
+          {/* SHARE */}
+          <TouchableOpacity onPress={handleShare} activeOpacity={0.7}>
             <Ionicons
               name="share-social-outline"
               size={20}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,267 +6,212 @@ import {
   FlatList,
   TouchableOpacity,
   Image,
+  ActivityIndicator,
+  ScrollView,
+  Modal,
   TextInput,
-  KeyboardAvoidingView,
-  Platform
 } from "react-native";
-import Modal from "react-native-modal";
+
+import { Ionicons } from "@expo/vector-icons";
+
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
-import { Ionicons } from "@expo/vector-icons";
-import { Colors, Typography, fontStyle } from "@/theme";
 
-/* ------------------------------------------------ */
-/* DUMMY DATA */
-/* ------------------------------------------------ */
+import { Colors, fontStyle, Spacing, Typography } from "@/theme";
+import { useDiningStore } from "@/store/diningStore";
 
-const setupsData = [
-  {
-    id: 1,
-    type: "Weekend Dining",
-    discount_percentage: "50%",
-    days: ["Friday", "Saturday"],
-    start_time: "07:00 PM",
-    end_time: "10:00 PM",
-    maximun_guest_count: 40,
-    image:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5"
-  }
-];
+import Toast from "react-native-toast-message";
+import ConfirmModal from "@/components/ui/ConfirmModel";
 
-const initialBookings = [
-  {
-    booking_id: 1001,
-    user_name: "Adele Hinton",
-    image: "https://randomuser.me/api/portraits/women/44.jpg",
-    date: "16 Mar 2026",
-    time_slot: "09:00 PM",
-    type: "Dinner",
-    guests: 4,
-    cover_charge: 50,
-    status: "upcoming"
-  },
-  {
-    booking_id: 1002,
-    user_name: "John Smith",
-    image: "https://randomuser.me/api/portraits/men/32.jpg",
-    date: "17 Mar 2026",
-    time_slot: "01:00 PM",
-    type: "Lunch",
-    guests: 2,
-    cover_charge: 30,
-    status: "accepted"
-  }
-];
+const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
-/* ------------------------------------------------ */
-/* SETUP CARD */
-/* ------------------------------------------------ */
+export default function DiningRequest() {
+  const [activeTab, setActiveTab] = useState("setup");
 
-const SetupCard = ({ item }) => (
-  <View style={styles.setupCard}>
-    <Image source={{ uri: item.image }} style={styles.setupImage} />
+  const [setupFilter, setSetupFilter] = useState("all");
+  const [requestFilter, setRequestFilter] = useState("pending");
 
-    <View style={styles.setupContent}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.setupTitle}>{item.type}</Text>
+  const [deleteId, setDeleteId] = useState(null);
+
+  const [bookingActionData, setBookingActionData] = useState(null);
+
+  const [completeBooking, setCompleteBooking] = useState(null);
+  const [amount, setAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("upi");
+
+  const {
+    setups,
+    bookings,
+    loading,
+    getDiningSetups,
+    deleteDiningSetup,
+    getDiningBookings,
+    bookingAction,
+  } = useDiningStore();
+
+  useEffect(() => {
+    getDiningSetups();
+    getDiningBookings();
+  }, []);
+
+  const formatTime = (time) => {
+    const [hours, minutes] = time.split(":");
+    const date = new Date();
+    date.setHours(hours, minutes);
+
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  /* ---------------- FILTERS ---------------- */
+
+  const filteredSetups =
+    setupFilter === "all"
+      ? setups
+      : setups.filter((s) => s.type === setupFilter);
+
+  const filteredBookings = bookings.filter(
+    (b) => b.booking_status === requestFilter,
+  );
+
+  /* ---------------- SETUP CARD ---------------- */
+
+  const SetupCard = ({ item }) => {
+    const image =
+      item.images?.length > 0
+        ? `${BASE_URL}${item.images[0].url}`
+        : "https://via.placeholder.com/400";
+
+    return (
+      <View style={styles.setupCard}>
+        <Image source={{ uri: image }} style={styles.setupImage} />
 
         <View style={styles.discountBadge}>
           <Text style={styles.discountText}>
-            {item.discount_percentage} OFF
+            {item.discount_percentage}% OFF
           </Text>
         </View>
-      </View>
 
-      <Text style={styles.grayText}>
-        {item.days.join(", ")}
-      </Text>
+        <View style={styles.setupContentRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.setupTitle}>
+              {item.type === "weekday" ? "Weekday Dining" : "Weekend Dining"}
+            </Text>
 
-      <Text style={styles.grayText}>
-        {item.start_time} - {item.end_time}
-      </Text>
+            <Text style={styles.daysText}>{item.days?.join(" • ")}</Text>
 
-      <Text style={styles.grayText}>
-        Max Guests: {item.maximun_guest_count}
-      </Text>
-
-      <TouchableOpacity style={styles.deleteBtn}>
-        <Ionicons name="trash-outline" size={16} color="#fff" />
-      </TouchableOpacity>
-    </View>
-  </View>
-);
-
-/* ------------------------------------------------ */
-/* MAIN SCREEN */
-/* ------------------------------------------------ */
-
-export default function DiningRequest() {
-
-  const [activeTab, setActiveTab] = useState("setup");
-  const [filter, setFilter] = useState("upcoming");
-
-  const [bookings, setBookings] = useState(initialBookings);
-
-  const [modalVisible, setModalVisible] = useState(false);
-  const [selectedBooking, setSelectedBooking] = useState(null);
-
-  const [paymentType, setPaymentType] = useState("Cash");
-  const [amountPaid, setAmountPaid] = useState("");
-
-  /* ------------------------------------------------ */
-  /* ACTIONS */
-  /* ------------------------------------------------ */
-
-  const acceptBooking = (id) => {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.booking_id === id ? { ...b, status: "accepted" } : b
-      )
-    );
-  };
-
-  const openCompleteModal = (booking) => {
-    setSelectedBooking(booking);
-    setModalVisible(true);
-  };
-
-  const saveCompletion = () => {
-
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.booking_id === selectedBooking.booking_id
-          ? {
-            ...b,
-            status: "completed",
-            paymentType,
-            amountPaid
-          }
-          : b
-      )
-    );
-
-    setModalVisible(false);
-    setAmountPaid("");
-  };
-
-  /* ------------------------------------------------ */
-  /* BOOKING CARD */
-  /* ------------------------------------------------ */
-
-  const BookingCard = ({ item }) => (
-    <View style={styles.bookingCard}>
-
-      <View style={styles.rowBetween}>
-        <Text style={styles.dateText}>
-          {item.date} • {item.time_slot}
-        </Text>
-
-        <Text style={styles.bookingId}>
-          ID {item.booking_id}
-        </Text>
-      </View>
-
-      <View style={styles.userRow}>
-        <Image source={{ uri: item.image }} style={styles.avatar} />
-
-        <View style={{ flex: 1 }}>
-          <Text style={styles.userName}>{item.user_name}</Text>
-
-          <Text style={styles.grayText}>
-            {item.type} • {item.guests} Guests
-          </Text>
-
-          <Text style={styles.grayText}>
-            Cover Charge ₹{item.cover_charge}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.divider} />
-
-      {/* UPCOMING */}
-      {item.status === "upcoming" && (
-        <View style={styles.actionRow}>
-
-          <TouchableOpacity style={styles.rejectBtn}>
-            <Text style={styles.rejectText}>Reject</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.acceptBtn}
-            onPress={() => acceptBooking(item.booking_id)}
-          >
-            <Text style={styles.acceptText}>Accept</Text>
-          </TouchableOpacity>
-
-        </View>
-      )}
-
-      {/* ACCEPTED */}
-      {item.status === "accepted" && (
-        <TouchableOpacity
-          style={styles.completeBtn}
-          onPress={() => openCompleteModal(item)}
-        >
-          <Text style={styles.completeText}>
-            Mark Completed
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {/* COMPLETED */}
-      {item.status === "completed" && (
-        <View>
-
-          <View style={styles.statusBadge}>
-            <Text style={styles.statusText}>
-              Completed
+            <Text style={styles.timeText}>
+              {formatTime(item.start_time)} - {formatTime(item.end_time)}
             </Text>
           </View>
 
-          <Text style={styles.grayText}>
-            Paid ₹{item.amountPaid} via {item.paymentType}
-          </Text>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={styles.guestText}>
+              Max Guests: {item.maximun_guest_count}
+            </Text>
 
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={() => setDeleteId(item.id)}
+            >
+              <Ionicons name="trash-outline" size={16} color="#fff" />
+            </TouchableOpacity>
+          </View>
         </View>
-      )}
+      </View>
+    );
+  };
 
-    </View>
-  );
+  /* ---------------- BOOKING CARD ---------------- */
 
-  /* ------------------------------------------------ */
-  /* FILTER BOOKINGS */
-  /* ------------------------------------------------ */
+  const BookingCard = ({ item }) => {
+    return (
+      <View style={styles.bookingCard}>
+        <View style={styles.bookingHeader}>
+          <Text style={styles.dateText}>{item.date}</Text>
+          <Text style={styles.bookingId}>#{item.booking_id}</Text>
+        </View>
 
-  const filteredBookings = bookings.filter(
-    (b) => b.status === filter
-  );
+        <View style={styles.userRow}>
+          <Image
+            source={{ uri: `${BASE_URL}${item.image_url}` }}
+            style={styles.avatar}
+          />
 
-  /* ------------------------------------------------ */
-  /* UI */
-  /* ------------------------------------------------ */
+          <View style={{ flex: 1 }}>
+            <Text style={styles.userName}>{item.user_name}</Text>
+
+            <Text style={styles.metaText}>
+              {item.guests} guests • {item.time_slot}
+            </Text>
+          </View>
+
+          <Text style={styles.price}>₹{item.cover_charge}</Text>
+        </View>
+
+        {/* Pending actions */}
+
+        {item.booking_status === "pending" && (
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={styles.rejectBtn}
+              onPress={() =>
+                setBookingActionData({
+                  id: item.booking_id,
+                  action: "rejected",
+                })
+              }
+            >
+              <Text style={styles.btnText}>Reject</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.acceptBtn}
+              onPress={() =>
+                setBookingActionData({
+                  id: item.booking_id,
+                  action: "accepted",
+                })
+              }
+            >
+              <Text style={styles.btnText}>Accept</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Accepted action */}
+
+        {item.booking_status === "accepted" && (
+          <TouchableOpacity
+            style={styles.completeBtn}
+            onPress={() => setCompleteBooking(item)}
+          >
+            <Text style={styles.btnText}>Complete Dine-In</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
+
+  /* ---------------- UI ---------------- */
 
   return (
     <GradientScreen>
-
       <CommonHeader title="Dining Management" />
 
-      {/* TOP TAB */}
+      {/* Tabs */}
 
       <View style={styles.tabRow}>
-
         <TouchableOpacity
-          style={[
-            styles.tabBtn,
-            activeTab === "setup" && styles.activeTab
-          ]}
+          style={[styles.tabBtn, activeTab === "setup" && styles.activeTab]}
           onPress={() => setActiveTab("setup")}
         >
           <Text
             style={[
               styles.tabText,
-              activeTab === "setup" && styles.activeTabText
+              activeTab === "setup" && styles.activeTabText,
             ]}
           >
             Your Setups
@@ -274,458 +219,473 @@ export default function DiningRequest() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.tabBtn,
-            activeTab === "requests" && styles.activeTab
-          ]}
+          style={[styles.tabBtn, activeTab === "requests" && styles.activeTab]}
           onPress={() => setActiveTab("requests")}
         >
           <Text
             style={[
               styles.tabText,
-              activeTab === "requests" && styles.activeTabText
+              activeTab === "requests" && styles.activeTabText,
             ]}
           >
-            Dine-In Requests
+            Requests
           </Text>
         </TouchableOpacity>
-
       </View>
 
-      {/* REQUEST FILTER */}
+      {/* Filters */}
 
-      {activeTab === "requests" && (
-
-        <View style={styles.filterRow}>
-
-          {["upcoming", "accepted", "completed"].map((f) => (
-
+      {activeTab === "setup" && (
+        <View style={styles.segmentContainer}>
+          {["all", "weekday", "weekend"].map((f) => (
             <TouchableOpacity
               key={f}
               style={[
-                styles.filterBtn,
-                filter === f && styles.filterActive
+                styles.segmentBtn,
+                setupFilter === f && styles.segmentActive,
               ]}
-              onPress={() => setFilter(f)}
+              onPress={() => setSetupFilter(f)}
             >
-
               <Text
                 style={[
-                  styles.filterText,
-                  filter === f && { color: "#fff" }
+                  styles.segmentText,
+                  setupFilter === f && styles.segmentActiveText,
                 ]}
               >
-                {f.toUpperCase()}
+                {f}
               </Text>
-
             </TouchableOpacity>
-
           ))}
-
         </View>
-
       )}
 
-      {/* LIST */}
-
-      {activeTab === "setup" ? (
-
-        <FlatList
-          data={setupsData}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => <SetupCard item={item} />}
-          contentContainerStyle={{ padding: 16 }}
-        />
-
-      ) : (
-
-        <FlatList
-          data={filteredBookings}
-          keyExtractor={(item) => item.booking_id.toString()}
-          renderItem={({ item }) => <BookingCard item={item} />}
-          contentContainerStyle={{ padding: 16 }}
-        />
-
-      )}
-
-      {/* PAYMENT MODAL */}
-
-      <Modal
-  isVisible={modalVisible}
-  onBackdropPress={() => setModalVisible(false)}
-  onSwipeComplete={() => setModalVisible(false)}
-  swipeDirection="down"
-  style={styles.bottomModal}
-  backdropOpacity={0.4}
->
-
-  <KeyboardAvoidingView
-    behavior={Platform.OS === "ios" ? "padding" : undefined}
-  >
-
-    <View style={styles.modalContainer}>
-
-      {/* drag handle */}
-      <View style={styles.dragHandle} />
-
-      {/* close button */}
-      <TouchableOpacity
-        style={styles.closeBtn}
-        onPress={() => setModalVisible(false)}
-      >
-        <Ionicons name="close" size={22} />
-      </TouchableOpacity>
-
-      <Text style={styles.modalTitle}>
-        Complete Booking
-      </Text>
-
-      <Text style={styles.grayText}>
-        Payment Method
-      </Text>
-
-      <View style={styles.paymentRow}>
-
-        {["Cash", "UPI", "Card"].map((p) => (
-          <TouchableOpacity
-            key={p}
-            style={[
-              styles.paymentBtn,
-              paymentType === p && styles.paymentActive
-            ]}
-            onPress={() => setPaymentType(p)}
-          >
-            <Text
+      {activeTab === "requests" && (
+        <View style={styles.segmentContainer}>
+          {["pending", "accepted", "completed"].map((f) => (
+            <TouchableOpacity
+              key={f}
               style={[
-                styles.paymentText,
-                paymentType === p && styles.paymentActiveText
+                styles.segmentBtn,
+                requestFilter === f && styles.segmentActive,
               ]}
+              onPress={() => setRequestFilter(f)}
             >
-              {p}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.segmentText,
+                  requestFilter === f && styles.segmentActiveText,
+                ]}
+              >
+                {f}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
 
-      </View>
+      {loading && (
+        <ActivityIndicator
+          size="large"
+          color={Colors.primary}
+          style={{ marginTop: 40 }}
+        />
+      )}
 
-      <Text style={styles.grayText}>
-        Amount Paid
-      </Text>
-
-      <TextInput
-        style={styles.input}
-        keyboardType="numeric"
-        placeholder="Enter amount"
-        value={amountPaid}
-        onChangeText={setAmountPaid}
+      <FlatList
+        data={activeTab === "setup" ? filteredSetups : filteredBookings}
+        keyExtractor={(item) =>
+          item.id?.toString() || item.booking_id.toString()
+        }
+        renderItem={({ item }) =>
+          activeTab === "setup" ? (
+            <SetupCard item={item} />
+          ) : (
+            <BookingCard item={item} />
+          )
+        }
+        contentContainerStyle={{ padding: 16 }}
+        showsVerticalScrollIndicator={false}
       />
 
-      <TouchableOpacity
-        style={styles.saveBtn}
-        onPress={saveCompletion}
+      {/* DELETE SETUP */}
+
+      <ConfirmModal
+        visible={deleteId !== null}
+        title="Delete Setup?"
+        description="This action cannot be undone."
+        image={require("@/assets/png/remove.png")}
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmColor="#dc2626"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={async () => {
+          await deleteDiningSetup(deleteId);
+
+          Toast.show({
+            type: "success",
+            text1: "Setup deleted",
+          });
+
+          getDiningSetups();
+
+          setDeleteId(null);
+        }}
+      />
+
+      {/* BOOKING ACTION */}
+
+      <ConfirmModal
+        visible={bookingActionData !== null}
+        title="Update Booking?"
+        description="Are you sure?"
+        image={require("@/assets/png/delete_popup.png")}
+        confirmText="Confirm"
+        cancelText="Cancel"
+        confirmColor="#16A34A"
+        onCancel={() => setBookingActionData(null)}
+        onConfirm={async () => {
+          await bookingAction(bookingActionData?.id, bookingActionData?.action);
+
+          Toast.show({
+            type: "success",
+            text1: "Booking updated",
+          });
+
+          getDiningBookings();
+
+          setBookingActionData(null);
+        }}
+      />
+
+      {/* COMPLETE DINE IN MODAL */}
+
+      <Modal
+        visible={completeBooking !== null}
+        transparent
+        animationType="slide"
       >
-        <Text style={styles.saveText}>
-          Complete Booking
-        </Text>
-      </TouchableOpacity>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Complete Dine-In</Text>
 
-    </View>
+            <Text style={styles.label}>Amount</Text>
 
-  </KeyboardAvoidingView>
+            <TextInput
+              style={styles.input}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="numeric"
+            />
 
-</Modal>
+            <Text style={styles.label}>Payment Method</Text>
 
+            <View style={styles.paymentRow}>
+              {["upi", "cash", "card"].map((p) => (
+                <TouchableOpacity
+                  key={p}
+                  style={[
+                    styles.paymentBtn,
+                    paymentMethod === p && styles.paymentActive,
+                  ]}
+                  onPress={() => setPaymentMethod(p)}
+                >
+                  <Text
+                    style={[
+                      styles.paymentText,
+                      paymentMethod === p && { color: "#fff" },
+                    ]}
+                  >
+                    {p.toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              style={styles.submitBtn}
+              onPress={() => {
+                Toast.show({
+                  type: "success",
+                  text1: "Dine-In Completed",
+                });
+
+                setCompleteBooking(null);
+              }}
+            >
+              <Text style={{ color: "#fff" }}>Submit</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </GradientScreen>
   );
 }
 
-/* ------------------------------------------------ */
-/* STYLES */
-/* ------------------------------------------------ */
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-
   tabRow: {
     flexDirection: "row",
-    margin: 16,
-    backgroundColor:Colors.primary,
-    borderRadius: 8
+    padding: 12,
   },
 
   tabBtn: {
     flex: 1,
-    paddingVertical: 10,
-    alignItems: "center"
+    padding: 12,
+    alignItems: "center",
+    borderRadius: 10,
+    backgroundColor: "#eee",
+    marginHorizontal: 4,
   },
 
   activeTab: {
-    backgroundColor: Colors.textLight,
-    borderRadius: 8
+    backgroundColor: Colors.primary,
   },
 
   tabText: {
-    color: Colors.textLight,
+    fontFamily: fontStyle.medium,
   },
 
   activeTabText: {
-    color:Colors.darkGreen
+    color: "#fff",
   },
-bottomModal: {
-  justifyContent: "flex-end",
-  margin: 0
-},
-  filterRow: {
+
+  segmentContainer: {
     flexDirection: "row",
-    justifyContent: "center",
-    marginBottom: 10
+    backgroundColor: "#E7EFE3",
+    marginHorizontal: 16,
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 12,
   },
 
-  filterBtn: {
-    backgroundColor: "#E8F7EC",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginHorizontal: 5
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
   },
 
-  filterActive: {
-    backgroundColor: Colors.primary
+  segmentActive: {
+    backgroundColor: Colors.primary,
   },
 
-  filterText: {
-    color: Colors.primary
+  segmentText: {
+    fontSize: 14,
+    color: "#444",
+    fontFamily: fontStyle.medium,
+  },
+
+  segmentActiveText: {
+    color: "#fff",
   },
 
   setupCard: {
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 14,
     marginBottom: 16,
-    overflow: "hidden"
+    overflow: "hidden",
+    elevation: 2,
   },
 
   setupImage: {
-    height: 140,
-    width: "100%"
+    height: 150,
+    width: "100%",
   },
 
-  setupContent: {
-    padding: 16
+  discountBadge: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    backgroundColor: "#DCFCE7",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+
+  discountText: {
+    color: "#166534",
+    fontSize: 12,
+  },
+
+  setupContentRow: {
+    flexDirection: "row",
+    padding: 16,
   },
 
   setupTitle: {
     fontSize: 16,
-    fontFamily: fontStyle.semiBold
+    fontFamily: fontStyle.bold,
   },
 
-  discountBadge: {
-    backgroundColor: "#E8F7EC",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8
+  daysText: {
+    color: "#666",
+    marginTop: 4,
   },
 
-  discountText: {
-    color: "#2E7D32"
-  },
-
-  grayText: {
+  timeText: {
     color: "#777",
-    marginTop: 4
+    marginTop: 2,
+  },
+
+  guestText: {
+    color: Colors.primary,
+    fontSize: 13,
   },
 
   deleteBtn: {
-    backgroundColor: "#ff4d4f",
+    backgroundColor: "#EF4444",
     padding: 8,
     borderRadius: 8,
     marginTop: 10,
-    alignSelf: "flex-start"
   },
 
   bookingCard: {
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 16,
-    marginBottom: 16
+    marginBottom: 16,
+    elevation: 2,
   },
 
-  rowBetween: {
+  bookingHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center"
+    marginBottom: 8,
   },
 
   dateText: {
-    color: "#777"
+    fontFamily: fontStyle.semiBold,
   },
 
   bookingId: {
-    fontWeight: "600"
+    color: "#777",
   },
 
   userRow: {
     flexDirection: "row",
-    marginTop: 10
+    alignItems: "center",
+    marginTop: 8,
   },
 
   avatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    marginRight: 10
+    marginRight: 10,
   },
 
   userName: {
-    fontWeight: "600"
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
   },
 
-  divider: {
-    height: 1,
-    backgroundColor: "#eee",
-    marginVertical: 10
+  metaText: {
+    color: "#777",
+    fontSize: 13,
   },
 
-  actionRow: {
-    flexDirection: "row"
+  price: {
+    color: Colors.primary,
+    fontWeight: "bold",
+  },
+
+  actionButtons: {
+    flexDirection: "row",
+    marginTop: 14,
   },
 
   rejectBtn: {
     flex: 1,
-    backgroundColor: "#FF3B30",
+    backgroundColor: "#EF4444",
     padding: 12,
     borderRadius: 10,
     alignItems: "center",
-    marginRight: 6
+    marginRight: 6,
   },
 
   acceptBtn: {
     flex: 1,
-    backgroundColor: "#DFF2E1",
+    backgroundColor: "#16A34A",
     padding: 12,
     borderRadius: 10,
-    alignItems: "center"
-  },
-
-  acceptText: {
-    color: "#2E7D32"
-  },
-
-  rejectText: {
-    color: "#fff"
+    alignItems: "center",
+    marginLeft: 6,
   },
 
   completeBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: "#2563EB",
     padding: 12,
     borderRadius: 10,
-    alignItems: "center"
+    alignItems: "center",
+    marginTop: 14,
   },
 
-  completeText: {
-    color: "#fff"
+  btnText: {
+    color: "#fff",
+    fontWeight: "600",
   },
 
-  statusBadge: {
-    backgroundColor: "#E8F7EC",
-    padding: 8,
-    borderRadius: 10,
-    alignSelf: "flex-start",
-    marginBottom: 5
-  },
-
-  statusText: {
-    color: "#2E7D32"
-  },
-
-  modalBg: {
+  modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
-    alignItems: "center"
+    backgroundColor: "rgba(0,0,0,0.5)",
+    padding: 20,
   },
 
   modalCard: {
     backgroundColor: "#fff",
-    width: "85%",
+    borderRadius: 16,
     padding: 20,
-    borderRadius: 20
   },
 
-  
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: fontStyle.bold,
+    marginBottom: 16,
+  },
 
-modalContainer: {
-  backgroundColor: "#fff",
-  borderTopLeftRadius: 24,
-  borderTopRightRadius: 24,
-  padding: 20,
-  paddingBottom: 30
-},
+  label: {
+    fontSize: 14,
+    marginBottom: 6,
+  },
 
-dragHandle: {
-  width: 40,
-  height: 4,
-  backgroundColor: "#ccc",
-  borderRadius: 10,
-  alignSelf: "center",
-  marginBottom: 10
-},
+  input: {
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 16,
+  },
 
-closeBtn: {
-  position: "absolute",
-  right: 16,
-  top: 14
-},
+  paymentRow: {
+    flexDirection: "row",
+    marginBottom: 20,
+  },
 
-modalTitle: {
-  fontSize: 18,
-  fontWeight: "600",
-  marginBottom: 14
-},
+  paymentBtn: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    marginHorizontal: 4,
+    alignItems: "center",
+  },
 
-paymentRow: {
-  flexDirection: "row",
-  marginVertical: 10
-},
+  paymentActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
 
-paymentBtn: {
-  paddingVertical: 10,
-  paddingHorizontal: 16,
-  borderRadius: 12,
-  backgroundColor: "#F2F2F2",
-  marginRight: 10
-},
+  paymentText: {
+    fontSize: 13,
+  },
 
-paymentActive: {
-  backgroundColor: Colors.primary
-},
-
-paymentText: {
-  color: "#444",
-  fontWeight: "500"
-},
-
-paymentActiveText: {
-  color: "#fff"
-},
-
-input: {
-  borderWidth: 1,
-  borderColor: "#ddd",
-  borderRadius: 12,
-  padding: 12,
-  marginTop: 6
-},
-
-saveBtn: {
-  backgroundColor: Colors.primary,
-  padding: 14,
-  borderRadius: 12,
-  marginTop: 16,
-  alignItems: "center"
-},
-
-saveText: {
-  color: "#fff",
-  fontWeight: "600"
-}
-
+  submitBtn: {
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+  },
 });

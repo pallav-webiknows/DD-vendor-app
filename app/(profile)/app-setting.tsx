@@ -49,7 +49,7 @@ const AppSetting = () => {
   const [category, setCategory] = useState("Restaurant");
   const { t } = useTranslation();
 
-const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState("en");
 
   const [mute, setMute] = useState(false);
 
@@ -65,33 +65,33 @@ const [language, setLanguage] = useState("en");
   const [openingTime, setOpeningTime] = useState(new Date());
   const [closingTime, setClosingTime] = useState(new Date());
 
-useEffect(() => {
-  const loadLanguage = async () => {
-    const saved = await SecureStore.getItemAsync("LANGUAGE");
-    if (saved) setLanguage(saved);
-  };
+  useEffect(() => {
+    const loadLanguage = async () => {
+      const saved = await SecureStore.getItemAsync("LANGUAGE");
+      if (saved) setLanguage(saved);
+    };
 
-  loadLanguage();
-}, []);
+    loadLanguage();
+  }, []);
 
   /* ---------- HANDLERS ---------- */
-const changeLanguage = async (lang: string) => {
-  try {
-    await SecureStore.setItemAsync("LANGUAGE", lang);
+  const changeLanguage = async (lang: string) => {
+    try {
+      await SecureStore.setItemAsync("LANGUAGE", lang);
 
-    await i18n.changeLanguage(lang);
+      await i18n.changeLanguage(lang);
 
-    setLanguage(lang);
+      setLanguage(lang);
 
-    Toast.show({
-      type: "success",
-      text1: t("language_updated"),
-      text2: t("language_changed_success"),
-    });
-  } catch (e) {
-    console.log("Language change error", e);
-  }
-};
+      Toast.show({
+        type: "success",
+        text1: t("language_updated"),
+        text2: t("language_changed_success"),
+      });
+    } catch (e) {
+      console.log("Language change error", e);
+    }
+  };
 
   const toggleDay = (day: string) => {
     if (selectedDays.includes(day)) {
@@ -125,7 +125,7 @@ const changeLanguage = async (lang: string) => {
   return (
     <GradientScreen>
       <CommonHeader
-        title="Settings"
+        title={t("settings")}
         onBackPress={() => router.push("/(tabs)/profile")}
       />
 
@@ -208,7 +208,9 @@ const changeLanguage = async (lang: string) => {
             style={styles.dropdown}
             onPress={() => setTimeOpen(!timeOpen)}
           >
-            <Text style={styles.dropdownTitle}>{t("opening_closing_time")}</Text>
+            <Text style={styles.dropdownTitle}>
+              {t("opening_closing_time")}
+            </Text>
 
             <Ionicons
               name={timeOpen ? "chevron-up" : "chevron-down"}
@@ -250,14 +252,14 @@ const changeLanguage = async (lang: string) => {
 
           {languageOpen && (
             <View style={styles.dropdownContent}>
-         {LANGUAGES.map((lang) => (
-  <SelectionItem
-    key={lang.value}
-    label={lang.label}
-    selected={language === lang.value}
-    onPress={() => changeLanguage(lang.value)}
-  />
-))}
+              {LANGUAGES.map((lang) => (
+                <SelectionItem
+                  key={lang.value}
+                  label={lang.label}
+                  selected={language === lang.value}
+                  onPress={() => changeLanguage(lang.value)}
+                />
+              ))}
             </View>
           )}
 

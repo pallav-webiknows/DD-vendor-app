@@ -9,27 +9,17 @@ export const vendorReviewApi = {
     api.get(ENDPOINTS.REVIEW_FLOW.GET_REVIEWS, { params }),
 
   // Reply to order review
-  respondToReview: (
-    id: number,
-    payload: { reply_message: string }
-  ) =>
-    api.post(
-      ENDPOINTS.REVIEW_FLOW.RESPOND_REVIEW(id),
-      payload
-    ),
+  respondToReview: (id: number, payload: { reply_message: string }) =>
+    api.post(ENDPOINTS.REVIEW_FLOW.RESPOND_REVIEW(id), payload),
 
   // Like order review
-  likeReview: (id: number) =>
-    api.patch(
-      ENDPOINTS.REVIEW_FLOW.LIKE_REVIEW(id)
-    ),
-
+  likeReview: (orderId: number, isLiked: number) =>
+    api.patch(ENDPOINTS.REVIEW_FLOW.LIKE_REVIEW(orderId), {
+      is_liked: isLiked,
+    }),
   // Get order review breakdown (weekly etc.)
   getReviewBreakdown: (params?: any) =>
-    api.get(
-      ENDPOINTS.REVIEW_FLOW.GET_REVIEW_BREAKDOWN,
-      { params }
-    ),
+    api.get(ENDPOINTS.REVIEW_FLOW.GET_REVIEW_BREAKDOWN, { params }),
 };
 
 /* ================= ITEM REVIEWS ================= */
@@ -37,26 +27,15 @@ export const vendorReviewApi = {
 export const vendorItemReviewApi = {
   // Get item reviews branch-wise
   getItemReviews: (params?: any) =>
-    api.get(
-      ENDPOINTS.ITEM_REVIEW_FLOW.GET_ITEM_REVIEWS,
-      { params }
-    ),
+    api.get(ENDPOINTS.ITEM_REVIEW_FLOW.GET_ITEM_REVIEWS, { params }),
 
   // Like item review
   likeItemReview: (id: number) =>
-    api.patch(
-      ENDPOINTS.ITEM_REVIEW_FLOW.LIKE_ITEM_REVIEW(id)
-    ),
+    api.patch(ENDPOINTS.ITEM_REVIEW_FLOW.LIKE_ITEM_REVIEW(id)),
 
   // Reply to item review
-  respondToItemReview: (
-    id: number,
-    payload: { reply_message: string }
-  ) =>
-    api.post(
-      ENDPOINTS.ITEM_REVIEW_FLOW.RESPOND_ITEM_REVIEW(id),
-      payload
-    ),
+  respondToItemReview: (id: number, payload: { reply_message: string }) =>
+    api.post(ENDPOINTS.ITEM_REVIEW_FLOW.RESPOND_ITEM_REVIEW(id), payload),
 };
 
 /* ================= REPORTS & ANALYTICS ================= */
@@ -64,22 +43,13 @@ export const vendorItemReviewApi = {
 export const vendorReportsApi = {
   // Sales overview insights
   getInsights: (params?: any) =>
-    api.get(
-      ENDPOINTS.REPORTS.GET_INSIGHTS,
-      { params }
-    ),
+    api.get(ENDPOINTS.REPORTS.GET_INSIGHTS, { params }),
 
   // Most ordered items
   getMostOrderedItems: (params?: any) =>
-    api.get(
-      ENDPOINTS.REPORTS.GET_MOST_ORDERED_ITEMS,
-      { params }
-    ),
+    api.get(ENDPOINTS.REPORTS.GET_MOST_ORDERED_ITEMS, { params }),
 
   // Least ordered items
   getLeastOrderedItems: (params?: any) =>
-    api.get(
-      ENDPOINTS.REPORTS.GET_LEAST_ORDERED_ITEMS,
-      { params }
-    ),
+    api.get(ENDPOINTS.REPORTS.GET_LEAST_ORDERED_ITEMS, { params }),
 };

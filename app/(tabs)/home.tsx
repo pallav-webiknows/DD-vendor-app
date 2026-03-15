@@ -20,29 +20,26 @@ import { clearBranch } from "@/utils/storage";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import { useTranslation } from "react-i18next";
 
-
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
 const GAP = 14;
 
-const menuItems = [
-  {
-    label: "Track Inventory",
-    icon: "cube-outline",
-    onPress: () => router.push("/(stack)/inventory"),
-  },
-  {
-    label: "Pricing & Discount",
-    icon: "pricetag-outline",
-    onPress: () => router.push("/(stack)/price"),
-  },
-];
-
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
-   const { t } = useTranslation();
+  const { t } = useTranslation();
   const isSmallScreen = width < 360;
-
+  const menuItems = [
+    {
+      label: t("track_inventory"),
+      icon: "cube-outline",
+      onPress: () => router.push("/(stack)/inventory"),
+    },
+    {
+      label: t("pricing_discount"),
+      icon: "pricetag-outline",
+      onPress: () => router.push("/(stack)/price"),
+    },
+  ];
   /* ✅ PERFECT 2-COLUMN WIDTH */
   const cardWidth = (width - H_PADDING - GAP - 6) / 2;
   return (
@@ -62,7 +59,7 @@ export default function MenuInsightsScreen() {
         />
 
         <RatingBreakdownCard
-          title="Your Menu Score Is Good!"
+          title={t("menu_score_good")}
           subtitle="Top restaurants in your area have a menu score of 90%"
           date="Last updated on 01/10/2004"
           data={[
@@ -107,7 +104,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-              label={t("manage_categories")} 
+              label={t("manage_categories")}
               onPressButton={() => router.push("/(stack)/edit-category")}
             />
 
@@ -120,7 +117,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-                label={t("highlight_items")} 
+              label={t("highlight_items")}
               onPressButton={() => router.push("/(stack)/highligh-items")}
             />
 
@@ -134,7 +131,7 @@ export default function MenuInsightsScreen() {
                   color={Colors.primary}
                 />
               }
-               label={t("dine_in_setup")} 
+              label={t("dine_in_setup")}
               onPressButton={() => router.push("/(stack)/dine-in-setup")}
             />
 

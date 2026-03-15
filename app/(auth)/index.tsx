@@ -154,7 +154,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       {step === "PHONE" && (
         <>
           <Text allowFontScaling={false} style={styles.subtitle}>
-             {t("enter_mobile_continue", { phone: maskPhone(phone.value) })}
+            {t("enter_mobile_continue", { phone: maskPhone(phone.value) })}
           </Text>
 
           <FloatingInput
@@ -196,7 +196,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       {step === "OTP" && (
         <>
           <Text allowFontScaling={false} style={styles.subtitle}>
-           {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
+            {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
           <OtpInput length={6} value={otp} onChange={setOtp} />
@@ -233,7 +233,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
 
 const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
   const [vendorID, setVendorID] = useState("");
-   const { t } = useTranslation();
+  const { t } = useTranslation();
   const [mpin, setMpin] = useState<string[]>(Array(4).fill(""));
   const [error, setError] = useState<string | null>(null);
 
@@ -285,10 +285,10 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
       </Text>
 
       <Text allowFontScaling={false} style={styles.subtitle}>
-      {t("enter_vendor_mpin")}
+        {t("enter_vendor_mpin")}
       </Text>
       <FloatingInput
-        label="Vendor ID"
+        label={t("vendor_id")}
         value={vendorID}
         required
         error={!isVendorValid && vendorID ? "Invalid Vendor ID" : undefined}
@@ -323,7 +323,11 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
           onPress={handleMpinLogin}
         />
 
-        <PrimaryButton title={t("use_otp_instead")} fullWidth onPress={onBack} />
+        <PrimaryButton
+          title={t("use_otp_instead")}
+          fullWidth
+          onPress={onBack}
+        />
       </View>
     </View>
   );
@@ -352,12 +356,11 @@ const Index = () => {
         )}
 
         <Text allowFontScaling={false} style={styles.bottomText}>
-         {t("agree_terms")}
+          {t("agree_terms")}
           <TouchableOpacity
             onPress={() => router.push("/(auth)/termCondition")}
           >
             <Text allowFontScaling={false} style={styles.termCondi}>
-           
               {t("terms_conditions")}
             </Text>
           </TouchableOpacity>

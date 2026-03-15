@@ -1,19 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Modal,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
-  TouchableWithoutFeedback,
-  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
+
+import AppBottomSheet, {
+  AppBottomSheetRef,
+} from "@/components/ui/AppBottomSheet";
 
 const SUGGESTIONS = [
   "Thanks!",
@@ -32,14 +31,29 @@ export default function ReplyModal({
   onClose: () => void;
   onPost: (message: string, applyToAll: boolean) => Promise<void>;
 }) {
+  const sheetRef = useRef<AppBottomSheetRef>(null);
+  const inputRef = useRef<TextInput>(null);
+
   const [selected, setSelected] = useState("");
   const [customReply, setCustomReply] = useState("");
   const [applyToAll, setApplyToAll] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const inputRef = useRef<TextInput>(null);
+  /* ================= OPEN / CLOSE SHEET ================= */
 
-  /* ================= AUTO RESET ON CLOSE ================= */
+  useEffect(() => {
+    if (visible) {
+      sheetRef.current?.open();
+
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 300);
+    } else {
+      sheetRef.current?.close();
+    }
+  }, [visible]);
+
+  /* ================= RESET STATE ================= */
 
   useEffect(() => {
     if (!visible) {
@@ -47,10 +61,6 @@ export default function ReplyModal({
       setCustomReply("");
       setApplyToAll(false);
       setSubmitting(false);
-    } else {
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 300);
     }
   }, [visible]);
 
@@ -65,7 +75,6 @@ export default function ReplyModal({
 
       await onPost(finalReply, applyToAll);
 
-      // Success → close modal
       onClose();
     } catch (error) {
       // Parent handles toast
@@ -74,136 +83,102 @@ export default function ReplyModal({
     }
   };
 
-  /* ================= RENDER ================= */
+  /* ================= UI ================= */
 
   return (
-    <Modal visible={visible} transparent animationType="slide">
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.keyboardWrapper}
-          >
-            <View style={styles.modal}>
-              {/* HEADER */}
-              <View style={styles.header}>
-                <Text style={styles.title}>Reply to Review</Text>
-                <TouchableOpacity onPress={onClose}>
-                  <Ionicons name="close" size={22} />
-                </TouchableOpacity>
-              </View>
+    <AppBottomSheet
+      ref={sheetRef}
+      snapPoints={["60%", "80%"]}
+      scrollable
+      enablePanDownToClose
+    >
+      <View style={styles.modal}>
+        {/* HEADER */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Reply to Review</Text>
 
-              {/* SUGGESTIONS */}
-              <View style={styles.suggestionWrap}>
-                {SUGGESTIONS.map((item) => (
-                  <TouchableOpacity
-                    key={item}
-                    style={[
-                      styles.suggestionBtn,
-                      selected === item && styles.activeSuggestion,
-                    ]}
-                    onPress={() => {
-                      setSelected(item);
-                      setCustomReply("");
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.suggestionText,
-                        selected === item && styles.activeText,
-                      ]}
-                    >
-                      {item}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {/* APPLY TO ALL */}
-              <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={() => setApplyToAll(!applyToAll)}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[styles.checkbox, applyToAll && styles.checkboxActive]}
-                >
-                  {applyToAll && (
-                    <Ionicons name="checkmark" size={14} color="#fff" />
-                  )}
-                </View>
-                <Text style={styles.checkboxText}>
-                  Apply to all 4-star reviews
-                </Text>
-              </TouchableOpacity>
-
-              {/* INPUT */}
-              <TextInput
-                ref={inputRef}
-                placeholder="Write your reply..."
-                value={customReply}
-                onChangeText={(text) => {
-                  setCustomReply(text);
-                  if (text) setSelected("");
-                }}
-                multiline
-                style={styles.input}
-                maxLength={250}
-              />
-
-              {/* FOOTER */}
-              <View style={styles.footer}>
-                <TouchableOpacity
-                  style={styles.cancelBtn}
-                  onPress={onClose}
-                  disabled={submitting}
-                >
-                  <Text style={styles.cancelText}>Cancel</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.postBtn,
-                    !selected &&
-                      !customReply.trim() && {
-                        opacity: 0.5,
-                      },
-                  ]}
-                  onPress={handlePost}
-                  disabled={submitting || (!selected && !customReply.trim())}
-                >
-                  {submitting ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <Text style={styles.postText}>Post</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
+          <TouchableOpacity onPress={onClose}>
+            <Ionicons name="close" size={22} />
+          </TouchableOpacity>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+
+        {/* SUGGESTIONS */}
+        <View style={styles.suggestionWrap}>
+          {SUGGESTIONS.map((item) => (
+            <TouchableOpacity
+              key={item}
+              style={[
+                styles.suggestionBtn,
+                selected === item && styles.activeSuggestion,
+              ]}
+              onPress={() => {
+                setSelected(item);
+                setCustomReply("");
+              }}
+            >
+              <Text
+                style={[
+                  styles.suggestionText,
+                  selected === item && styles.activeText,
+                ]}
+              >
+                {item}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* INPUT */}
+        <TextInput
+          ref={inputRef}
+          placeholder="Write your reply..."
+          value={customReply}
+          onChangeText={(text) => {
+            setCustomReply(text);
+            if (text) setSelected("");
+          }}
+          multiline
+          style={styles.input}
+          maxLength={250}
+        />
+
+        {/* FOOTER */}
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={styles.cancelBtn}
+            onPress={onClose}
+            disabled={submitting}
+          >
+            <Text style={styles.cancelText}>Cancel</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.postBtn,
+              !selected &&
+                !customReply.trim() && {
+                  opacity: 0.5,
+                },
+            ]}
+            onPress={handlePost}
+            disabled={submitting || (!selected && !customReply.trim())}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Text style={styles.postText}>Post</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </AppBottomSheet>
   );
 }
 
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    justifyContent: "flex-end",
-  },
-
-  keyboardWrapper: {
-    width: "100%",
-  },
-
   modal: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
     padding: 20,
   },
 

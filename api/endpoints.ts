@@ -114,16 +114,13 @@ export const ENDPOINTS = {
 
   DINE_IN_SETUP: {
     CREATE_DINING_SETUP: `/dining-setup`,
-    GET_DINING_SETUPS: (param: string) => `/dining-setup/${param}`,
-    UPDATE_DINING_SETUP: (id: number) => `/dining-setup/${id}`,
+    GET_DINING_SETUPS: `/dining-setup`,
     DELETE_DINING_SETUP: (id: number) => `/dining-setup/${id}`,
+  },
 
-    GET_UPCOMING_RESERVATIONS: `/dining-setup/reservations/upcoming`,
-    GET_DINEIN_BOOKINGS: `/vendor/dining-bookings`,
-
-    DINEIN_BOOKING_DECISION: `/dining-booking/decision`,
-    DINEIN_BOOKING_ACTION: (id: number) =>
-      `/vendor/dining-booking/${id}/action`,
+  DINE_IN_BOOKING: {
+    GET_BOOKINGS: `/vendor/dining-bookings`,
+    BOOKING_ACTION: (id: number) => `/vendor/dining-booking/${id}/action`,
   },
   VENDOR_PROFILE_MANAGEMENT: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,

@@ -40,7 +40,7 @@ interface ReviewReportState {
   /* ---------- ORDER REVIEWS ---------- */
   fetchReviews: (params?: any) => Promise<void>;
   replyToReview: (id: number, message: string) => Promise<any>;
-  likeReview: (id: number) => Promise<void>;
+  likeReview: (id: number, isLiked: number) => Promise<void>;
   fetchBreakdown: (params?: any) => Promise<void>;
 
   /* ---------- ITEM REVIEWS ---------- */
@@ -111,20 +111,19 @@ export const useReviewReportStore = create<ReviewReportState>((set, get) => ({
     }
   },
 
-  likeReview: async (id) => {
+  likeReview: async (orderId: number, isLiked: number) => {
     try {
       set({ loading: true });
 
-      await vendorReviewApi.likeReview(id);
+      await vendorReviewApi.likeReview(orderId, isLiked);
 
       await get().fetchReviews(get().lastReviewParams);
 
       set({ loading: false });
-    } catch {
+    } catch (err) {
       set({ loading: false });
     }
   },
-
   fetchBreakdown: async (params) => {
     try {
       set({ loading: true });

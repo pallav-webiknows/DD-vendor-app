@@ -60,4 +60,47 @@ export const diningApi = {
       },
     });
   },
+
+  getDiningSetups: async () => {
+    const { data } = await api.get(ENDPOINTS.DINE_IN_SETUP.GET_DINING_SETUPS);
+    return data.data;
+  },
+
+  /* ================= DELETE DINING SETUP ================= */
+
+  deleteDiningSetup: async (id: number) => {
+    const { data } = await api.delete(
+      ENDPOINTS.DINE_IN_SETUP.DELETE_DINING_SETUP(id),
+    );
+    return data;
+  },
+
+  /* ================= GET BOOKINGS ================= */
+
+  getDiningBookings: async (status?: string[]) => {
+    let query = "";
+
+    if (status && status.length) {
+      query = status.map((s) => `status=${s}`).join("&");
+    }
+
+    const { data } = await api.get(
+      `${ENDPOINTS.DINE_IN_BOOKING.GET_BOOKINGS}${query ? `?${query}` : ""}`,
+    );
+
+    return data.data;
+  },
+
+  /* ================= ACCEPT / REJECT BOOKING ================= */
+
+  bookingAction: async (bookingId: number, action: "accepted" | "rejected") => {
+    const { data } = await api.post(
+      ENDPOINTS.DINE_IN_BOOKING.BOOKING_ACTION(bookingId),
+      {
+        action,
+      },
+    );
+
+    return data;
+  },
 };

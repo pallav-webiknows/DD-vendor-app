@@ -217,9 +217,77 @@ const BranchCSVUpload = ({
   branchCount: number;
   onSuccess: () => void;
 }) => {
+  const { uploadBranchCsv, actionLoading } = useOnboardingStore();
+
   const [csvFile, setCsvFile] = useState<NormalizedFile | null>(null);
 
-  const handleSubmit = () => {
+  /* ---------------- FILE NORMALIZATION ---------------- */
+
+  const normalizeCsv = (file: any): NormalizedFile | null => {
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+    if (!asset?.uri) return null;
+
+    const uri = asset.uri.startsWith("file://")
+      ? asset.uri
+      : `file://${asset.uri}`;
+
+    return {
+      uri,
+      name:
+        asset.fileName ||
+        asset.name ||
+        uri.split("/").pop() ||
+        `branches-${Date.now()}.csv`,
+      type: "text/csv",
+    };
+  };
+
+  /* ---------------- FILE SIZE VALIDATION ---------------- */
+
+  const validateFileSize = (file: any, maxMB = 5) => {
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+    if (asset?.fileSize && asset.fileSize > maxMB * 1024 * 1024) {
+      Toast.show({
+        type: "error",
+        text1: "File too large",
+        text2: `Maximum ${maxMB}MB allowed`,
+      });
+      return false;
+    }
+
+    return true;
+  };
+
+  /* ---------------- CSV PICK ---------------- */
+
+  const handleCsvPick = (file: any) => {
+    if (!validateFileSize(file)) return;
+
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+    const name = asset?.fileName || asset?.name || "";
+
+    if (!name.toLowerCase().endsWith(".csv")) {
+      Toast.show({
+        type: "error",
+        text1: "Invalid file",
+        text2: "Only CSV files allowed",
+      });
+      return;
+    }
+
+    const normalized = normalizeCsv(file);
+
+    if (!normalized) return;
+
+    setCsvFile(normalized);
+  };
+
+  /* ---------------- SUBMIT ---------------- */
+
+  const handleSubmit = async () => {
     if (!branchCount || branchCount <= 0) {
       Alert.alert("Enter valid branch count");
       return;
@@ -230,13 +298,27 @@ const BranchCSVUpload = ({
       return;
     }
 
-    // You said you will handle API here
-    onSuccess();
+    try {
+      await uploadBranchCsv(csvFile, branchCount);
+
+      setCsvFile(null);
+
+      Toast.show({
+        type: "success",
+        text1: "Branches uploaded successfully",
+      });
+
+      onSuccess();
+    } catch (error) {
+      Alert.alert("Upload Failed", "Unable to upload CSV");
+    }
   };
+
+  /* ---------------- DOWNLOAD SAMPLE CSV ---------------- */
 
   const downloadCsv = async () => {
     try {
-      const fileUri = FileSystem.documentDirectory + "sample-menu-items.csv";
+      const fileUri = FileSystem.documentDirectory + "sample-branch-list.csv";
 
       await FileSystem.downloadAsync(
         "https://dd-backend.webiknows.cloud/uploads/branches/branch_file-1749539250847-344368273.csv",
@@ -252,6 +334,9 @@ const BranchCSVUpload = ({
       Alert.alert("Error", "Failed to download CSV");
     }
   };
+
+  /* ---------------- UI ---------------- */
+
   return (
     <View style={{ marginTop: 20 }}>
       <Text style={styles.label}>Upload branch list via CSV</Text>
@@ -261,12 +346,18 @@ const BranchCSVUpload = ({
       </TouchableOpacity>
 
       <UploadButton
-        label={csvFile ? csvFile.name : "Upload CSV"}
+        label={
+          csvFile
+            ? csvFile.name.length > 22
+              ? csvFile.name.slice(0, 18) + "..."
+              : csvFile.name
+            : "Upload CSV"
+        }
         bgColor={Colors.primary}
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}
-        onPick={(file) => setCsvFile(file)}
+        onPick={handleCsvPick}
       />
 
       {csvFile && (
@@ -276,15 +367,15 @@ const BranchCSVUpload = ({
       )}
 
       <PrimaryButton
-        title="Proceed"
+        title={actionLoading ? "Uploading..." : "Proceed"}
         fullWidth
-        disabled={!csvFile}
+        loading={actionLoading}
+        disabled={!csvFile || !branchCount || actionLoading}
         onPress={handleSubmit}
       />
     </View>
   );
 };
-
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
