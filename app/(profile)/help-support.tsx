@@ -16,6 +16,8 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { useProfileManagementStore } from "@/store/profile.store";
+import Toast from "react-native-toast-message";
 
 /* ---------------- DATA ---------------- */
 
@@ -75,6 +77,7 @@ export default function HelpSupport() {
   const [rating, setRating] = useState(0);
 
   const [errors, setErrors] = useState<any>({});
+const { shareAppFeedback, loading } = useProfileManagementStore();
 
   /* ---------------- VALIDATION ---------------- */
 
@@ -98,15 +101,35 @@ export default function HelpSupport() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleFeedbackSubmit = () => {
-    if (!validateFeedback()) return;
+ const handleFeedbackSubmit = async () => {
+  if (!validateFeedback()) return;
 
-    Alert.alert("Thank You 🎉", "Your feedback has been submitted.");
+  try {
+    await shareAppFeedback({
+      message: feedback,
+      rating,
+      email_or_phone: email,
+      feedbacker_type: "vendor",
+    });
 
+    Toast.show({
+      type: "success",
+      text1: "Feedback Submitted 🎉",
+      text2: "Thanks for helping us improve!",
+    });
+
+    // reset form
     setEmail("");
     setFeedback("");
     setRating(0);
-  };
+  } catch (e: any) {
+    Toast.show({
+      type: "error",
+      text1: "Submission Failed",
+      text2: e?.response?.data?.message || "Try again later",
+    });
+  }
+};
 
   const handleQuestionSubmit = () => {
     if (!question.trim()) {
@@ -192,11 +215,12 @@ export default function HelpSupport() {
   );
 
   const renderFeedback = () => (
+    
     <View>
       <Text style={styles.feedbackTitle}>Share Your Feedback With Us</Text>
 
       <FloatingInput
-        label="Email"
+        label="Email or Phone"
         value={email}
         onChange={setEmail}
         error={errors.email}
@@ -204,6 +228,7 @@ export default function HelpSupport() {
 
       <FloatingInput
         label="Share feedback"
+        type="message"
         value={feedback}
         onChange={setFeedback}
         error={errors.feedback}
@@ -218,7 +243,7 @@ export default function HelpSupport() {
             <Ionicons
               name={i <= rating ? "star" : "star-outline"}
               size={34}
-              color={Colors.primary}
+              color={"#ffd117"}
             />
           </TouchableOpacity>
         ))}
@@ -226,7 +251,12 @@ export default function HelpSupport() {
 
       {errors.rating && <Text style={styles.errorText}>{errors.rating}</Text>}
 
-      <PrimaryButton title="Send" fullWidth onPress={handleFeedbackSubmit} />
+     <PrimaryButton
+  title="Send"
+  fullWidth
+  loading={loading}
+  onPress={handleFeedbackSubmit}
+/>
     </View>
   );
 

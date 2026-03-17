@@ -19,6 +19,7 @@ interface User {
 interface AuthState {
   token: string | null;
   user: User | null;
+  otpSessionId: string | null;
   authLoading: boolean;
   profileLoading: boolean;
   hydrated: boolean;
@@ -43,6 +44,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   authLoading: false,
   profileLoading: false,
   hydrated: false,
+  otpSessionId: null,
   isRegistered: null,
   profileFetched: false,
 
@@ -88,17 +90,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({
         isRegistered: res.data.isRegistered ?? null,
+        otpSessionId: res.data.otpSessionId,
         authLoading: false,
+        
       });
     } catch (e) {
-      set({ authLoading: false });
+      set({ authLoading: false,otpSessionId: null, });
       throw e;
     }
   },
 
   verifyOtp: async ({ phone, otp, fcm_token }) => {
-    const { isRegistered } = get();
-    console.log({ phone, otp, fcm_token, isRegistered });
+    const { isRegistered,otpSessionId  } = get();
+    if (!otpSessionId) {
+  throw new Error("Session expired. Please resend OTP.");
+}
     try {
       set({ authLoading: true });
 
@@ -106,12 +112,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         mobile_number: phone,
         otp,
         fcm_token: fcm_token,
-        sessionId: "dummy",
+        sessionId: otpSessionId,
         isRegistered: !!isRegistered,
       });
 
       await saveToken(res.data.token);
-      set({ token: res.data.token, isRegistered: null });
+      set({ token: res.data.token, isRegistered: null, otpSessionId: null });
 
       // 🔥 IMPORTANT
       await get().fetchVendorProfile();
@@ -180,6 +186,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       profileFetched: false,
       authLoading: false,
       profileLoading: false,
+      otpSessionId: null,
     });
   },
 }));

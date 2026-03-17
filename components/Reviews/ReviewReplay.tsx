@@ -6,20 +6,21 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
+  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  TouchableWithoutFeedback,
+  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
 
-import AppBottomSheet, {
-  AppBottomSheetRef,
-} from "@/components/ui/AppBottomSheet";
-
 const SUGGESTIONS = [
   "Thanks!",
+  "Must visit again 🙌",
   "Thank you 😊",
   "We appreciate your support!",
   "Hope to serve you again 😊",
-  "Must visit again 🙌",
 ];
 
 export default function ReplyModal({
@@ -31,7 +32,6 @@ export default function ReplyModal({
   onClose: () => void;
   onPost: (message: string, applyToAll: boolean) => Promise<void>;
 }) {
-  const sheetRef = useRef<AppBottomSheetRef>(null);
   const inputRef = useRef<TextInput>(null);
 
   const [selected, setSelected] = useState("");
@@ -39,24 +39,12 @@ export default function ReplyModal({
   const [applyToAll, setApplyToAll] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  /* ================= OPEN / CLOSE SHEET ================= */
+  /* ================= AUTO FOCUS ================= */
 
   useEffect(() => {
     if (visible) {
-      sheetRef.current?.open();
-
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 300);
+      setTimeout(() => inputRef.current?.focus(), 300);
     } else {
-      sheetRef.current?.close();
-    }
-  }, [visible]);
-
-  /* ================= RESET STATE ================= */
-
-  useEffect(() => {
-    if (!visible) {
       setSelected("");
       setCustomReply("");
       setApplyToAll(false);
@@ -64,7 +52,7 @@ export default function ReplyModal({
     }
   }, [visible]);
 
-  /* ================= HANDLE SUBMIT ================= */
+  /* ================= HANDLE POST ================= */
 
   const handlePost = async () => {
     const finalReply = customReply.trim() || selected.trim();
@@ -72,12 +60,8 @@ export default function ReplyModal({
 
     try {
       setSubmitting(true);
-
       await onPost(finalReply, applyToAll);
-
       onClose();
-    } catch (error) {
-      // Parent handles toast
     } finally {
       setSubmitting(false);
     }
@@ -86,102 +70,128 @@ export default function ReplyModal({
   /* ================= UI ================= */
 
   return (
-    <AppBottomSheet
-      ref={sheetRef}
-      snapPoints={["60%", "80%"]}
-      scrollable
-      enablePanDownToClose
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
     >
-      <View style={styles.modal}>
-        {/* HEADER */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Reply to Review</Text>
-
-          <TouchableOpacity onPress={onClose}>
-            <Ionicons name="close" size={22} />
-          </TouchableOpacity>
-        </View>
-
-        {/* SUGGESTIONS */}
-        <View style={styles.suggestionWrap}>
-          {SUGGESTIONS.map((item) => (
-            <TouchableOpacity
-              key={item}
-              style={[
-                styles.suggestionBtn,
-                selected === item && styles.activeSuggestion,
-              ]}
-              onPress={() => {
-                setSelected(item);
-                setCustomReply("");
-              }}
-            >
-              <Text
-                style={[
-                  styles.suggestionText,
-                  selected === item && styles.activeText,
-                ]}
-              >
-                {item}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* INPUT */}
-        <TextInput
-          ref={inputRef}
-          placeholder="Write your reply..."
-          value={customReply}
-          onChangeText={(text) => {
-            setCustomReply(text);
-            if (text) setSelected("");
-          }}
-          multiline
-          style={styles.input}
-          maxLength={250}
-        />
-
-        {/* FOOTER */}
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={styles.cancelBtn}
-            onPress={onClose}
-            disabled={submitting}
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.overlay}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            style={styles.container}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
-          </TouchableOpacity>
+            <View style={styles.sheet}>
+              {/* HEADER */}
+              <View style={styles.header}>
+                <Text style={styles.title}>Reply to Review</Text>
+                <TouchableOpacity onPress={onClose}>
+                  <Ionicons name="close" size={22} />
+                </TouchableOpacity>
+              </View>
 
-          <TouchableOpacity
-            style={[
-              styles.postBtn,
-              !selected &&
-                !customReply.trim() && {
-                  opacity: 0.5,
-                },
-            ]}
-            onPress={handlePost}
-            disabled={submitting || (!selected && !customReply.trim())}
-          >
-            {submitting ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <Text style={styles.postText}>Post</Text>
-            )}
-          </TouchableOpacity>
+              {/* SUGGESTIONS */}
+              <View style={styles.suggestionWrap}>
+                {SUGGESTIONS.map((item) => (
+                  <TouchableOpacity
+                    key={item}
+                    style={[
+                      styles.suggestionBtn,
+                      selected === item && styles.activeSuggestion,
+                    ]}
+                    onPress={() => {
+                      setSelected(item);
+                      setCustomReply("");
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.suggestionText,
+                        selected === item && styles.activeText,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* INPUT */}
+              <TextInput
+                ref={inputRef}
+                placeholder="Write your reply..."
+                value={customReply}
+                onChangeText={(text) => {
+                  setCustomReply(text);
+                  if (text) setSelected("");
+                }}
+                multiline
+                style={styles.input}
+                maxLength={250}
+              />
+
+              {/* FOOTER */}
+              <View style={styles.footer}>
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={onClose}
+                  disabled={submitting}
+                >
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.postBtn,
+                    !selected && !customReply.trim() && { opacity: 0.5 },
+                  ]}
+                  onPress={handlePost}
+                  disabled={submitting || (!selected && !customReply.trim())}
+                >
+                  {submitting ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text style={styles.postText}>Post</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
         </View>
-      </View>
-    </AppBottomSheet>
+      </TouchableWithoutFeedback>
+    </Modal>
   );
 }
-
 /* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
-  modal: {
-    padding: 20,
+  /* ===== OVERLAY ===== */
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)", // dim background
+    justifyContent: "flex-end",
   },
 
+  /* ===== CONTAINER ===== */
+  container: {
+    width: "100%",
+  },
+
+  /* ===== BOTTOM SHEET ===== */
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 30,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 10,
+  },
+
+  /* ===== HEADER ===== */
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -190,10 +200,12 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: Typography.h3,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 
+  /* ===== SUGGESTIONS ===== */
   suggestionWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -209,81 +221,64 @@ const styles = StyleSheet.create({
   },
 
   activeSuggestion: {
-    backgroundColor: "#2E7D32",
+    backgroundColor: Colors.primary,
   },
 
   suggestionText: {
-    fontSize: 12,
-    color: "#2E7D32",
+    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
+    color: Colors.primary,
   },
 
   activeText: {
     color: "#fff",
   },
 
-  checkboxRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: "#2E7D32",
-    marginRight: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  checkboxActive: {
-    backgroundColor: "#2E7D32",
-  },
-
-  checkboxText: {
-    fontSize: 12,
-    flex: 1,
-  },
-
+  /* ===== INPUT ===== */
   input: {
-    backgroundColor: "#F4F4F4",
+    backgroundColor: "#F5F5F5",
     borderRadius: 14,
     padding: 14,
-    minHeight: 90,
+    minHeight: 100,
     marginBottom: 20,
     textAlignVertical: "top",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.regular,
+    color: Colors.textDark,
   },
 
+  /* ===== FOOTER ===== */
   footer: {
     flexDirection: "row",
     justifyContent: "space-between",
+    gap: 12,
   },
 
   cancelBtn: {
-    backgroundColor: "#ECECEC",
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 6,
+    flex: 1,
+    backgroundColor: "#F1F1F1",
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: "center",
   },
 
   cancelText: {
     color: Colors.brandRed,
-    fontFamily: fontStyle.regular,
-    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
+    fontSize: Typography.body,
   },
 
   postBtn: {
+    flex: 1,
     backgroundColor: Colors.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 6,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: "center",
   },
 
   postText: {
-    color: Colors.textLight,
-    fontFamily: fontStyle.regular,
-    fontSize: Typography.small,
+    color: "#fff",
+    fontFamily: fontStyle.medium,
+    fontSize: Typography.body,
   },
 });

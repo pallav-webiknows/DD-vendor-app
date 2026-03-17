@@ -7,6 +7,12 @@ interface ProfileManagementState {
   bankData: any;
   brandingData: any;
   loading: boolean;
+  shareAppFeedback: (payload: {
+  message: string;
+  rating: number;
+  email_or_phone: string;
+  feedbacker_type: string;
+}) => Promise<void>;
 
   getBusinessInfo: () => Promise<void>;
   getLegalDocumentation: () => Promise<void>;
@@ -103,7 +109,18 @@ export const useProfileManagementStore = create<ProfileManagementState>(
         });
       }
     },
+shareAppFeedback: async (payload) => {
+  try {
+    set({ loading: true });
 
+    await profileFlow.share_App_feedback(payload);
+
+    set({ loading: false });
+  } catch (e) {
+    set({ loading: false });
+    throw e;
+  }
+},
     /* ================= RESET ================= */
 
     reset: () =>

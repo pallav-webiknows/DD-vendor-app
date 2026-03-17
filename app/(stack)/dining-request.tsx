@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -22,23 +22,21 @@ import { useDiningStore } from "@/store/diningStore";
 
 import Toast from "react-native-toast-message";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+import { useSmartRefresh } from "@/hooks/useSmartRefresh";
+import { FloatingInput } from "@/components/common/FloatingInput";
 
 const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
 export default function DiningRequest() {
   const [activeTab, setActiveTab] = useState("setup");
-
   const [setupFilter, setSetupFilter] = useState("all");
-  const [requestFilter, setRequestFilter] = useState("pending");
-
+  const [requestFilter, setRequestFilter] = useState("booked");
   const [deleteId, setDeleteId] = useState(null);
-
   const [bookingActionData, setBookingActionData] = useState(null);
-
   const [completeBooking, setCompleteBooking] = useState(null);
   const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("upi");
-
+  const [isCompleteModalVisible, setIsCompleteModalVisible] = useState(false);
   const {
     setups,
     bookings,
@@ -49,10 +47,22 @@ export default function DiningRequest() {
     bookingAction,
   } = useDiningStore();
 
-  useEffect(() => {
-    getDiningSetups();
-    getDiningBookings();
-  }, []);
+  const fetchAllData = useCallback(async () => {
+    if (activeTab === "setup") {
+      await getDiningSetups();
+    } else {
+      await getDiningBookings();
+    }
+  }, [activeTab, getDiningSetups, getDiningBookings]);
+
+  const { refreshing, loading: refreshLoading, onRefresh } = useSmartRefresh({
+    fetchFn: fetchAllData,
+  });
+const formatDiscount = (value) => {
+  return Number(value) % 1 === 0
+    ? Number(value)
+    : Number(value).toFixed(1);
+};
 
   const formatTime = (time) => {
     const [hours, minutes] = time.split(":");
@@ -65,8 +75,22 @@ export default function DiningRequest() {
     });
   };
 
-  /* ---------------- FILTERS ---------------- */
+  const formatDate = (dateString) => {
+  const date = new Date(dateString);
 
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+
+  return `${day}-${month}-${year}`;
+};
+  /* ---------------- FILTERS ---------------- */
+  const closeModal = () => {
+    setIsCompleteModalVisible(false);
+    setCompleteBooking(null);
+    setAmount("");
+    setPaymentMethod("upi");
+  };
   const filteredSetups =
     setupFilter === "all"
       ? setups
@@ -90,7 +114,7 @@ export default function DiningRequest() {
 
         <View style={styles.discountBadge}>
           <Text style={styles.discountText}>
-            {item.discount_percentage}% OFF
+          {formatDiscount(item.discount_percentage)}% OFF
           </Text>
         </View>
 
@@ -130,13 +154,19 @@ export default function DiningRequest() {
     return (
       <View style={styles.bookingCard}>
         <View style={styles.bookingHeader}>
-          <Text style={styles.dateText}>{item.date}</Text>
+          <Text style={styles.dateText}>
+  {formatDate(item.date)}
+</Text>
           <Text style={styles.bookingId}>#{item.booking_id}</Text>
         </View>
 
         <View style={styles.userRow}>
           <Image
-            source={{ uri: `${BASE_URL}${item.image_url}` }}
+            source={{
+              uri: item.image_url
+                ? `${BASE_URL}${item.image_url}`
+                : "https://via.placeholder.com/100",
+            }}
             style={styles.avatar}
           />
 
@@ -151,9 +181,9 @@ export default function DiningRequest() {
           <Text style={styles.price}>₹{item.cover_charge}</Text>
         </View>
 
-        {/* Pending actions */}
+        {/* booked actions */}
 
-        {item.booking_status === "pending" && (
+        {item.booking_status === "booked" && (
           <View style={styles.actionButtons}>
             <TouchableOpacity
               style={styles.rejectBtn}
@@ -186,9 +216,12 @@ export default function DiningRequest() {
         {item.booking_status === "accepted" && (
           <TouchableOpacity
             style={styles.completeBtn}
-            onPress={() => setCompleteBooking(item)}
+            onPress={() => {
+              setCompleteBooking(item);
+              setIsCompleteModalVisible(true);
+            }}
           >
-            <Text style={styles.btnText}>Complete Dine-In</Text>
+            <Text style={styles.btnText}>Mark Complete</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -261,7 +294,7 @@ export default function DiningRequest() {
 
       {activeTab === "requests" && (
         <View style={styles.segmentContainer}>
-          {["pending", "accepted", "completed"].map((f) => (
+          {["booked", "accepted", "completed"].map((f) => (
             <TouchableOpacity
               key={f}
               style={[
@@ -283,7 +316,7 @@ export default function DiningRequest() {
         </View>
       )}
 
-      {loading && (
+      {refreshLoading && !refreshing && (
         <ActivityIndicator
           size="large"
           color={Colors.primary}
@@ -305,6 +338,13 @@ export default function DiningRequest() {
         }
         contentContainerStyle={{ padding: 16 }}
         showsVerticalScrollIndicator={false}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListEmptyComponent={() => (
+          <Text style={{ textAlign: "center", marginTop: 40 }}>
+            No data available
+          </Text>
+        )}
       />
 
       {/* DELETE SETUP */}
@@ -326,7 +366,7 @@ export default function DiningRequest() {
             text1: "Setup deleted",
           });
 
-          getDiningSetups();
+          onRefresh();
 
           setDeleteId(null);
         }}
@@ -351,7 +391,7 @@ export default function DiningRequest() {
             text1: "Booking updated",
           });
 
-          getDiningBookings();
+          onRefresh();
 
           setBookingActionData(null);
         }}
@@ -359,64 +399,92 @@ export default function DiningRequest() {
 
       {/* COMPLETE DINE IN MODAL */}
 
-      <Modal
-        visible={completeBooking !== null}
-        transparent
-        animationType="slide"
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Complete Dine-In</Text>
+     <Modal
+  visible={isCompleteModalVisible}
+  transparent
+  animationType="slide"
+  onRequestClose={closeModal}
+>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalCard}>
+      
+      {/* Header */}
+      <View style={styles.modalHeader}>
+        <Text style={styles.modalTitle}>Complete Dine-In</Text>
+        <TouchableOpacity onPress={closeModal}>
+          <Ionicons name="close" size={22} color="#000" />
+        </TouchableOpacity>
+      </View>
 
-            <Text style={styles.label}>Amount</Text>
-
-            <TextInput
-              style={styles.input}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.label}>Payment Method</Text>
-
-            <View style={styles.paymentRow}>
-              {["upi", "cash", "card"].map((p) => (
-                <TouchableOpacity
-                  key={p}
-                  style={[
-                    styles.paymentBtn,
-                    paymentMethod === p && styles.paymentActive,
-                  ]}
-                  onPress={() => setPaymentMethod(p)}
-                >
-                  <Text
-                    style={[
-                      styles.paymentText,
-                      paymentMethod === p && { color: "#fff" },
-                    ]}
-                  >
-                    {p.toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TouchableOpacity
-              style={styles.submitBtn}
-              onPress={() => {
-                Toast.show({
-                  type: "success",
-                  text1: "Dine-In Completed",
-                });
-
-                setCompleteBooking(null);
-              }}
-            >
-              <Text style={{ color: "#fff" }}>Submit</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Booking Info */}
+      {completeBooking && (
+        <View style={styles.infoBox}>
+          <Text style={styles.infoText}>
+            Booking ID: #{completeBooking?.booking_id}
+          </Text>
+          <Text style={styles.infoSubText}>
+            {completeBooking?.user_name} • {completeBooking?.guests} guests
+          </Text>
         </View>
-      </Modal>
+      )}
+
+      {/* Amount */}
+      <Text style={styles.label}>Amount</Text>
+      <FloatingInput  value={amount} onChange={setAmount} label="Enter Amount" keyboardType="numeric"/>
+      {/* Payment */}
+      <Text style={styles.label}>Payment Method</Text>
+      <View style={styles.paymentRow}>
+        {["upi", "cash", "card"].map((p) => (
+          <TouchableOpacity
+            key={p}
+            style={[
+              styles.paymentBtn,
+              paymentMethod === p && styles.paymentActive,
+            ]}
+            onPress={() => setPaymentMethod(p)}
+          >
+            <Text
+              style={[
+                styles.paymentText,
+                paymentMethod === p && { color: "#fff" },
+              ]}
+            >
+              {p.toUpperCase()}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Buttons */}
+      <View style={styles.buttonRow}>
+        <TouchableOpacity
+          style={styles.cancelBtn}
+          onPress={closeModal}
+        >
+          <Text style={styles.cancelText}>Cancel</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.submitBtn,
+            !amount && { opacity: 0.5 },
+          ]}
+          disabled={!amount}
+          onPress={() => {
+            Toast.show({
+              type: "success",
+              text1: "Dine-In Completed",
+            });
+
+            closeModal();
+          }}
+        >
+          <Text style={{ color: "#fff" }}>Submit</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </View>
+</Modal>
     </GradientScreen>
   );
 }
@@ -614,7 +682,7 @@ const styles = StyleSheet.create({
   },
 
   completeBtn: {
-    backgroundColor: "#2563EB",
+    backgroundColor:Colors.green800,
     padding: 12,
     borderRadius: 10,
     alignItems: "center",
@@ -682,10 +750,57 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  submitBtn: {
-    backgroundColor: Colors.primary,
-    padding: 14,
-    borderRadius: 10,
-    alignItems: "center",
-  },
+
+  modalHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: 12,
+},
+
+infoBox: {
+  backgroundColor:Colors.lightBackground,
+  padding: 10,
+  borderRadius: 10,
+  marginBottom: 16,
+},
+
+infoText: {
+  fontFamily: fontStyle.semiBold,
+  fontSize: 14,
+},
+
+infoSubText: {
+  color: "#666",
+  fontSize: 12,
+  marginTop: 2,
+},
+
+buttonRow: {
+  flexDirection: "row",
+  marginTop: 20,
+},
+
+cancelBtn: {
+  flex: 1,
+  backgroundColor: "#E5E7EB",
+  padding: 14,
+  borderRadius: 10,
+  alignItems: "center",
+  marginRight: 6,
+},
+
+cancelText: {
+  color: "#111",
+  fontWeight: "500",
+},
+
+submitBtn: {
+  flex: 1,
+  backgroundColor: Colors.primary,
+  padding: 14,
+  borderRadius: 10,
+  alignItems: "center",
+  marginLeft: 6,
+},
 });

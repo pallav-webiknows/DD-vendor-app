@@ -161,8 +161,8 @@ export default function AddressPickerModal({
         setAddress(
           geo[0]
             ? [geo[0].name, geo[0].street, geo[0].city, geo[0].postalCode]
-                .filter(Boolean)
-                .join(", ")
+              .filter(Boolean)
+              .join(", ")
             : "Selected location",
         );
       } catch {
@@ -358,6 +358,7 @@ export default function AddressPickerModal({
         {/* Manual Form - FIXED Keyboard Handling */}
         {showManualForm && (
           <View style={styles.manualOverlay}>
+            {/* BACKDROP */}
             <TouchableOpacity
               style={StyleSheet.absoluteFill}
               activeOpacity={1}
@@ -367,117 +368,131 @@ export default function AddressPickerModal({
               }}
             />
 
-            <View style={styles.manualSheet}>
-              <View />
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetTitle}>Restaurant Address</Text>
-                <TouchableOpacity
-                  style={styles.cancelHeaderBtn}
-                  onPress={() => {
-                    setShowManualForm(false);
-                    Keyboard.dismiss();
-                  }}
-                >
-                  <Text style={styles.cancelHeaderText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
+            {/* KEYBOARD SAFE AREA */}
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              style={{ flex: 1, justifyContent: "flex-end" }}
+            >
+              <View style={styles.manualSheet}>
+                {/* DRAG INDICATOR */}
+                <View style={styles.dragIndicator} />
 
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.formContent}
-                bounces={false}
-              >
-                <View style={styles.inputRow}>
-                  <View style={styles.inputWrapper}>
+                {/* HEADER */}
+                <View style={styles.sheetHeader}>
+                  <Text style={styles.sheetTitle}>Restaurant Address</Text>
+
+                  <TouchableOpacity
+                    onPress={() => {
+                      setShowManualForm(false);
+                      Keyboard.dismiss();
+                    }}
+                  >
+                    <Text style={styles.cancelHeaderText}>Cancel</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* FORM */}
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.formContent}
+                >
+                  {/* ROW */}
+                  <View style={styles.inputRow}>
                     <TextInput
-                      placeholder="Shop/Plot No."
+                      placeholder="Shop / Plot No."
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.shop}
-                      placeholderTextColor={Colors.gray600}
+                      placeholderTextColor="#94A3B8"
                       onChangeText={(text) =>
                         handleManualInputChange("shop", text)
                       }
                     />
-                  </View>
 
-                  <View style={styles.inputWrapper}>
                     <TextInput
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
-                      placeholderTextColor={Colors.gray600}
+                      placeholderTextColor="#94A3B8"
                       onChangeText={(text) =>
                         handleManualInputChange("floor", text)
                       }
                     />
                   </View>
-                </View>
 
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    placeholder="Building / Mall / Complex name *"
-                    style={[styles.input, errors.building && styles.inputError]}
-                    value={manualAddress.building}
-                    placeholderTextColor={Colors.gray600}
-                    onChangeText={(text) =>
-                      handleManualInputChange("building", text)
-                    }
-                    returnKeyType="next"
-                  />
-                  {errors.building && (
-                    <Text style={styles.errorText}>{errors.building}</Text>
-                  )}
-                </View>
+                  {/* BUILDING */}
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      placeholder="Building / Complex *"
+                      style={[
+                        styles.input,
+                        errors.building && styles.inputError,
+                      ]}
+                      value={manualAddress.building}
+                      placeholderTextColor="#94A3B8"
+                      onChangeText={(text) =>
+                        handleManualInputChange("building", text)
+                      }
+                    />
+                    {errors.building && (
+                      <Text style={styles.errorText}>{errors.building}</Text>
+                    )}
+                  </View>
 
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    placeholder="Pincode *"
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    style={[styles.input, errors.pincode && styles.inputError]}
-                    value={manualAddress.pincode}
-                    placeholderTextColor={Colors.gray600}
-                    onChangeText={(text) =>
-                      handleManualInputChange("pincode", text)
-                    }
-                    returnKeyType="next"
-                  />
-                  {errors.pincode && (
-                    <Text style={styles.errorText}>{errors.pincode}</Text>
-                  )}
-                </View>
+                  {/* PINCODE */}
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      placeholder="Pincode *"
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      style={[
+                        styles.input,
+                        errors.pincode && styles.inputError,
+                      ]}
+                      value={manualAddress.pincode}
+                      placeholderTextColor="#94A3B8"
+                      onChangeText={(text) =>
+                        handleManualInputChange("pincode", text)
+                      }
+                    />
+                    {errors.pincode && (
+                      <Text style={styles.errorText}>{errors.pincode}</Text>
+                    )}
+                  </View>
 
-                <View style={styles.inputWrapper}>
-                  <TextInput
-                    placeholder="Landmark *"
-                    style={[styles.input, errors.landmark && styles.inputError]}
-                    value={manualAddress.landmark}
-                    placeholderTextColor={Colors.gray600}
-                    onChangeText={(text) =>
-                      handleManualInputChange("landmark", text)
-                    }
-                    returnKeyType="done"
-                    blurOnSubmit={false}
-                    onSubmitEditing={handleSaveManual}
-                  />
-                  {errors.landmark && (
-                    <Text style={styles.errorText}>{errors.landmark}</Text>
-                  )}
-                </View>
+                  {/* LANDMARK */}
+                  <View style={styles.inputWrapper}>
+                    <TextInput
+                      placeholder="Landmark *"
+                      style={[
+                        styles.input,
+                        errors.landmark && styles.inputError,
+                      ]}
+                      value={manualAddress.landmark}
+                      placeholderTextColor="#94A3B8"
+                      onChangeText={(text) =>
+                        handleManualInputChange("landmark", text)
+                      }
+                    />
+                    {errors.landmark && (
+                      <Text style={styles.errorText}>{errors.landmark}</Text>
+                    )}
+                  </View>
 
-                <TouchableOpacity
-                  style={[
-                    styles.saveBtn,
-                    !isFormValid && styles.saveBtnDisabled,
-                  ]}
-                  onPress={handleSaveManual}
-                  disabled={!isFormValid}
-                >
-                  <Text style={styles.saveBtnText}>Save & Proceed</Text>
-                </TouchableOpacity>
-              </ScrollView>
-            </View>
+                  {/* BUTTON */}
+                  <TouchableOpacity
+                    style={[
+                      styles.saveBtn,
+                      !isFormValid && styles.saveBtnDisabled,
+                    ]}
+                    onPress={handleSaveManual}
+                    disabled={!isFormValid}
+                  >
+                    <Text style={styles.saveBtnText}>Save & Continue</Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+            </KeyboardAvoidingView>
           </View>
         )}
       </View>
@@ -486,14 +501,20 @@ export default function AddressPickerModal({
 }
 
 const styles = StyleSheet.create({
+  /* ================= ROOT ================= */
+
   fullOverlay: {
     flex: 1,
     backgroundColor: "#000",
   },
+
+  /* ================= MAP ================= */
+
   mapSection: {
     flex: 1,
     position: "relative",
   },
+
   locationPin: {
     position: "absolute",
     top: "50%",
@@ -502,36 +523,73 @@ const styles = StyleSheet.create({
     marginTop: -48,
     zIndex: 10,
   },
+
   pinIcon: {
     width: 48,
     height: 48,
   },
+
   closeBtn: {
     position: "absolute",
     top: 60,
     right: 20,
     zIndex: 20,
     backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 20,
+    borderRadius: 22,
     width: 44,
     height: 44,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 4,
   },
+
   closeText: {
-    fontSize: 20,
-    fontWeight: "bold",
+    fontSize: 18,
+    fontWeight: "600",
     color: "#333",
   },
+
+  /* ================= MAP FALLBACK ================= */
+
+  mapDisabledContainer: {
+    flex: 1,
+    backgroundColor: "#1F2937",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+
+  mapDisabledIcon: {
+    width: 64,
+    height: 64,
+    tintColor: "#63B82F",
+    marginBottom: 20,
+  },
+
+  mapDisabledTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#FFF",
+    marginBottom: 8,
+  },
+
+  mapDisabledText: {
+    fontSize: 14,
+    color: "#D1D5E0",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+
+  /* ================= BOTTOM CARD ================= */
+
   bottomContent: {
     paddingTop: 20,
     paddingHorizontal: 20,
-    paddingBottom: 40,
+    paddingBottom: 36,
     backgroundColor: "#FFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
@@ -541,190 +599,184 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
+
   addressPreview: {
     backgroundColor: "#F0FFF4",
     borderWidth: 1,
     borderColor: "#63B82F",
     borderRadius: 16,
-    padding: 20,
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    padding: 16,
+    marginBottom: 20,
   },
+
   addressLabel: {
-    fontSize: 13,
+    fontSize: 12,
     color: "#63B82F",
     fontWeight: "600",
-    marginBottom: 6,
+    marginBottom: 4,
   },
+
   addressText: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: "600",
     color: "#111",
   },
+
   buttonsRow: {
     flexDirection: "row",
-    gap: 16,
-    marginBottom: 20,
+    gap: 12,
   },
+
   manualBtn: {
     flex: 1,
-    paddingVertical: 18,
-    paddingHorizontal: 24,
-    borderRadius: 14,
-    borderWidth: 2,
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: "#63B82F",
     alignItems: "center",
-    backgroundColor: "transparent",
   },
+
   manualBtnText: {
     color: "#63B82F",
-    fontWeight: "700",
-    fontSize: 16,
+    fontWeight: "600",
+    fontSize: 14,
   },
+
   doneBtn: {
     flex: 1,
-    paddingVertical: 18,
-    paddingHorizontal: 24,
-    borderRadius: 14,
+    paddingVertical: 16,
+    borderRadius: 12,
     backgroundColor: "#63B82F",
     alignItems: "center",
   },
+
   doneBtnDisabled: {
     backgroundColor: "#D1F2D5",
   },
+
   doneBtnText: {
     color: "#FFF",
-    fontWeight: "700",
-    fontSize: 16,
+    fontWeight: "600",
+    fontSize: 14,
   },
+
+  /* ================= MANUAL MODAL ================= */
+
   manualOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
-  keyboardAvoidingView: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+
   manualSheet: {
     backgroundColor: "#FFF",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: screenHeight * 0.85,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 20,
-    zIndex: 20,
+    maxHeight: "85%",
+    zIndex:20,
   },
+
+  dragIndicator: {
+    width: 40,
+    height: 4,
+    backgroundColor: "#CBD5E1",
+    borderRadius: 2,
+    alignSelf: "center",
+    marginBottom: 12,
+  },
+
   sheetHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 16,
   },
+
   sheetTitle: {
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: "700",
     color: "#111",
-    flex: 1,
   },
-  cancelHeaderBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
+
   cancelHeaderText: {
     color: "#64748B",
+    fontSize: 14,
     fontWeight: "600",
-    fontSize: 16,
   },
+
+  /* ================= FORM ================= */
+
   formContent: {
-    paddingBottom: 60,
+    paddingBottom: 40,
   },
+
   inputRow: {
     flexDirection: "row",
-    gap: 16,
-    marginBottom: 8,
+    gap: 12,
   },
+
   inputWrapper: {
-    flex: 1,
-    marginVertical: 6,
+    marginTop: 10,
   },
+
   input: {
     backgroundColor: "#F8FAFC",
-    borderRadius: 14,
-    paddingVertical: 18,
-    paddingHorizontal: 20,
-    fontSize: 16,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    fontSize: 14,
     borderWidth: 1,
     borderColor: "#E2E8F0",
-    marginBottom: 6,
   },
-  inputError: {
-    borderColor: "#EF4444",
-    borderWidth: 2,
-  },
-  errorText: {
-    fontSize: 12,
-    color: "#EF4444",
-    marginTop: 4,
-    marginBottom: 8,
-    fontWeight: "500",
-  },
+
   halfInput: {
     flex: 1,
   },
+
+  inputError: {
+    borderColor: "#EF4444",
+  },
+
+  errorText: {
+    fontSize: 11,
+    color: "#EF4444",
+    marginTop: 4,
+  },
+
+  /* ================= BUTTON ================= */
+
   saveBtn: {
     backgroundColor: "#63B82F",
-    paddingVertical: 20,
-    borderRadius: 14,
+    paddingVertical: 16,
+    borderRadius: 12,
     alignItems: "center",
-    marginTop: 12,
+    marginTop: 20,
   },
+
   saveBtnDisabled: {
     backgroundColor: "#D1F2D5",
   },
+
   saveBtnText: {
     color: "#FFF",
-    fontWeight: "700",
-    fontSize: 17,
+    fontSize: 15,
+    fontWeight: "600",
   },
+
+  /* ================= LOADER ================= */
+
   loaderOverlay: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.85)",
   },
+
   loaderText: {
     color: "#FFF",
-    marginTop: 20,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  mapDisabledContainer: {
-    flex: 1,
-    backgroundColor: "#1F2937",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 32,
-  },
-  mapDisabledIcon: {
-    width: 64,
-    height: 64,
-    tintColor: "#63B82F",
-    marginBottom: 24,
-  },
-  mapDisabledTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#FFF",
-    marginBottom: 12,
-    textAlign: "center",
-  },
-  mapDisabledText: {
-    fontSize: 16,
-    color: "#D1D5E0",
-    textAlign: "center",
-    lineHeight: 22,
+    marginTop: 16,
+    fontSize: 15,
+    fontWeight: "500",
   },
 });

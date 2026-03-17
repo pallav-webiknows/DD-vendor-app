@@ -136,5 +136,6 @@ export const ENDPOINTS = {
 
     TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership`,
     TRACK_TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership/track`,
+    SHARE_APP_FEEDBACK : `/plateform-feedback`
   },
 };
