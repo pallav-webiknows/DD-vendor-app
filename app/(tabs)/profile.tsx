@@ -12,7 +12,7 @@ import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 
 import { router } from "expo-router";
-
+import DDCoin from '@/assets/png/dd-coin-1.svg'
 import React, { useEffect, useState } from "react";
 
 import {
@@ -21,6 +21,7 @@ import {
   View,
   TouchableOpacity,
   useWindowDimensions,
+  Image,
 } from "react-native";
 
 import Constants from "expo-constants";
@@ -121,7 +122,6 @@ const ProfileScreen = () => {
       <CommonHeader title={t("profile")} />
 
       {/* Profile Card */}
-
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
           <Text style={styles.greeting}>
@@ -131,25 +131,35 @@ const ProfileScreen = () => {
                 "DearDabba",
             })}
           </Text>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.push("/(profile)/edit-vendor-profile")}
-          >
-            <Feather name="edit-3" size={18} color={Colors.primary} />
-          </TouchableOpacity>
+                 <TouchableOpacity
+          activeOpacity={0.85}
+          style={styles.pointsContainer}
+          onPress={() => router.push("/(profile)/points-redeem")}
+        >
+          <DDCoin width={20} height={20} />
+         <Text style={styles.pointsText}>50 pts</Text>
+        </TouchableOpacity>
         </View>
 
+        {/* Address */}
         <View style={styles.locationRow}>
           <MaterialIcons name="pin-drop" size={20} color={Colors.primary} />
-
           <Text style={styles.description} numberOfLines={3}>
             {formatAddress(businessData?.data.addressDetails) ||
               t("address_not_available")}
           </Text>
         </View>
-      </View>
 
+        {/* Edit Button */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={styles.editButton}
+          onPress={() => router.push("/(profile)/edit-vendor-profile")}
+        >
+          <Feather name="edit-3" size={16} color="#fff" />
+        </TouchableOpacity>
+
+      </View>
       {/* Menu Grid */}
 
       <View style={[styles.grid, { paddingHorizontal: PADDING }]}>
@@ -222,12 +232,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     elevation: 3,
+    position: "relative", // 👈 important for absolute children
   },
 
   profileHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom:10
   },
 
   greeting: {
@@ -308,5 +320,34 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
+  },
+
+
+  pointsText: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.primary,
+  },
+
+  editButton: {
+    position: "absolute",
+    bottom: 8,
+    right: 10,
+    borderColor:Colors.green500,
+    borderWidth:1.5,
+    backgroundColor: Colors.green400,
+    padding: 8,
+    borderRadius: 20,
+    elevation: 3,
+  },
+  pointsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.lightBackground,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 20,
+    gap: 4,
+    elevation: 2,
   },
 });

@@ -103,4 +103,41 @@ export const diningApi = {
 
     return data;
   },
+markBookingComplete: async ({
+  bookingId,
+  bill_amount,
+  bill_status,
+  payment_method,
+  bill_image,
+}: {
+  bookingId: number;
+  bill_amount: string;
+  bill_status: string;
+  payment_method: string;
+  bill_image?: any;
+}) => {
+  const formData = new FormData();
+
+  formData.append("bill_amount", bill_amount);
+  formData.append("bill_status", bill_status);
+  formData.append("payment_method", payment_method);
+
+  if (bill_image) {
+    formData.append("bill_image", {
+      uri: bill_image.uri,
+      name: bill_image.name || `bill_${Date.now()}.jpg`,
+      type: bill_image.type || "image/jpeg",
+    } as any);
+  }
+
+  return api.post(
+    ENDPOINTS.DINE_IN_BOOKING.MARK_COMPLETE_BOOKING(bookingId),
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+},
 };

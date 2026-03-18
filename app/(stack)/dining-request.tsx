@@ -24,6 +24,8 @@ import Toast from "react-native-toast-message";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import { useSmartRefresh } from "@/hooks/useSmartRefresh";
 import { FloatingInput } from "@/components/common/FloatingInput";
+import Divider from "@/components/common/Divider";
+import ImageUploadButton from "@/components/common/ImageUploadButton";
 
 const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
@@ -34,6 +36,7 @@ export default function DiningRequest() {
   const [deleteId, setDeleteId] = useState(null);
   const [bookingActionData, setBookingActionData] = useState(null);
   const [completeBooking, setCompleteBooking] = useState(null);
+  const [billImage, setBillImage] = useState(null);
   const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("upi");
   const [isCompleteModalVisible, setIsCompleteModalVisible] = useState(false);
@@ -45,7 +48,9 @@ export default function DiningRequest() {
     deleteDiningSetup,
     getDiningBookings,
     bookingAction,
+    markBookingComplete, loading: markDone
   } = useDiningStore();
+
 
   const fetchAllData = useCallback(async () => {
     if (activeTab === "setup") {
@@ -58,11 +63,11 @@ export default function DiningRequest() {
   const { refreshing, loading: refreshLoading, onRefresh } = useSmartRefresh({
     fetchFn: fetchAllData,
   });
-const formatDiscount = (value) => {
-  return Number(value) % 1 === 0
-    ? Number(value)
-    : Number(value).toFixed(1);
-};
+  const formatDiscount = (value) => {
+    return Number(value) % 1 === 0
+      ? Number(value)
+      : Number(value).toFixed(1);
+  };
 
   const formatTime = (time) => {
     const [hours, minutes] = time.split(":");
@@ -76,21 +81,56 @@ const formatDiscount = (value) => {
   };
 
   const formatDate = (dateString) => {
-  const date = new Date(dateString);
+    const date = new Date(dateString);
 
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = date.getFullYear();
 
-  return `${day}-${month}-${year}`;
-};
+    return `${day}-${month}-${year}`;
+  };
   /* ---------------- FILTERS ---------------- */
   const closeModal = () => {
     setIsCompleteModalVisible(false);
     setCompleteBooking(null);
     setAmount("");
     setPaymentMethod("upi");
+    setBillImage(null);
   };
+
+
+  const handleSubmit = async (bookingId) => {
+    if (!bookingId) return;
+    if (!amount) {
+      Toast.show({
+        type: "error",
+        text1: "Enter amount",
+      });
+      return;
+    }
+
+    try {
+      await markBookingComplete({
+        bookingId,
+        bill_amount: amount,
+        payment_method: paymentMethod,
+        bill_image: billImage,
+      });
+
+      Toast.show({
+        type: "success",
+        text1: "Dine-In Completed",
+      });
+
+      closeModal();
+    } catch (err) {
+      Toast.show({
+        type: "error",
+        text1: "Something went wrong",
+      });
+    }
+  };
+
   const filteredSetups =
     setupFilter === "all"
       ? setups
@@ -114,7 +154,7 @@ const formatDiscount = (value) => {
 
         <View style={styles.discountBadge}>
           <Text style={styles.discountText}>
-          {formatDiscount(item.discount_percentage)}% OFF
+            {formatDiscount(item.discount_percentage)}% OFF
           </Text>
         </View>
 
@@ -155,8 +195,8 @@ const formatDiscount = (value) => {
       <View style={styles.bookingCard}>
         <View style={styles.bookingHeader}>
           <Text style={styles.dateText}>
-  {formatDate(item.date)}
-</Text>
+            {formatDate(item.date)}
+          </Text>
           <Text style={styles.bookingId}>#{item.booking_id}</Text>
         </View>
 
@@ -399,92 +439,103 @@ const formatDiscount = (value) => {
 
       {/* COMPLETE DINE IN MODAL */}
 
-     <Modal
-  visible={isCompleteModalVisible}
-  transparent
-  animationType="slide"
-  onRequestClose={closeModal}
->
-  <View style={styles.modalOverlay}>
-    <View style={styles.modalCard}>
-      
-      {/* Header */}
-      <View style={styles.modalHeader}>
-        <Text style={styles.modalTitle}>Complete Dine-In</Text>
-        <TouchableOpacity onPress={closeModal}>
-          <Ionicons name="close" size={22} color="#000" />
-        </TouchableOpacity>
-      </View>
+      <Modal
+        visible={isCompleteModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={closeModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
 
-      {/* Booking Info */}
-      {completeBooking && (
-        <View style={styles.infoBox}>
-          <Text style={styles.infoText}>
-            Booking ID: #{completeBooking?.booking_id}
-          </Text>
-          <Text style={styles.infoSubText}>
-            {completeBooking?.user_name} • {completeBooking?.guests} guests
-          </Text>
+            {/* Header */}
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Complete Dine-In</Text>
+              <TouchableOpacity onPress={closeModal}>
+                <Ionicons name="close" size={22} color="#000" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Booking Info */}
+            {completeBooking && (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoText}>
+                  Booking ID: #{completeBooking?.booking_id}
+                </Text>
+                <Text style={styles.infoSubText}>
+                  {completeBooking?.user_name} • {completeBooking?.guests} guests
+                </Text>
+              </View>
+            )}
+
+            {/* Amount */}
+            <Text style={styles.label}>Amount</Text>
+            <FloatingInput value={amount} onChange={setAmount} label="Enter Amount" keyboardType="numeric" />
+            {/* Payment */}
+            <Text style={styles.label}>Payment Method</Text>
+            <View style={styles.paymentRow}>
+              {["upi", "cash", "card"].map((p) => (
+                <TouchableOpacity
+                  key={p}
+                  style={[
+                    styles.paymentBtn,
+                    paymentMethod === p && styles.paymentActive,
+                  ]}
+                  onPress={() => setPaymentMethod(p)}
+                >
+                  <Text
+                    style={[
+                      styles.paymentText,
+                      paymentMethod === p && { color: "#fff" },
+                    ]}
+                  >
+                    {p.toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Divider />
+            <View style={{ marginTop: 10 }}>
+              <Text style={styles.label}>Bill Details</Text>
+              <View style={{ width: 100, height: 100, alignItems: "center", justifyContent: "center" }}>
+
+                <ImageUploadButton
+                  label="Upload Bill"
+                  value={billImage}
+                  onChange={(file) => setBillImage(file)}
+                />
+              </View>
+            </View>
+            {billImage ? (
+              <TouchableOpacity onPress={() => setBillImage(null)}>
+                <Text style={{ color: Colors.primary }}>Change Image</Text>
+              </TouchableOpacity>
+            ) : null}
+            {/* Buttons */}
+            <View style={styles.buttonRow}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={closeModal}
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.submitBtn,
+                  (!amount || loading) && { opacity: 0.5 },
+                ]}
+                disabled={!amount || loading}
+                onPress={() => handleSubmit(completeBooking?.booking_id)}
+              >
+                <Text style={{ color: "#fff" }}>
+                  {loading ? "Submitting..." : "Submit"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
-      )}
-
-      {/* Amount */}
-      <Text style={styles.label}>Amount</Text>
-      <FloatingInput  value={amount} onChange={setAmount} label="Enter Amount" keyboardType="numeric"/>
-      {/* Payment */}
-      <Text style={styles.label}>Payment Method</Text>
-      <View style={styles.paymentRow}>
-        {["upi", "cash", "card"].map((p) => (
-          <TouchableOpacity
-            key={p}
-            style={[
-              styles.paymentBtn,
-              paymentMethod === p && styles.paymentActive,
-            ]}
-            onPress={() => setPaymentMethod(p)}
-          >
-            <Text
-              style={[
-                styles.paymentText,
-                paymentMethod === p && { color: "#fff" },
-              ]}
-            >
-              {p.toUpperCase()}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.buttonRow}>
-        <TouchableOpacity
-          style={styles.cancelBtn}
-          onPress={closeModal}
-        >
-          <Text style={styles.cancelText}>Cancel</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.submitBtn,
-            !amount && { opacity: 0.5 },
-          ]}
-          disabled={!amount}
-          onPress={() => {
-            Toast.show({
-              type: "success",
-              text1: "Dine-In Completed",
-            });
-
-            closeModal();
-          }}
-        >
-          <Text style={{ color: "#fff" }}>Submit</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </View>
-</Modal>
+      </Modal>
     </GradientScreen>
   );
 }
@@ -682,7 +733,7 @@ const styles = StyleSheet.create({
   },
 
   completeBtn: {
-    backgroundColor:Colors.green800,
+    backgroundColor: Colors.green800,
     padding: 12,
     borderRadius: 10,
     alignItems: "center",
@@ -715,7 +766,8 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 14,
-    marginBottom: 6,
+    fontFamily: fontStyle.regular,
+    marginBottom: 8,
   },
 
   input: {
@@ -752,55 +804,55 @@ const styles = StyleSheet.create({
 
 
   modalHeader: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-  alignItems: "center",
-  marginBottom: 12,
-},
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
 
-infoBox: {
-  backgroundColor:Colors.lightBackground,
-  padding: 10,
-  borderRadius: 10,
-  marginBottom: 16,
-},
+  infoBox: {
+    backgroundColor: Colors.lightBackground,
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 16,
+  },
 
-infoText: {
-  fontFamily: fontStyle.semiBold,
-  fontSize: 14,
-},
+  infoText: {
+    fontFamily: fontStyle.semiBold,
+    fontSize: 14,
+  },
 
-infoSubText: {
-  color: "#666",
-  fontSize: 12,
-  marginTop: 2,
-},
+  infoSubText: {
+    color: "#666",
+    fontSize: 12,
+    marginTop: 2,
+  },
 
-buttonRow: {
-  flexDirection: "row",
-  marginTop: 20,
-},
+  buttonRow: {
+    flexDirection: "row",
+    marginTop: 20,
+  },
 
-cancelBtn: {
-  flex: 1,
-  backgroundColor: "#E5E7EB",
-  padding: 14,
-  borderRadius: 10,
-  alignItems: "center",
-  marginRight: 6,
-},
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: "#E5E7EB",
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    marginRight: 6,
+  },
 
-cancelText: {
-  color: "#111",
-  fontWeight: "500",
-},
+  cancelText: {
+    color: "#111",
+    fontWeight: "500",
+  },
 
-submitBtn: {
-  flex: 1,
-  backgroundColor: Colors.primary,
-  padding: 14,
-  borderRadius: 10,
-  alignItems: "center",
-  marginLeft: 6,
-},
+  submitBtn: {
+    flex: 1,
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+    marginLeft: 6,
+  },
 });

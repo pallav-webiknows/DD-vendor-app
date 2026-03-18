@@ -121,6 +121,7 @@ export const ENDPOINTS = {
   DINE_IN_BOOKING: {
     GET_BOOKINGS: `/vendor/dining-bookings`,
     BOOKING_ACTION: (id: number) => `/vendor/dining-booking/${id}/action`,
+    MARK_COMPLETE_BOOKING: (id:any) => `/vendor/dining/update-bill/${id}`
   },
   VENDOR_PROFILE_MANAGEMENT: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
