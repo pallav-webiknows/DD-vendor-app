@@ -52,7 +52,7 @@ const RedeemPointsScreen = () => {
       <View style={styles.container}>
         <CommonHeader
           title="Redeem Points"
-          onBackPress={() => router.back()}
+          onBackPress={() => router.push("/(tabs)/profile")}
         />
 
         <ScrollView
@@ -146,10 +146,7 @@ const RedeemPointsScreen = () => {
         {/* CTA BUTTON */}
         <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={[
-              styles.redeemButton,
-              !isEligible && styles.disabledButton,
-            ]}
+            style={[styles.redeemButton, !isEligible && styles.disabledButton]}
             activeOpacity={0.85}
             onPress={handleRedeem}
           >

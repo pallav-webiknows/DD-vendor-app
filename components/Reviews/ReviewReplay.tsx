@@ -16,11 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 const SUGGESTIONS = [
-  "Thanks!",
-  "Must visit again 🙌",
-  "Thank you 😊",
-  "We appreciate your support!",
-  "Hope to serve you again 😊",
+  "Really appreciate it!",
+  "Glad you liked it 😊",
+  "Thanks",
+  "We’ll improve, thanks 🙏",
+  "Hope to see you again!",
 ];
 
 export default function ReplyModal({
@@ -38,7 +38,22 @@ export default function ReplyModal({
   const [customReply, setCustomReply] = useState("");
   const [applyToAll, setApplyToAll] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   /* ================= AUTO FOCUS ================= */
 
   useEffect(() => {
@@ -78,11 +93,8 @@ export default function ReplyModal({
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={styles.overlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.container}
-          >
-            <View style={styles.sheet}>
+          <View style={{ width: "100%", justifyContent: "flex-end" }}>
+            <View style={[styles.sheet, { marginBottom: keyboardHeight }]}>
               {/* HEADER */}
               <View style={styles.header}>
                 <Text style={styles.title}>Reply to Review</Text>
@@ -157,7 +169,7 @@ export default function ReplyModal({
                 </TouchableOpacity>
               </View>
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </View>
       </TouchableWithoutFeedback>
     </Modal>
@@ -207,17 +219,19 @@ const styles = StyleSheet.create({
 
   /* ===== SUGGESTIONS ===== */
   suggestionWrap: {
+    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 16,
+    justifyContent: "space-between",
+    marginBottom: 20,
   },
-
   suggestionBtn: {
-    backgroundColor: "#E8F5E9",
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    flexBasis: "48%",
+    marginBottom: 12,
     borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    backgroundColor: "#E8F5E9",
   },
 
   activeSuggestion: {
@@ -252,6 +266,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
+    marginBottom: 20,
   },
 
   cancelBtn: {
