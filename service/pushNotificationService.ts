@@ -86,6 +86,9 @@ class FirebaseMessagingService {
       Toast.show({
         text2: remoteMessage.notification?.body,
         text1: remoteMessage.notification?.title,
+        props: {
+          imageSource: { uri: "../assets/images/adaptive-icon.png" },
+        },
       });
     });
   }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
@@ -17,7 +17,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/adaptive-icon-temp.png",
         "backgroundColor": "#69be45"
       },
       "backgroundColor": "#69be45",
@@ -35,7 +35,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/adaptive-icon.png"
+      "favicon": "./assets/images/adaptive-icon-temp.png"
     },
     "plugins": [
       [
