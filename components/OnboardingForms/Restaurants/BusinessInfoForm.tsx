@@ -209,7 +209,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     } as any);
   };
   const validateTimings = (open: Date, close: Date) => {
-
     if (!open || !close) {
       return "Please select both opening and closing time.";
     }
@@ -405,7 +404,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           label="Address"
           required
           value={address}
-          onChange={() => { }}
+          onChange={() => {}}
           editable={false}
           pointerEvents="none"
         />
@@ -544,9 +543,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         </>
       ) : (
         <View style={styles.percentageBox}>
-          <Text style={styles.percentLabel}>
-             {businessCategory?.label}
-          </Text>
+          <Text style={styles.percentLabel}>{businessCategory?.label}</Text>
 
           <CommonDropdown
             label="Business Revenue %"
@@ -562,7 +559,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         Food Type
       </Text>
       <View style={styles.vegToggleRow}>
-
         <Text style={styles.toggleLabel}>Pure Veg Only</Text>
 
         <ToggleButton
@@ -571,10 +567,28 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           onChange={(value) => setIsVeg(value)}
         />
       </View>
-      {!isVeg && (<Text style={{ color: Colors.brandRed, fontSize: Typography.tiny, fontStyle: "italic" }}>Now your outlet serves VEG, NON-VEG Both</Text>)}
+      {!isVeg && (
+        <Text
+          style={{
+            color: Colors.brandRed,
+            fontSize: Typography.tiny,
+            fontStyle: "italic",
+          }}
+        >
+          Now your outlet serves VEG, NON-VEG Both
+        </Text>
+      )}
 
       {/* WORKING DAYS */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom:4 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 4,
+          marginTop: 8,
+        }}
+      >
         <Text allowFontScaling={false} style={styles.sectionTitle}>
           Working Days
         </Text>
@@ -607,7 +621,6 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
       <View style={styles.row}>
         <View style={{ flex: 1, marginRight: 8 }}>
-
           <TimeInput
             label="Opening Time"
             value={openingTime}
@@ -630,7 +643,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </View>
       {timeError && (
         <Text
-          style={{ color: Colors.brandRed, fontSize: Typography.small, marginBottom: 10 }}
+          style={{
+            color: Colors.brandRed,
+            fontSize: Typography.small,
+            marginBottom: 10,
+          }}
         >
           {timeError}
         </Text>
@@ -693,14 +710,14 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   percentageBox: {
-    marginBottom: 16
+    marginBottom: 16,
   },
 
   percentLabel: {
     fontSize: 13,
     color: Colors.gray600,
     marginBottom: 6,
-    fontFamily: fontStyle.medium
+    fontFamily: fontStyle.medium,
   },
   toggleLabel: {
     fontSize: Typography.small,

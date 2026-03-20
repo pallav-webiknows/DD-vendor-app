@@ -20,7 +20,7 @@ import * as Location from "expo-location";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useAddressStore } from "@/store/address.store";
 import Constants from "expo-constants";
-import { Colors } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { Validators } from "@/utils/validator";
 
 const isExpoGo = Constants.appOwnership === "expo";
@@ -161,8 +161,8 @@ export default function AddressPickerModal({
         setAddress(
           geo[0]
             ? [geo[0].name, geo[0].street, geo[0].city, geo[0].postalCode]
-              .filter(Boolean)
-              .join(", ")
+                .filter(Boolean)
+                .join(", ")
             : "Selected location",
         );
       } catch {
@@ -369,11 +369,10 @@ export default function AddressPickerModal({
             />
 
             {/* KEYBOARD SAFE AREA */}
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={{ flex: 1, justifyContent: "flex-end" }}
-            >
-              <View style={styles.manualSheet}>
+            <View style={{ flex: 1, justifyContent: "flex-end" }}>
+              <View
+                style={[styles.manualSheet, { marginBottom: keyboardHeight }]}
+              >
                 {/* DRAG INDICATOR */}
                 <View style={styles.dragIndicator} />
 
@@ -492,7 +491,7 @@ export default function AddressPickerModal({
                   </TouchableOpacity>
                 </ScrollView>
               </View>
-            </KeyboardAvoidingView>
+            </View>
           </View>
         )}
       </View>
@@ -589,15 +588,10 @@ const styles = StyleSheet.create({
   bottomContent: {
     paddingTop: 20,
     paddingHorizontal: 20,
-    paddingBottom: 36,
+    paddingBottom: 40,
     backgroundColor: "#FFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
   },
 
   addressPreview: {
@@ -625,12 +619,14 @@ const styles = StyleSheet.create({
   buttonsRow: {
     flexDirection: "row",
     gap: 12,
+    marginBottom: 20,
   },
 
   manualBtn: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    justifyContent: "center",
     borderWidth: 1.5,
     borderColor: "#63B82F",
     alignItems: "center",
@@ -638,26 +634,29 @@ const styles = StyleSheet.create({
 
   manualBtnText: {
     color: "#63B82F",
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.body,
   },
 
   doneBtn: {
     flex: 1,
     paddingVertical: 16,
-    borderRadius: 12,
-    backgroundColor: "#63B82F",
+    borderRadius: 8,
+    justifyContent: "center",
+    backgroundColor: Colors.primary,
     alignItems: "center",
   },
 
   doneBtnDisabled: {
     backgroundColor: "#D1F2D5",
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.body,
   },
 
   doneBtnText: {
     color: "#FFF",
-    fontWeight: "600",
-    fontSize: 14,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.body,
   },
 
   /* ================= MANUAL MODAL ================= */
@@ -673,8 +672,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
-    maxHeight: "85%",
-    zIndex:20,
+    zIndex: 20,
   },
 
   dragIndicator: {
@@ -749,7 +747,7 @@ const styles = StyleSheet.create({
   saveBtn: {
     backgroundColor: "#63B82F",
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 8,
     alignItems: "center",
     marginTop: 20,
   },

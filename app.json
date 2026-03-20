@@ -25,6 +25,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
+      "versionCode": 1,
       "package": "com.ddbba.vendor",
       "permissions": [
         "INTERNET",

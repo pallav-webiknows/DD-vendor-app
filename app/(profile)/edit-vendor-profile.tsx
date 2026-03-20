@@ -13,6 +13,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { useProfileManagementStore } from "@/store/profile.store";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 
 const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
@@ -115,7 +116,10 @@ const EditProfile = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Edit Profile" />
+      <CommonHeader
+        title="Edit Profile"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       <ScrollView
         style={styles.container}

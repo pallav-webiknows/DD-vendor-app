@@ -12,7 +12,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 const TermCondition = () => {
   return (
     <GradientScreen>
-      <CommonHeader />
+      <CommonHeader onBackPress={() => router.push("/(tabs)/profile")} />
       <View style={styles.container}>
         {/* Header */}
         <Text allowFontScaling={false} style={styles.headerTitle}>

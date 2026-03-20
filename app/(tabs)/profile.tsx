@@ -12,7 +12,7 @@ import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 
 import { router } from "expo-router";
-import DDCoin from '@/assets/png/dd-coin-1.svg'
+import DDCoin from "@/assets/png/gold-coin.svg";
 import React, { useEffect, useState } from "react";
 
 import {
@@ -131,14 +131,14 @@ const ProfileScreen = () => {
                 "DearDabba",
             })}
           </Text>
-                 <TouchableOpacity
-          activeOpacity={0.85}
-          style={styles.pointsContainer}
-          onPress={() => router.push("/(profile)/points-redeem")}
-        >
-          <DDCoin width={20} height={20} />
-         <Text style={styles.pointsText}>50 pts</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.pointsContainer}
+            onPress={() => router.push("/(profile)/points-redeem")}
+          >
+            <DDCoin width={24} height={24} />
+            <Text style={styles.pointsText}>50 pts</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Address */}
@@ -156,9 +156,8 @@ const ProfileScreen = () => {
           style={styles.editButton}
           onPress={() => router.push("/(profile)/edit-vendor-profile")}
         >
-          <Feather name="edit-3" size={16} color="#fff" />
+          <Feather name="edit-3" size={16} color={Colors.darkGreen} />
         </TouchableOpacity>
-
       </View>
       {/* Menu Grid */}
 
@@ -239,7 +238,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom:10
+    marginBottom: 10,
   },
 
   greeting: {
@@ -253,6 +252,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     alignItems: "flex-start",
     backgroundColor: Colors.lightBackground,
+    borderWidth: 1.5,
+    borderColor: Colors.green400,
     padding: 10,
     borderRadius: 10,
     gap: 6,
@@ -322,7 +323,6 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
   },
 
-
   pointsText: {
     fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
@@ -333,17 +333,20 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 8,
     right: 10,
-    borderColor:Colors.green500,
-    borderWidth:1.5,
-    backgroundColor: Colors.green400,
+    borderColor: Colors.green400,
+    borderWidth: 1.5,
+    backgroundColor: Colors.green200,
     padding: 8,
     borderRadius: 20,
     elevation: 3,
   },
   pointsContainer: {
+    justifyContent: "center",
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.lightBackground,
+    borderColor: Colors.green300,
+    borderWidth: 1.2,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 20,

@@ -77,7 +77,7 @@ export default function HelpSupport() {
   const [rating, setRating] = useState(0);
 
   const [errors, setErrors] = useState<any>({});
-const { shareAppFeedback, loading } = useProfileManagementStore();
+  const { shareAppFeedback, loading } = useProfileManagementStore();
 
   /* ---------------- VALIDATION ---------------- */
 
@@ -101,35 +101,35 @@ const { shareAppFeedback, loading } = useProfileManagementStore();
     return Object.keys(newErrors).length === 0;
   };
 
- const handleFeedbackSubmit = async () => {
-  if (!validateFeedback()) return;
+  const handleFeedbackSubmit = async () => {
+    if (!validateFeedback()) return;
 
-  try {
-    await shareAppFeedback({
-      message: feedback,
-      rating,
-      email_or_phone: email,
-      feedbacker_type: "vendor",
-    });
+    try {
+      await shareAppFeedback({
+        message: feedback,
+        rating,
+        email_or_phone: email,
+        feedbacker_type: "vendor",
+      });
 
-    Toast.show({
-      type: "success",
-      text1: "Feedback Submitted 🎉",
-      text2: "Thanks for helping us improve!",
-    });
+      Toast.show({
+        type: "success",
+        text1: "Feedback Submitted 🎉",
+        text2: "Thanks for helping us improve!",
+      });
 
-    // reset form
-    setEmail("");
-    setFeedback("");
-    setRating(0);
-  } catch (e: any) {
-    Toast.show({
-      type: "error",
-      text1: "Submission Failed",
-      text2: e?.response?.data?.message || "Try again later",
-    });
-  }
-};
+      // reset form
+      setEmail("");
+      setFeedback("");
+      setRating(0);
+    } catch (e: any) {
+      Toast.show({
+        type: "error",
+        text1: "Submission Failed",
+        text2: e?.response?.data?.message || "Try again later",
+      });
+    }
+  };
 
   const handleQuestionSubmit = () => {
     if (!question.trim()) {
@@ -215,7 +215,6 @@ const { shareAppFeedback, loading } = useProfileManagementStore();
   );
 
   const renderFeedback = () => (
-    
     <View>
       <Text style={styles.feedbackTitle}>Share Your Feedback With Us</Text>
 
@@ -251,12 +250,12 @@ const { shareAppFeedback, loading } = useProfileManagementStore();
 
       {errors.rating && <Text style={styles.errorText}>{errors.rating}</Text>}
 
-     <PrimaryButton
-  title="Send"
-  fullWidth
-  loading={loading}
-  onPress={handleFeedbackSubmit}
-/>
+      <PrimaryButton
+        title="Send"
+        fullWidth
+        loading={loading}
+        onPress={handleFeedbackSubmit}
+      />
     </View>
   );
 
@@ -274,25 +273,25 @@ const { shareAppFeedback, loading } = useProfileManagementStore();
                 ? "Help Center"
                 : "Share feedback"
         }
-    onBackPress={() => {
-  if (screen === "faq") {
-    setScreen("topics");
-    return;
-  }
+        onBackPress={() => {
+          if (screen === "faq") {
+            setScreen("topics");
+            return;
+          }
 
-  if (screen === "topics") {
-    setScreen("menu");
-    return;
-  }
+          if (screen === "topics") {
+            setScreen("menu");
+            return;
+          }
 
-  if (screen === "feedback") {
-    setScreen("menu");
-    return;
-  }
+          if (screen === "feedback") {
+            setScreen("menu");
+            return;
+          }
 
-  // if already at menu → go back to previous page
-  router.back();
-}}
+          // if already at menu → go back to previous page
+          router.push("/(tabs)/profile");
+        }}
       />
 
       <ScrollView
