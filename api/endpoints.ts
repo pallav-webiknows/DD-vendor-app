@@ -121,7 +121,7 @@ export const ENDPOINTS = {
   DINE_IN_BOOKING: {
     GET_BOOKINGS: `/vendor/dining-bookings`,
     BOOKING_ACTION: (id: number) => `/vendor/dining-booking/${id}/action`,
-    MARK_COMPLETE_BOOKING: (id:any) => `/vendor/dining/update-bill/${id}`
+    MARK_COMPLETE_BOOKING: (id: any) => `/vendor/dining/update-bill/${id}`,
   },
   VENDOR_PROFILE_MANAGEMENT: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
@@ -137,6 +137,15 @@ export const ENDPOINTS = {
 
     TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership`,
     TRACK_TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership/track`,
-    SHARE_APP_FEEDBACK : `/plateform-feedback`
+    SHARE_APP_FEEDBACK: `/plateform-feedback`,
+  },
+  NOTIFICATION_FLOW_MANAGEMENT: {
+    GET_NOTIFICATIONS: `/api/notification/list/vendor`,
+    GET_NOTIFICATION_BY_ID: (id: number) => `/api/notification/${id}`,
+    MARK_AS_READ: (id: number) => `/api/notification/read/${id}`,
+    DELETE_NOTIFICATION: (id: number) => `/api/notification/${id}`,
+
+    UPDATE_FCM_TOKEN: `/nurse/update-fcm`,
+    SEND_FIREBASE_NOTIFICATION: `/send-firebase-notification`,
   },
 };

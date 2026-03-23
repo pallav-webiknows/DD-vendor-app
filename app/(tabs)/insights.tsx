@@ -1,3 +1,4 @@
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -6,20 +7,18 @@ import {
   TouchableOpacity,
   Modal,
   Pressable,
-  Platform,
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
-
 import { BarChart, LineChart } from "react-native-chart-kit";
 import { Colors } from "@/theme";
-import * as MediaLibrary from "expo-media-library";
+
+import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { File, Paths } from "expo-file-system";
+import * as XLSX from "xlsx";
+import * as FileSystem from "expo-file-system";
 
 /* ------------------ CONSTANTS ------------------ */
 
@@ -40,44 +39,39 @@ export default function InsightsScreen() {
   const [showFilter, setShowFilter] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
+  const [startDate] = useState(new Date());
+  const [endDate] = useState(new Date());
+
   /* ------------------ LABELS ------------------ */
 
   const labels = useMemo(() => {
     switch (activeFilter) {
       case "Daily":
         return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
       case "Weekly":
         return ["Wk1", "Wk2", "Wk3", "Wk4", "Wk5", "Wk6"];
-
       case "Monthly":
         return ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-
       case "Quarterly":
         return ["Q1", "Q2", "Q3", "Q4"];
-
       case "Yearly":
         return ["2020", "2021", "2022", "2023", "2024"];
-
       default:
         return [];
     }
   }, [activeFilter]);
 
-  /* ------------------ REALISTIC DATA ------------------ */
+  /* ------------------ DATA ------------------ */
 
   const generateData = (metric: string) => {
-    if (metric === "Sale Overview") {
+    if (metric === "Sale Overview")
       return [220, 260, 300, 340, 380, 420].slice(0, labels.length);
-    }
 
-    if (metric === "No. of Orders") {
+    if (metric === "No. of Orders")
       return [120, 150, 180, 200, 220, 240].slice(0, labels.length);
-    }
 
-    if (metric === "Revenue / Order Value") {
+    if (metric === "Revenue / Order Value")
       return [320, 410, 390, 520, 610, 720].slice(0, labels.length);
-    }
 
     return [];
   };
@@ -93,37 +87,115 @@ export default function InsightsScreen() {
     }
 
     return generateData(activeMetric);
-  }, [activeMetric, activeFilter]);
+  }, [activeMetric, labels]);
 
-  /* ------------------ KPI SUMMARY ------------------ */
+  /* ------------------ KPI SAFE ------------------ */
 
-  const total = Array.isArray(chartData)
-    ? chartData.reduce((a, b) => a + b, 0)
-    : 0;
+  const safeArray = Array.isArray(chartData) ? chartData : [];
+  const total = safeArray.reduce((a, b) => a + b, 0);
+  const highest = safeArray.length ? Math.max(...safeArray) : 0;
+  const lowest = safeArray.length ? Math.min(...safeArray) : 0;
 
-  /* ------------------ DOWNLOAD PDF ------------------ */
+  /* ------------------ EXPORT PDF ------------------ */
 
-  const downloadPDF = async () => {
+  const generatePDF = async () => {
     try {
-      const pdfUrl =
-        "https://www.aeee.in/wp-content/uploads/2020/08/Sample-pdf.pdf";
+      let rows = "";
 
-      // Create destination file
-      const file = new File(Paths.document, `insights-${Date.now()}.pdf`);
-
-      // Download the file
-      await File.downloadFileAsync(pdfUrl, file);
-
-      // Share / open
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri);
+      if (Array.isArray(chartData)) {
+        rows = labels
+          .map(
+            (label, i) => `
+          <tr><td>${label}</td><td>${chartData[i]}</td></tr>`,
+          )
+          .join("");
       } else {
-        alert("File saved to: " + file.uri);
+        rows = labels
+          .map(
+            (label, i) => `
+          <tr>
+            <td>${label}</td>
+            <td>${chartData.bad[i]}</td>
+            <td>${chartData.delayed[i]}</td>
+            <td>${chartData.poor[i]}</td>
+            <td>${chartData.rejected[i]}</td>
+          </tr>`,
+          )
+          .join("");
       }
-    } catch (error) {
-      console.log("Download error:", error);
+
+      const html = `
+        <html>
+          <body>
+            <h2>${activeMetric} Report</h2>
+            <p>Filter: ${activeFilter}</p>
+            <p>Date: ${startDate.toDateString()} - ${endDate.toDateString()}</p>
+
+            <table border="1" cellpadding="6">
+              <tr>
+                <th>Label</th>
+                ${
+                  Array.isArray(chartData)
+                    ? "<th>Value</th>"
+                    : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
+                }
+              </tr>
+              ${rows}
+            </table>
+          </body>
+        </html>
+      `;
+
+      const file = await Print.printToFileAsync({ html });
+      await Sharing.shareAsync(file.uri);
+    } catch (e) {
+      console.log("PDF error:", e);
     }
   };
+
+  /* ------------------ EXPORT EXCEL ------------------ */
+
+  const generateExcel = async () => {
+    try {
+      let data: any[] = [];
+
+      if (Array.isArray(chartData)) {
+        data = labels.map((label, i) => ({
+          Label: label,
+          Value: chartData[i],
+        }));
+      } else {
+        data = labels.map((label, i) => ({
+          Label: label,
+          Bad: chartData.bad[i],
+          Delayed: chartData.delayed[i],
+          Poor: chartData.poor[i],
+          Rejected: chartData.rejected[i],
+        }));
+      }
+
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(wb, ws, "Insights");
+
+      const wbout = XLSX.write(wb, {
+        type: "base64",
+        bookType: "xlsx",
+      });
+
+      const uri = FileSystem.documentDirectory + `insights-${Date.now()}.xlsx`;
+
+      await FileSystem.writeAsStringAsync(uri, wbout, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      await Sharing.shareAsync(uri);
+    } catch (e) {
+      console.log("Excel error:", e);
+    }
+  };
+
   /* ------------------ UI ------------------ */
 
   return (
@@ -131,8 +203,7 @@ export default function InsightsScreen() {
       <CommonHeader title="Insights" />
 
       <ScrollView style={styles.container}>
-        {/* -------- Metric Tabs -------- */}
-
+        {/* METRICS */}
         <View style={styles.metricGrid}>
           {METRICS.map((metric) => (
             <MetricChip
@@ -148,14 +219,17 @@ export default function InsightsScreen() {
           Comparison based on {activeFilter.toLowerCase()} data
         </Text>
 
-        {/* -------- Chart Card -------- */}
+        {/* DATE */}
+        <View style={styles.dateRow}>
+          <Text>{startDate.toDateString()}</Text>
+          <Text style={{ marginHorizontal: 8 }}>→</Text>
+          <Text>{endDate.toDateString()}</Text>
+        </View>
 
+        {/* CARD */}
         <View
           style={styles.card}
-          onLayout={(event) => {
-            const { width } = event.nativeEvent.layout;
-            setCardWidth(width - 30);
-          }}
+          onLayout={(e) => setCardWidth(e.nativeEvent.layout.width - 30)}
         >
           <View style={styles.cardHeader}>
             <View>
@@ -169,23 +243,18 @@ export default function InsightsScreen() {
           </View>
 
           {/* KPI */}
-
           {activeMetric !== "Bad Orders" && (
             <View style={styles.kpiRow}>
               <KPI title="Total" value={total} />
-              <KPI title="Highest" value={Math.max(...chartData)} />
-              <KPI title="Lowest" value={Math.min(...chartData)} />
+              <KPI title="Highest" value={highest} />
+              <KPI title="Lowest" value={lowest} />
             </View>
           )}
 
           {/* CHART */}
-
           {activeMetric !== "Bad Orders" ? (
             <BarChart
-              data={{
-                labels,
-                datasets: [{ data: chartData }],
-              }}
+              data={{ labels, datasets: [{ data: safeArray }] }}
               width={cardWidth}
               height={260}
               fromZero
@@ -212,20 +281,23 @@ export default function InsightsScreen() {
         </View>
 
         {/* DOWNLOAD */}
+        <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
+          <TouchableOpacity style={styles.downloadBtn} onPress={generatePDF}>
+            <Text style={styles.downloadText}>Download PDF</Text>
+          </TouchableOpacity>
 
-        <Text style={styles.downloadHint}>
-          Download PDF for better understanding
-        </Text>
-
-        <TouchableOpacity style={styles.downloadBtn} onPress={downloadPDF}>
-          <Text style={styles.downloadText}>Download PDF</Text>
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.downloadBtn, { backgroundColor: "#2F80ED" }]}
+            onPress={generateExcel}
+          >
+            <Text style={styles.downloadText}>Download Excel</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
 
       {/* FILTER MODAL */}
-
       <Modal visible={showFilter} transparent animationType="fade">
         <Pressable
           style={styles.modalOverlay}
@@ -283,7 +355,7 @@ const KPI = ({ title, value }: any) => (
   </View>
 );
 
-/* ---------------- CHART CONFIG ---------------- */
+/* ---------------- CONFIG ---------------- */
 
 const chartConfig = {
   backgroundColor: "#fff",
@@ -297,8 +369,11 @@ const chartConfig = {
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 16,
+  container: { paddingHorizontal: 16 },
+
+  dateRow: {
+    flexDirection: "row",
+    marginTop: 12,
   },
 
   metricGrid: {
@@ -327,9 +402,7 @@ const styles = StyleSheet.create({
     color: "#1d5200",
   },
 
-  metricTextActive: {
-    color: "#102A00",
-  },
+  metricTextActive: { color: "#102A00" },
 
   helperText: {
     fontSize: 12,
@@ -350,15 +423,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-  },
+  cardTitle: { fontSize: 17, fontWeight: "700" },
 
-  cardSubtitle: {
-    fontSize: 12,
-    color: "#777",
-  },
+  cardSubtitle: { fontSize: 12, color: "#777" },
 
   kpiRow: {
     flexDirection: "row",
@@ -366,10 +433,7 @@ const styles = StyleSheet.create({
     marginVertical: 16,
   },
 
-  kpiCard: {
-    flex: 1,
-    alignItems: "center",
-  },
+  kpiCard: { flex: 1, alignItems: "center" },
 
   kpiValue: {
     fontSize: 18,
@@ -377,19 +441,10 @@ const styles = StyleSheet.create({
     color: "#106b15",
   },
 
-  kpiTitle: {
-    fontSize: 12,
-    color: "#777",
-  },
-
-  downloadHint: {
-    textAlign: "center",
-    fontSize: 12,
-    color: "#8E8E8E",
-    marginTop: 24,
-  },
+  kpiTitle: { fontSize: 12, color: "#777" },
 
   downloadBtn: {
+    flex: 1,
     marginTop: 12,
     backgroundColor: "#63BE3B",
     paddingVertical: 14,
@@ -411,9 +466,7 @@ const styles = StyleSheet.create({
 
   filterSheet: {
     backgroundColor: "#fff",
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
+    padding: 20,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -424,19 +477,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
-  filterItem: {
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-  },
+  filterItem: { paddingVertical: 14 },
 
   filterItemActive: {
     backgroundColor: "#EAF6DB",
     borderRadius: 8,
   },
 
-  filterText: {
-    fontSize: 14,
-  },
+  filterText: { fontSize: 14 },
 
   filterTextActive: {
     fontWeight: "700",
