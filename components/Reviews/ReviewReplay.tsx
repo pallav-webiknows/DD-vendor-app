@@ -85,94 +85,97 @@ export default function ReplyModal({
   /* ================= UI ================= */
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.overlay}>
-          <View style={{ width: "100%", justifyContent: "flex-end" }}>
-            <View style={[styles.sheet, { marginBottom: keyboardHeight }]}>
-              {/* HEADER */}
-              <View style={styles.header}>
-                <Text style={styles.title}>Reply to Review</Text>
-                <TouchableOpacity onPress={onClose}>
-                  <Ionicons name="close" size={22} />
-                </TouchableOpacity>
-              </View>
+   <Modal
+  visible={visible}
+  transparent
+  animationType="slide"
+  onRequestClose={onClose}
+>
+  <KeyboardAvoidingView
+    behavior={Platform.OS === "ios" ? "padding" : "height"}
+    style={{ flex: 1 }}
+  >
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <View style={styles.overlay}>
+        <View style={styles.sheet}>
+          {/* HEADER */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Reply to Review</Text>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={22} />
+            </TouchableOpacity>
+          </View>
 
-              {/* SUGGESTIONS */}
-              <View style={styles.suggestionWrap}>
-                {SUGGESTIONS.map((item) => (
-                  <TouchableOpacity
-                    key={item}
-                    style={[
-                      styles.suggestionBtn,
-                      selected === item && styles.activeSuggestion,
-                    ]}
-                    onPress={() => {
-                      setSelected(item);
-                      setCustomReply("");
-                    }}
-                  >
-                    <Text
-                      style={[
-                        styles.suggestionText,
-                        selected === item && styles.activeText,
-                      ]}
-                    >
-                      {item}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {/* INPUT */}
-              <TextInput
-                ref={inputRef}
-                placeholder="Write your reply..."
-                value={customReply}
-                onChangeText={(text) => {
-                  setCustomReply(text);
-                  if (text) setSelected("");
+          {/* SUGGESTIONS */}
+          <View style={styles.suggestionWrap}>
+            {SUGGESTIONS.map((item) => (
+              <TouchableOpacity
+                key={item}
+                style={[
+                  styles.suggestionBtn,
+                  selected === item && styles.activeSuggestion,
+                ]}
+                onPress={() => {
+                  setSelected(item);
+                  setCustomReply("");
                 }}
-                multiline
-                style={styles.input}
-                maxLength={250}
-              />
-
-              {/* FOOTER */}
-              <View style={styles.footer}>
-                <TouchableOpacity
-                  style={styles.cancelBtn}
-                  onPress={onClose}
-                  disabled={submitting}
-                >
-                  <Text style={styles.cancelText}>Cancel</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
+              >
+                <Text
                   style={[
-                    styles.postBtn,
-                    !selected && !customReply.trim() && { opacity: 0.5 },
+                    styles.suggestionText,
+                    selected === item && styles.activeText,
                   ]}
-                  onPress={handlePost}
-                  disabled={submitting || (!selected && !customReply.trim())}
                 >
-                  {submitting ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <Text style={styles.postText}>Post</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
+                  {item}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* INPUT */}
+          <TextInput
+            ref={inputRef}
+            placeholder="Write your reply..."
+            value={customReply}
+            onChangeText={(text) => {
+              setCustomReply(text);
+              if (text) setSelected("");
+            }}
+            multiline
+            style={styles.input}
+            maxLength={250}
+          />
+
+          {/* FOOTER */}
+          <View style={styles.footer}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={onClose}
+              disabled={submitting}
+            >
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.postBtn,
+                !selected && !customReply.trim() && { opacity: 0.5 },
+              ]}
+              onPress={handlePost}
+              disabled={submitting || (!selected && !customReply.trim())}
+            >
+              {submitting ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.postText}>Post</Text>
+              )}
+            </TouchableOpacity>
           </View>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      </View>
+    </TouchableWithoutFeedback>
+  </KeyboardAvoidingView>
+</Modal>
   );
 }
 /* ================= STYLES ================= */
@@ -219,14 +222,12 @@ const styles = StyleSheet.create({
 
   /* ===== SUGGESTIONS ===== */
   suggestionWrap: {
-    flex: 1,
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     marginBottom: 20,
   },
   suggestionBtn: {
-    flexBasis: "48%",
     marginBottom: 12,
     borderRadius: 20,
     paddingVertical: 10,
