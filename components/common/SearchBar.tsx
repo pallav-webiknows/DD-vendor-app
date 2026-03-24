@@ -36,7 +36,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={Colors.gray300}
+        placeholderTextColor={Colors.gray500}
         style={styles.input}
         returnKeyType="search"
         onSubmitEditing={onSearchPress}
@@ -49,7 +49,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
             onClearPress?.();
           }}
         >
-          <Ionicons name="close-circle" size={24} color={Colors.gray300} />
+          <Ionicons name="close-circle" size={24} color={Colors.gray400} />
         </TouchableOpacity>
       )}
 

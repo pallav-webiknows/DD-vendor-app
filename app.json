@@ -9,6 +9,9 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "config": {
+        "googleMapsApiKey": "AIzaSyDv5eWEBYKF1hYsbbR2-N1UFW9Ysl-qApA"
+      },
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Allow access to pick your location"
@@ -16,6 +19,11 @@
       "bundleIdentifier": "com.ddbba.vendor"
     },
     "android": {
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDv5eWEBYKF1hYsbbR2-N1UFW9Ysl-qApA"
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-temp.png",
         "backgroundColor": "#69be45"

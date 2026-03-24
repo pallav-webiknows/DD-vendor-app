@@ -22,8 +22,14 @@ import { useAddressStore } from "@/store/address.store";
 import Constants from "expo-constants";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Validators } from "@/utils/validator";
-
-const isExpoGo = Constants.appOwnership === "expo";
+import SearchBar from "./SearchBar";
+const DEFAULT_REGION = {
+  latitude: 19.2183, // Thane
+  longitude: 72.9781,
+  latitudeDelta: 0.05,
+  longitudeDelta: 0.05,
+};
+// const isExpoGo = Constants.appOwnership === "expo";
 const { height: screenHeight } = Dimensions.get("window");
 
 interface ManualAddress {
@@ -46,6 +52,47 @@ interface AddressPickerModalProps {
   visible: boolean;
   onClose: () => void;
 }
+const geoCache = new Map();
+const normalizeAddress = (addr) =>
+  addr.toLowerCase().replace(/\s+/g, " ").trim();
+const getCoordinatesFromAddress = async (address) => {
+  const key = normalizeAddress(address);
+
+  // 🔥 1. CACHE HIT
+  if (geoCache.has(key)) {
+    return geoCache.get(key);
+  }
+
+  try {
+    const res = await fetch(
+      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
+        address,
+      )}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
+    );
+
+    const data = await res.json();
+
+    if (data.results?.length > 0) {
+      const loc = data.results[0].geometry.location;
+
+      const result = {
+        lat: loc.lat,
+        lng: loc.lng,
+      };
+      if (geoCache.size > 50) {
+        geoCache.clear();
+      }
+      // 🔥 SAVE IN CACHE
+      geoCache.set(key, result);
+
+      return result;
+    }
+  } catch (err) {
+    console.log("Geocode error:", err);
+  }
+
+  return null;
+};
 
 export default function AddressPickerModal({
   visible,
@@ -55,7 +102,7 @@ export default function AddressPickerModal({
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const { setAddressData } = useAddressStore();
 
-  const [region, setRegion] = useState<Region | null>(null);
+  const [region, setRegion] = useState<Region | null>(DEFAULT_REGION);
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(true);
   const [showManualForm, setShowManualForm] = useState(false);
@@ -66,10 +113,12 @@ export default function AddressPickerModal({
     pincode: "",
     landmark: "",
   });
+  const searchTimeout = useRef(null);
+  const mapRef = useRef(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [isFormValid, setIsFormValid] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-
+  const [searchText, setSearchText] = useState("");
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
       setKeyboardHeight(e.endCoordinates.height);
@@ -84,15 +133,67 @@ export default function AddressPickerModal({
       hideSub.remove();
     };
   }, []);
+  useEffect(() => {
+    return () => {
+      if (searchTimeout.current) clearTimeout(searchTimeout.current);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+  const handleSearch = (text) => {
+    setSearchText(text);
 
-  const mapHeight = height * 0.7;
+    if (searchTimeout.current) {
+      clearTimeout(searchTimeout.current);
+    }
 
+    searchTimeout.current = setTimeout(async () => {
+      if (text.length < 3) {
+        return;
+      }
+      try {
+        const res = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(text)}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
+        );
+
+        const data = await res.json();
+
+        if (data.results.length > 0) {
+          const location = data.results[0].geometry.location;
+
+          const newRegion = {
+            latitude: location.lat,
+            longitude: location.lng,
+            latitudeDelta: 0.005,
+            longitudeDelta: 0.005,
+          };
+
+          setRegion(newRegion);
+          mapRef.current?.animateToRegion(newRegion, 1000);
+          setAddress(data.results[0].formatted_address);
+        }
+      } catch (err) {
+        console.log("Search error:", err);
+      }
+    }, 500); // 🔥 debounce
+  };
+
+  const resetManualForm = () => {
+    setManualAddress({
+      shop: "",
+      floor: "",
+      building: "",
+      pincode: "",
+      landmark: "",
+    });
+    setErrors({});
+    setIsFormValid(false);
+  };
   // Reset form when modal opens/closes
   useEffect(() => {
     if (visible) {
       StatusBar.setBarStyle("light-content");
       setLoading(true);
-      setShowManualForm(false);
+      resetManualForm();
       // setManualAddress({
       //   shop: "",
       //   floor: "",
@@ -113,47 +214,51 @@ export default function AddressPickerModal({
       Keyboard.dismiss();
     };
   }, [visible]);
-
+  useEffect(() => {
+    if (!address) {
+      setAddress("Thane, Maharashtra");
+    }
+  }, []);
   const loadLocation = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
+
       if (status !== "granted") {
-        setRegion({
-          latitude: 13.0827, // Chennai fallback for Indian user
-          longitude: 80.2707,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        });
-        setLoading(false);
+        setLoading(false); // ✅ FIX
         return;
       }
 
       const loc = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
-        timeout: 15000,
       });
 
-      setRegion({
+      const newRegion = {
         latitude: loc.coords.latitude,
         longitude: loc.coords.longitude,
         latitudeDelta: 0.005,
         longitudeDelta: 0.005,
-      });
+      };
+
+      setRegion(newRegion);
+      mapRef.current?.animateToRegion(newRegion, 1000);
+
+      const geo = await Location.reverseGeocodeAsync(newRegion);
+      if (geo[0]) {
+        setAddress(
+          [geo[0].name, geo[0].street, geo[0].city].filter(Boolean).join(", "),
+        );
+      }
     } catch (error) {
-      // Chennai fallback
-      setRegion({
-        latitude: 13.0827,
-        longitude: 80.2707,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      });
+      console.log("Location error:", error);
     } finally {
-      setLoading(false);
+      setLoading(false); // ✅ ALWAYS stop loader
     }
   };
-
   const onRegionChangeComplete = useCallback((reg: Region) => {
     setRegion(reg);
+    if (searchText.length > 0) {
+      setSearchText(""); // reset after search
+    }
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       try {
@@ -231,22 +336,39 @@ export default function AddressPickerModal({
     [validateField],
   );
 
-  const handleSaveManual = useCallback(() => {
+  const handleSaveManual = useCallback(async () => {
     if (!isFormValid) return;
 
-    const fullAddress = Object.values(manualAddress).filter(Boolean).join(", ");
+    const fullAddress = [
+      manualAddress.shop,
+      manualAddress.building,
+      manualAddress.landmark,
+      manualAddress.pincode,
+      "India",
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    let lat = region?.latitude || DEFAULT_REGION.latitude;
+    let lng = region?.longitude || DEFAULT_REGION.longitude;
+
+    // 🔥 Only call API if needed
+    const coords = await getCoordinatesFromAddress(fullAddress);
+
+    if (coords) {
+      lat = coords.lat;
+      lng = coords.lng;
+    }
 
     setAddressData({
-      address: fullAddress || "Manual address",
-      latitude: region?.latitude?.toString() || "13.0827",
-      longitude: region?.longitude?.toString() || "80.2707",
+      address: fullAddress,
+      latitude: lat.toString(),
+      longitude: lng.toString(),
     });
 
-    setShowManualForm(false);
-    Keyboard.dismiss();
     onClose();
-  }, [isFormValid, manualAddress, region, setAddressData, onClose]);
-
+    resetManualForm();
+  }, [manualAddress, region, isFormValid]);
   const handleDoneWithMap = useCallback(() => {
     if (!region) return;
     setAddressData({
@@ -257,7 +379,7 @@ export default function AddressPickerModal({
     onClose();
   }, [region, address, setAddressData, onClose]);
 
-  if (loading || !region) {
+  if (loading) {
     return (
       <Modal visible={visible} transparent statusBarTranslucent>
         <View style={styles.loaderOverlay}>
@@ -284,45 +406,37 @@ export default function AddressPickerModal({
 
         {/* Map Section */}
         <View style={styles.mapSection}>
-          {isExpoGo ? (
-            <MapView
-              style={StyleSheet.absoluteFillObject}
-              region={region}
-              onRegionChangeComplete={onRegionChangeComplete}
-              showsUserLocation
-              showsMyLocationButton={false}
-              zoomEnabled={!showManualForm}
-              scrollEnabled={!showManualForm}
+          <MapView
+            style={StyleSheet.absoluteFillObject}
+            ref={mapRef}
+            initialRegion={region}
+            onRegionChangeComplete={onRegionChangeComplete}
+            showsUserLocation
+            showsMyLocationButton={false}
+            zoomEnabled={!showManualForm}
+            scrollEnabled={!showManualForm}
+          />
+          <View style={styles.mapOverlay} />
+          <View style={styles.topBar}>
+            <View style={{ flex: 1 }}>
+              <SearchBar
+                value={searchText}
+                showMicIcon={false}
+                onChangeText={handleSearch}
+                placeholder="Search location..."
+              />
+            </View>
+
+            <TouchableOpacity style={styles.topCloseBtn} onPress={onClose}>
+              <Text style={{ color: "#fff", fontSize: 18 }}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.locationPin}>
+            <Image
+              source={require("@/assets/png/location-pin.png")}
+              style={styles.pinIcon}
             />
-          ) : (
-            <View style={styles.mapDisabledContainer}>
-              <Image
-                source={require("@/assets/png/location-pin.png")}
-                style={styles.mapDisabledIcon}
-              />
-              <Text style={styles.mapDisabledTitle}>Map Unavailable</Text>
-              <Text style={styles.mapDisabledText}>
-                Enter your address manually below
-              </Text>
-            </View>
-          )}
-
-          {isExpoGo && (
-            <View style={styles.locationPin}>
-              <Image
-                source={require("@/assets/png/location-pin.png")}
-                style={styles.pinIcon}
-              />
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={styles.closeBtn}
-            onPress={onClose}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.closeText}>✕</Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         {/* Bottom Content */}
@@ -365,6 +479,7 @@ export default function AddressPickerModal({
               onPress={() => {
                 setShowManualForm(false);
                 Keyboard.dismiss();
+                resetManualForm();
               }}
             />
 
@@ -384,6 +499,7 @@ export default function AddressPickerModal({
                     onPress={() => {
                       setShowManualForm(false);
                       Keyboard.dismiss();
+                      resetManualForm();
                     }}
                   >
                     <Text style={styles.cancelHeaderText}>Cancel</Text>
@@ -545,7 +661,14 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 4,
   },
-
+  mapOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 120,
+    backgroundColor: "rgba(0, 0, 0, 0.61)",
+  },
   closeText: {
     fontSize: 18,
     fontWeight: "600",
@@ -561,7 +684,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 32,
   },
+  topBar: {
+    position: "absolute",
+    top: 60,
+    left: 16,
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    zIndex: 20,
+  },
 
+  topCloseBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
   mapDisabledIcon: {
     width: 64,
     height: 64,

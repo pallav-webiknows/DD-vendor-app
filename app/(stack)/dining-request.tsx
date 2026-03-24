@@ -48,9 +48,9 @@ export default function DiningRequest() {
     deleteDiningSetup,
     getDiningBookings,
     bookingAction,
-    markBookingComplete, loading: markDone
+    markBookingComplete,
+    loading: markDone,
   } = useDiningStore();
-
 
   const fetchAllData = useCallback(async () => {
     if (activeTab === "setup") {
@@ -60,13 +60,15 @@ export default function DiningRequest() {
     }
   }, [activeTab, getDiningSetups, getDiningBookings]);
 
-  const { refreshing, loading: refreshLoading, onRefresh } = useSmartRefresh({
+  const {
+    refreshing,
+    loading: refreshLoading,
+    onRefresh,
+  } = useSmartRefresh({
     fetchFn: fetchAllData,
   });
   const formatDiscount = (value) => {
-    return Number(value) % 1 === 0
-      ? Number(value)
-      : Number(value).toFixed(1);
+    return Number(value) % 1 === 0 ? Number(value) : Number(value).toFixed(1);
   };
 
   const formatTime = (time) => {
@@ -97,7 +99,6 @@ export default function DiningRequest() {
     setPaymentMethod("upi");
     setBillImage(null);
   };
-
 
   const handleSubmit = async (bookingId) => {
     if (!bookingId) return;
@@ -139,7 +140,10 @@ export default function DiningRequest() {
   const filteredBookings = bookings.filter(
     (b) => b.booking_status === requestFilter,
   );
-
+  const capitalize = (text) => {
+    if (!text) return "";
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
   /* ---------------- SETUP CARD ---------------- */
 
   const SetupCard = ({ item }) => {
@@ -194,9 +198,7 @@ export default function DiningRequest() {
     return (
       <View style={styles.bookingCard}>
         <View style={styles.bookingHeader}>
-          <Text style={styles.dateText}>
-            {formatDate(item.date)}
-          </Text>
+          <Text style={styles.dateText}>{formatDate(item.date)}</Text>
           <Text style={styles.bookingId}>#{item.booking_id}</Text>
         </View>
 
@@ -325,7 +327,7 @@ export default function DiningRequest() {
                   setupFilter === f && styles.segmentActiveText,
                 ]}
               >
-                {f}
+                {capitalize(f)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -349,7 +351,7 @@ export default function DiningRequest() {
                   requestFilter === f && styles.segmentActiveText,
                 ]}
               >
-                {f}
+                {capitalize(f)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -447,7 +449,6 @@ export default function DiningRequest() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-
             {/* Header */}
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Complete Dine-In</Text>
@@ -463,14 +464,20 @@ export default function DiningRequest() {
                   Booking ID: #{completeBooking?.booking_id}
                 </Text>
                 <Text style={styles.infoSubText}>
-                  {completeBooking?.user_name} • {completeBooking?.guests} guests
+                  {completeBooking?.user_name} • {completeBooking?.guests}{" "}
+                  guests
                 </Text>
               </View>
             )}
 
             {/* Amount */}
             <Text style={styles.label}>Amount</Text>
-            <FloatingInput value={amount} onChange={setAmount} label="Enter Amount" keyboardType="numeric" />
+            <FloatingInput
+              value={amount}
+              onChange={setAmount}
+              label="Enter Amount"
+              keyboardType="numeric"
+            />
             {/* Payment */}
             <Text style={styles.label}>Payment Method</Text>
             <View style={styles.paymentRow}>
@@ -497,8 +504,14 @@ export default function DiningRequest() {
             <Divider />
             <View style={{ marginTop: 10 }}>
               <Text style={styles.label}>Bill Details</Text>
-              <View style={{ width: 100, height: 100, alignItems: "center", justifyContent: "center" }}>
-
+              <View
+                style={{
+                  width: 100,
+                  height: 100,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
                 <ImageUploadButton
                   label="Upload Bill"
                   value={billImage}
@@ -513,10 +526,7 @@ export default function DiningRequest() {
             ) : null}
             {/* Buttons */}
             <View style={styles.buttonRow}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={closeModal}
-              >
+              <TouchableOpacity style={styles.cancelBtn} onPress={closeModal}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </TouchableOpacity>
 
@@ -801,7 +811,6 @@ const styles = StyleSheet.create({
   paymentText: {
     fontSize: 13,
   },
-
 
   modalHeader: {
     flexDirection: "row",
