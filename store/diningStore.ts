@@ -27,12 +27,12 @@ interface DiningState {
 
   setups: DiningSetup[];
   bookings: Booking[];
-markBookingComplete: (payload: {
-  bookingId: number;
-  bill_amount: string;
-  payment_method: string;
-  bill_image?: any;
-}) => Promise<void>;
+  markBookingComplete: (payload: {
+    bookingId: number;
+    bill_amount: string;
+    payment_method: string;
+    bill_image?: any;
+  }) => Promise<void>;
   createDiningSetup: (payload: any) => Promise<void>;
   getDiningSetups: () => Promise<void>;
   deleteDiningSetup: (id: number) => Promise<void>;
@@ -59,11 +59,12 @@ export const useDiningStore = create<DiningState>((set, get) => ({
     try {
       set({ loading: true, error: null });
 
-      await diningApi.createDiningSetup(payload);
+      const res = await diningApi.createDiningSetup(payload);
 
       await get().getDiningSetups();
 
       set({ loading: false });
+      return res.data;
     } catch (error: any) {
       set({
         loading: false,
@@ -159,31 +160,31 @@ export const useDiningStore = create<DiningState>((set, get) => ({
   },
 
   markBookingComplete: async (payload) => {
-  try {
-    set({ loading: true, error: null });
-    await diningApi.markBookingComplete({
-      ...payload,
-      bill_status: "paid",
-    });
+    try {
+      set({ loading: true, error: null });
+      await diningApi.markBookingComplete({
+        ...payload,
+        bill_status: "paid",
+      });
 
-    // update booking status locally
-    const updatedBookings = get().bookings.map((booking) =>
-      booking.booking_id === payload.bookingId
-        ? { ...booking, booking_status: "completed" }
-        : booking
-    );
+      // update booking status locally
+      const updatedBookings = get().bookings.map((booking) =>
+        booking.booking_id === payload.bookingId
+          ? { ...booking, booking_status: "completed" }
+          : booking,
+      );
 
-    set({
-      bookings: updatedBookings,
-      loading: false,
-    });
-  } catch (error: any) {
-    set({
-      loading: false,
-      error: error?.response?.data?.message || error?.message,
-    });
-  }
-},
+      set({
+        bookings: updatedBookings,
+        loading: false,
+      });
+    } catch (error: any) {
+      set({
+        loading: false,
+        error: error?.response?.data?.message || error?.message,
+      });
+    }
+  },
   /* ================= RESET ================= */
 
   reset: () =>

@@ -4,33 +4,29 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   Image,
   ActivityIndicator,
   Modal,
   ScrollView,
-  useWindowDimensions,
   StatusBar,
   Keyboard,
-  Dimensions,
+  Alert,
 } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useAddressStore } from "@/store/address.store";
-import Constants from "expo-constants";
+
 import { Colors, fontStyle, Typography } from "@/theme";
-import { Validators } from "@/utils/validator";
+
 import SearchBar from "./SearchBar";
+
 const DEFAULT_REGION = {
   latitude: 19.2183, // Thane
   longitude: 72.9781,
   latitudeDelta: 0.05,
   longitudeDelta: 0.05,
 };
-// const isExpoGo = Constants.appOwnership === "expo";
-const { height: screenHeight } = Dimensions.get("window");
 
 interface ManualAddress {
   shop: string;
@@ -52,58 +48,15 @@ interface AddressPickerModalProps {
   visible: boolean;
   onClose: () => void;
 }
-const geoCache = new Map();
-const normalizeAddress = (addr) =>
-  addr.toLowerCase().replace(/\s+/g, " ").trim();
-const getCoordinatesFromAddress = async (address) => {
-  const key = normalizeAddress(address);
-
-  // 🔥 1. CACHE HIT
-  if (geoCache.has(key)) {
-    return geoCache.get(key);
-  }
-
-  try {
-    const res = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-        address,
-      )}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
-    );
-
-    const data = await res.json();
-
-    if (data.results?.length > 0) {
-      const loc = data.results[0].geometry.location;
-
-      const result = {
-        lat: loc.lat,
-        lng: loc.lng,
-      };
-      if (geoCache.size > 50) {
-        geoCache.clear();
-      }
-      // 🔥 SAVE IN CACHE
-      geoCache.set(key, result);
-
-      return result;
-    }
-  } catch (err) {
-    console.log("Geocode error:", err);
-  }
-
-  return null;
-};
 
 export default function AddressPickerModal({
   visible,
   onClose,
 }: AddressPickerModalProps) {
-  const { height } = useWindowDimensions();
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const { setAddressData } = useAddressStore();
 
   const [region, setRegion] = useState<Region | null>(DEFAULT_REGION);
-  const [address, setAddress] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [showManualForm, setShowManualForm] = useState(false);
   const [manualAddress, setManualAddress] = useState<ManualAddress>({
@@ -113,12 +66,98 @@ export default function AddressPickerModal({
     pincode: "",
     landmark: "",
   });
-  const searchTimeout = useRef(null);
-  const mapRef = useRef(null);
+
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [isFormValid, setIsFormValid] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const lastRegionRef = useRef<Region | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<{
+    latitude: number;
+    longitude: number;
+    displayAddress: string; // map address
+    fullAddress: string; // manual address
+    isComplete: boolean;
+  } | null>(null);
+  // 🔥 ONLY IMPORTANT PARTS SHOWN (logic + fixes + autocomplete)
+
+  const mapRef = useRef<MapView | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
   const [searchText, setSearchText] = useState("");
+
+  // ================= SEARCH (AUTOCOMPLETE) =================
+
+  const handleSearch = (text: string) => {
+    setSearchText(text);
+
+    if (searchTimeout.current) {
+      clearTimeout(searchTimeout.current);
+    }
+
+    searchTimeout.current = setTimeout(async () => {
+      if (text.length < 2) {
+        setSuggestions([]);
+        return;
+      }
+
+      try {
+        if (controllerRef.current) {
+          controllerRef.current.abort();
+        }
+
+        controllerRef.current = new AbortController();
+
+        const res = await fetch(
+          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${text}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}&components=country:in`,
+          { signal: controllerRef.current.signal },
+        );
+
+        const data = await res.json();
+
+        setSuggestions(data.predictions || []);
+      } catch (err) {
+        console.log("Autocomplete error:", err);
+      }
+    }, 400);
+  };
+
+  // ================= SELECT PLACE =================
+
+  const handleSelectPlace = async (placeId: string) => {
+    try {
+      const res = await fetch(
+        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
+      );
+
+      const data = await res.json();
+
+      const loc = data.result.geometry.location;
+
+      const newRegion = {
+        latitude: loc.lat,
+        longitude: loc.lng,
+        latitudeDelta: 0.005,
+        longitudeDelta: 0.005,
+      };
+
+      setRegion(newRegion);
+      mapRef.current?.animateToRegion(newRegion, 1000);
+      setSelectedLocation({
+        latitude: loc.lat,
+        longitude: loc.lng,
+        displayAddress: data.result.formatted_address,
+        fullAddress: "",
+        isComplete: false,
+      });
+      setSearchText(data.result.name);
+      setSuggestions([]);
+    } catch (err) {
+      console.log("Place details error:", err);
+    }
+  };
+
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
       setKeyboardHeight(e.endCoordinates.height);
@@ -139,43 +178,6 @@ export default function AddressPickerModal({
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-  const handleSearch = (text) => {
-    setSearchText(text);
-
-    if (searchTimeout.current) {
-      clearTimeout(searchTimeout.current);
-    }
-
-    searchTimeout.current = setTimeout(async () => {
-      if (text.length < 3) {
-        return;
-      }
-      try {
-        const res = await fetch(
-          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(text)}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
-        );
-
-        const data = await res.json();
-
-        if (data.results.length > 0) {
-          const location = data.results[0].geometry.location;
-
-          const newRegion = {
-            latitude: location.lat,
-            longitude: location.lng,
-            latitudeDelta: 0.005,
-            longitudeDelta: 0.005,
-          };
-
-          setRegion(newRegion);
-          mapRef.current?.animateToRegion(newRegion, 1000);
-          setAddress(data.results[0].formatted_address);
-        }
-      } catch (err) {
-        console.log("Search error:", err);
-      }
-    }, 500); // 🔥 debounce
-  };
 
   const resetManualForm = () => {
     setManualAddress({
@@ -190,8 +192,12 @@ export default function AddressPickerModal({
   };
   // Reset form when modal opens/closes
   useEffect(() => {
+    if (!visible) {
+      setSelectedLocation(null);
+    }
     if (visible) {
       StatusBar.setBarStyle("light-content");
+
       setLoading(true);
       resetManualForm();
       // setManualAddress({
@@ -214,11 +220,7 @@ export default function AddressPickerModal({
       Keyboard.dismiss();
     };
   }, [visible]);
-  useEffect(() => {
-    if (!address) {
-      setAddress("Thane, Maharashtra");
-    }
-  }, []);
+
   const loadLocation = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -244,9 +246,15 @@ export default function AddressPickerModal({
 
       const geo = await Location.reverseGeocodeAsync(newRegion);
       if (geo[0]) {
-        setAddress(
-          [geo[0].name, geo[0].street, geo[0].city].filter(Boolean).join(", "),
-        );
+        setSelectedLocation({
+          latitude: newRegion.latitude,
+          longitude: newRegion.longitude,
+          displayAddress: [geo[0].name, geo[0].street, geo[0].city]
+            .filter(Boolean)
+            .join(", "),
+          fullAddress: "",
+          isComplete: false,
+        });
       }
     } catch (error) {
       console.log("Location error:", error);
@@ -255,25 +263,49 @@ export default function AddressPickerModal({
     }
   };
   const onRegionChangeComplete = useCallback((reg: Region) => {
-    setRegion(reg);
-    if (searchText.length > 0) {
-      setSearchText(""); // reset after search
+    // 🚀 prevent unnecessary API calls
+    if (
+      lastRegionRef.current &&
+      Math.abs(lastRegionRef.current.latitude - reg.latitude) < 0.0005
+    ) {
+      return;
     }
+
+    lastRegionRef.current = reg;
+
+    // 🔥 RESET manual address when map moves
+    setSelectedLocation({
+      latitude: reg.latitude,
+      longitude: reg.longitude,
+      displayAddress: "Fetching...",
+      fullAddress: "",
+      isComplete: false,
+    });
+
+    setSuggestions([]);
+
     if (debounceRef.current) clearTimeout(debounceRef.current);
+
     debounceRef.current = setTimeout(async () => {
       try {
         const geo = await Location.reverseGeocodeAsync(reg);
-        setAddress(
-          geo[0]
-            ? [geo[0].name, geo[0].street, geo[0].city, geo[0].postalCode]
-                .filter(Boolean)
-                .join(", ")
-            : "Selected location",
+
+        const addr = geo?.[0]
+          ? [geo[0].name, geo[0].street, geo[0].city].filter(Boolean).join(", ")
+          : "Selected location";
+
+        setSelectedLocation((prev) =>
+          prev
+            ? {
+                ...prev,
+                displayAddress: addr,
+              }
+            : prev,
         );
       } catch {
-        setAddress("Selected location");
+        console.log("Reverse geocode error");
       }
-    }, 800);
+    }, 700);
   }, []);
   useEffect(() => {
     return () => {
@@ -336,8 +368,8 @@ export default function AddressPickerModal({
     [validateField],
   );
 
-  const handleSaveManual = useCallback(async () => {
-    if (!isFormValid) return;
+  const handleSaveManual = () => {
+    if (!isFormValid || !selectedLocation) return;
 
     const fullAddress = [
       manualAddress.shop,
@@ -349,36 +381,35 @@ export default function AddressPickerModal({
       .filter(Boolean)
       .join(", ");
 
-    let lat = region?.latitude || DEFAULT_REGION.latitude;
-    let lng = region?.longitude || DEFAULT_REGION.longitude;
+    setSelectedLocation((prev) => {
+      if (!prev) return prev;
 
-    // 🔥 Only call API if needed
-    const coords = await getCoordinatesFromAddress(fullAddress);
+      return {
+        ...prev,
+        fullAddress,
+        isComplete: true,
+      };
+    });
 
-    if (coords) {
-      lat = coords.lat;
-      lng = coords.lng;
+    setShowManualForm(false);
+  };
+  const handleDoneWithMap = () => {
+    if (!selectedLocation) return;
+
+    // ❗ If not filled → open form
+    if (!selectedLocation.isComplete) {
+      setShowManualForm(true);
+      return;
     }
 
     setAddressData({
-      address: fullAddress,
-      latitude: lat.toString(),
-      longitude: lng.toString(),
+      address: selectedLocation.fullAddress,
+      latitude: selectedLocation.latitude.toString(),
+      longitude: selectedLocation.longitude.toString(),
     });
 
     onClose();
-    resetManualForm();
-  }, [manualAddress, region, isFormValid]);
-  const handleDoneWithMap = useCallback(() => {
-    if (!region) return;
-    setAddressData({
-      address: address || "Selected location",
-      latitude: region.latitude.toString(),
-      longitude: region.longitude.toString(),
-    });
-    onClose();
-  }, [region, address, setAddressData, onClose]);
-
+  };
   if (loading) {
     return (
       <Modal visible={visible} transparent statusBarTranslucent>
@@ -425,8 +456,26 @@ export default function AddressPickerModal({
                 onChangeText={handleSearch}
                 placeholder="Search location..."
               />
-            </View>
 
+              {/* 🔥 AUTOCOMPLETE DROPDOWN */}
+              {suggestions.length > 0 && (
+                <View style={styles.suggestionsContainer}>
+                  <ScrollView keyboardShouldPersistTaps="handled">
+                    {suggestions.map((item) => (
+                      <TouchableOpacity
+                        key={item.place_id}
+                        style={styles.suggestionItem}
+                        onPress={() => handleSelectPlace(item.place_id)}
+                      >
+                        <Text style={styles.suggestionText}>
+                          {item.description}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </View>
             <TouchableOpacity style={styles.topCloseBtn} onPress={onClose}>
               <Text style={{ color: "#fff", fontSize: 18 }}>✕</Text>
             </TouchableOpacity>
@@ -437,15 +486,40 @@ export default function AddressPickerModal({
               style={styles.pinIcon}
             />
           </View>
+          <TouchableOpacity
+            style={{
+              position: "absolute",
+              bottom: 20,
+              right: 20,
+              backgroundColor: "#fff",
+              padding: 10,
+              borderRadius: 8,
+              elevation: 3,
+            }}
+            onPress={loadLocation}
+          >
+            <Text>📍 Current</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Bottom Content */}
         <View style={styles.bottomContent}>
           <View style={styles.addressPreview}>
-            <Text style={styles.addressLabel}>Your Business Address</Text>
-            <Text style={styles.addressText} numberOfLines={1}>
-              {address || "Move map to select"}
+            <Text style={styles.addressLabel}>
+              {selectedLocation?.isComplete
+                ? "Complete Address"
+                : "Selected Location"}
             </Text>
+            <Text style={styles.addressText}>
+              {selectedLocation?.isComplete
+                ? selectedLocation.fullAddress
+                : selectedLocation?.displayAddress || "Move map to select"}
+            </Text>
+            {selectedLocation?.isComplete && (
+              <Text style={{ color: "#22c55e", fontSize: 12, marginTop: 4 }}>
+                ✓ Address completed
+              </Text>
+            )}
           </View>
 
           <View style={styles.buttonsRow}>
@@ -454,15 +528,14 @@ export default function AddressPickerModal({
               onPress={() => setShowManualForm(true)}
               activeOpacity={0.7}
             >
-              <Text style={styles.manualBtnText}>Enter Manually</Text>
+              <Text style={styles.manualBtnText}>Full Address</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
                 styles.doneBtn,
-                (!address || !region) && styles.doneBtnDisabled,
+                !selectedLocation?.isComplete && styles.doneBtnDisabled,
               ]}
               onPress={handleDoneWithMap}
-              disabled={!address || !region}
             >
               <Text style={styles.doneBtnText}>Done</Text>
             </TouchableOpacity>
@@ -479,7 +552,6 @@ export default function AddressPickerModal({
               onPress={() => {
                 setShowManualForm(false);
                 Keyboard.dismiss();
-                resetManualForm();
               }}
             />
 
@@ -488,12 +560,21 @@ export default function AddressPickerModal({
               <View
                 style={[styles.manualSheet, { marginBottom: keyboardHeight }]}
               >
-                {/* DRAG INDICATOR */}
-                <View style={styles.dragIndicator} />
-
                 {/* HEADER */}
                 <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle}>Restaurant Address</Text>
+                  <View>
+                    <Text style={styles.sheetTitle}>Restaurant Address</Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        color: "#1d1d1d",
+                        marginBottom: 10,
+                      }}
+                    >
+                      📍 Location is picked from map. Fill remaining address
+                      details.
+                    </Text>
+                  </View>
 
                   <TouchableOpacity
                     onPress={() => {
@@ -502,7 +583,7 @@ export default function AddressPickerModal({
                       resetManualForm();
                     }}
                   >
-                    <Text style={styles.cancelHeaderText}>Cancel</Text>
+                    <Text style={styles.cancelHeaderText}>Close</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -518,7 +599,7 @@ export default function AddressPickerModal({
                       placeholder="Shop / Plot No."
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.shop}
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor="#464646"
                       onChangeText={(text) =>
                         handleManualInputChange("shop", text)
                       }
@@ -528,7 +609,7 @@ export default function AddressPickerModal({
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor="#373737"
                       onChangeText={(text) =>
                         handleManualInputChange("floor", text)
                       }
@@ -544,7 +625,7 @@ export default function AddressPickerModal({
                         errors.building && styles.inputError,
                       ]}
                       value={manualAddress.building}
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor="#424242"
                       onChangeText={(text) =>
                         handleManualInputChange("building", text)
                       }
@@ -565,7 +646,7 @@ export default function AddressPickerModal({
                         errors.pincode && styles.inputError,
                       ]}
                       value={manualAddress.pincode}
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor="#414141"
                       onChangeText={(text) =>
                         handleManualInputChange("pincode", text)
                       }
@@ -584,7 +665,7 @@ export default function AddressPickerModal({
                         errors.landmark && styles.inputError,
                       ]}
                       value={manualAddress.landmark}
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor="#626262"
                       onChangeText={(text) =>
                         handleManualInputChange("landmark", text)
                       }
@@ -727,40 +808,39 @@ const styles = StyleSheet.create({
   /* ================= BOTTOM CARD ================= */
 
   bottomContent: {
-    paddingTop: 20,
+    paddingTop: 10,
     paddingHorizontal: 20,
     paddingBottom: 40,
-    backgroundColor: "#FFF",
+    backgroundColor: Colors.textLight,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
+    height: 300,
+    zIndex: 20,
+    justifyContent: "space-between",
   },
 
   addressPreview: {
-    backgroundColor: "#F0FFF4",
-    borderWidth: 1,
-    borderColor: "#63B82F",
-    borderRadius: 16,
     padding: 16,
-    marginBottom: 20,
   },
 
   addressLabel: {
-    fontSize: 12,
-    color: "#63B82F",
-    fontWeight: "600",
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+    color: Colors.gray700,
     marginBottom: 4,
   },
 
   addressText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#111",
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+    color: Colors.textDark,
   },
 
   buttonsRow: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
+    justifyContent: "space-between",
+    marginBottom: 40,
+    gap: 20,
   },
 
   manualBtn: {
@@ -771,6 +851,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#63B82F",
     alignItems: "center",
+    flex: 1,
   },
 
   manualBtnText: {
@@ -804,7 +885,7 @@ const styles = StyleSheet.create({
 
   manualOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
     justifyContent: "flex-end",
   },
 
@@ -816,32 +897,23 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
 
-  dragIndicator: {
-    width: 40,
-    height: 4,
-    backgroundColor: "#CBD5E1",
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-
   sheetHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 16,
   },
 
   sheetTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#111",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 
   cancelHeaderText: {
-    color: "#64748B",
-    fontSize: 14,
-    fontWeight: "600",
+    color: "#3c3c3c",
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+    marginEnd: 20,
   },
 
   /* ================= FORM ================= */
@@ -860,13 +932,13 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 14,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#c0c0c0",
   },
 
   halfInput: {
@@ -898,9 +970,9 @@ const styles = StyleSheet.create({
   },
 
   saveBtnText: {
-    color: "#FFF",
-    fontSize: 15,
-    fontWeight: "600",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textLight,
   },
 
   /* ================= LOADER ================= */
@@ -917,5 +989,26 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 15,
     fontWeight: "500",
+  },
+
+  suggestionsContainer: {
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    marginTop: 6,
+    maxHeight: 220,
+    overflow: "hidden",
+    elevation: 5,
+    zIndex: 999,
+  },
+
+  suggestionItem: {
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+
+  suggestionText: {
+    fontSize: 14,
+    color: "#333",
   },
 });

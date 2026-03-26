@@ -94,11 +94,7 @@ const AddNewItem = () => {
   const [subCategory, setSubCategory] = useState<Option | null>(null);
   const [dishType, setDishType] = useState<Option | null>(null);
   const [dietaryType, setDietaryType] = useState<Option | null>(null);
-
-  // File upload
-  const [image, setImage] = useState<DocumentPicker.DocumentPickerAsset | null>(
-    null,
-  );
+  const [image, setImage] = useState<any>(null);
 
   // Validation state
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -129,18 +125,18 @@ const AddNewItem = () => {
       fetchSubCategories(id);
       fetchDishTypes(id);
       fetchDietaryTypes(id);
-      
+
       // Reset dependent fields
       setSubCategory(null);
       setDishType(null);
       setDietaryType(null);
-      
+
       // ✅ FIXED: CLEAR errors instead of setting them
       setErrors((prev) => ({
         ...prev,
-        subCategory: null,  // ✅ CLEAR
-        dishType: null,     // ✅ CLEAR  
-        dietaryType: null,  // ✅ CLEAR
+        subCategory: null, // ✅ CLEAR
+        dishType: null, // ✅ CLEAR
+        dietaryType: null, // ✅ CLEAR
       }));
     }
   }, [category]);
@@ -162,10 +158,13 @@ const AddNewItem = () => {
     return Validators.salePrice(priceVal, saleVal);
   }, []);
 
-  const validateImage = useCallback((file: DocumentPicker.DocumentPickerAsset | null) => {
-    if (!file?.uri) return "Dish image is required";
-    return null; // ✅ Fixed: removed FileValidators.image(file.name)
-  }, []);
+  const validateImage = useCallback(
+    (file: DocumentPicker.DocumentPickerAsset | null) => {
+      if (!file?.uri) return "Dish image is required";
+      return null; // ✅ Fixed: removed FileValidators.image(file.name)
+    },
+    [],
+  );
 
   // 🔥 INLINE VALIDATION HANDLERS
   const handleTitleChange = (value: string) => {
@@ -186,7 +185,12 @@ const AddNewItem = () => {
     setErrors((prev) => ({
       ...prev,
       price: priceError || null,
-      salePrice: salePrice && priceError ? null : (salePrice ? validateSalePrice(value, salePrice) || null : null),
+      salePrice:
+        salePrice && priceError
+          ? null
+          : salePrice
+            ? validateSalePrice(value, salePrice) || null
+            : null,
     }));
   };
 
@@ -196,21 +200,9 @@ const AddNewItem = () => {
     setErrors((prev) => ({ ...prev, salePrice: error || null }));
   };
 
-  // ✅ FIXED: Image handler with validation
-  const handleImagePick = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: "image/*",
-        copyToCacheDirectory: true,
-      });
-      
-      if (result.assets?.[0]) {
-        setImage(result.assets[0]);
-        setErrors((prev) => ({ ...prev, image: null })); // ✅ Clear image error
-      }
-    } catch (error) {
-      Toast.show({ type: "error", text1: "Failed to pick image" });
-    }
+  const handleImagePick = (file: any) => {
+    setImage(file);
+    setErrors((prev) => ({ ...prev, image: null }));
   };
 
   // 🔥 FULL FORM VALIDATION (for submit)
@@ -248,10 +240,38 @@ const AddNewItem = () => {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [
-    title, description, price, salePrice, category, subCategory, dishType, dietaryType, image,
-    validateTitle, validateDescription, validatePrice, validateSalePrice, validateImage,
+    title,
+    description,
+    price,
+    salePrice,
+    category,
+    subCategory,
+    dishType,
+    dietaryType,
+    image,
+    validateTitle,
+    validateDescription,
+    validatePrice,
+    validateSalePrice,
+    validateImage,
   ]);
-
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setPrice("");
+    setSalePrice("");
+    setImage(null);
+    setCategory(null);
+    setSubCategory(null);
+    setDishType(null);
+    setDietaryType(null);
+    setSpecialInstruction("");
+    setIngredients("");
+    setTags("");
+    setAvailability("in_stock");
+    setIsVeg(true);
+    setErrors({});
+  };
   // Form submission
   const handleSubmit = async () => {
     const isValid = validateForm();
@@ -283,36 +303,27 @@ const AddNewItem = () => {
 
       if (image) {
         formData.append("image", {
-          uri: image.uri!,
-          type: image.mimeType || "image/jpeg",
-          name: image.name || "dish.jpg",
+          type: image.type ?? "image/jpeg",
+          name: image.name ?? `image-${Date.now()}.jpg`,
+          uri: image.uri,
         } as any);
       }
 
-      await createMenuItem(formData as any);
+      const res = await createMenuItem(formData as any);
 
-      Toast.show({
-        type: "success",
-        text1: "Menu item created 🎉",
-        text2: "Your item is now live",
-      });
-      
+      if (res?.success) {
+        Toast.show({
+          type: "success",
+          text1: res.message || "Menu item created 🎉",
+        });
+        resetForm();
+      } else {
+        Toast.show({
+          type: "error",
+          text1: res?.message || "Failed to create item",
+        });
+      }
       // Reset form
-      setTitle("");
-      setDescription("");
-      setPrice("");
-      setSalePrice("");
-      setImage(null);
-      setCategory(null);
-      setSubCategory(null);
-      setDishType(null);
-      setDietaryType(null);
-      setSpecialInstruction("");
-      setIngredients("");
-      setTags("");
-      setAvailability("in_stock");
-      setIsVeg(true);
-      setErrors({});
     } catch (error: any) {
       console.error("Create menu item failed:", error);
       Toast.show({
@@ -357,8 +368,20 @@ const AddNewItem = () => {
       validateImage(image)
     );
   }, [
-    title, description, price, salePrice, category, subCategory, dishType, dietaryType, image,
-    validateTitle, validateDescription, validatePrice, validateSalePrice, validateImage,
+    title,
+    description,
+    price,
+    salePrice,
+    category,
+    subCategory,
+    dishType,
+    dietaryType,
+    image,
+    validateTitle,
+    validateDescription,
+    validatePrice,
+    validateSalePrice,
+    validateImage,
   ]);
 
   return (
@@ -417,8 +440,7 @@ const AddNewItem = () => {
             label="Upload Dish Image"
             iconName="camera-outline"
             fileType="image"
-            onPick={handleImagePick}  // ✅ Fixed: proper handler
-            error={errors.image || undefined}  // ✅ Fixed: pass error prop
+            onPick={handleImagePick} // ✅ Fixed: proper handler
           />
 
           {previewUri && (
@@ -453,7 +475,7 @@ const AddNewItem = () => {
               options={subCategoryOptions}
               onSelect={(option) => {
                 setSubCategory(option);
-                setErrors((prev) => ({ ...prev, subCategory: null }));  // ✅ Fixed: clear error
+                setErrors((prev) => ({ ...prev, subCategory: null })); // ✅ Fixed: clear error
               }}
               error={errors.subCategory || undefined}
             />
@@ -472,7 +494,7 @@ const AddNewItem = () => {
               options={dishTypeOptions}
               onSelect={(option) => {
                 setDishType(option);
-                setErrors((prev) => ({ ...prev, dishType: null }));  // ✅ Fixed: clear error
+                setErrors((prev) => ({ ...prev, dishType: null })); // ✅ Fixed: clear error
               }}
               error={errors.dishType || undefined}
             />
@@ -491,7 +513,7 @@ const AddNewItem = () => {
               options={dietaryTypeOptions}
               onSelect={(option) => {
                 setDietaryType(option);
-                setErrors((prev) => ({ ...prev, dietaryType: null }));  // ✅ Fixed: clear error
+                setErrors((prev) => ({ ...prev, dietaryType: null })); // ✅ Fixed: clear error
               }}
               error={errors.dietaryType || undefined}
             />
@@ -525,62 +547,58 @@ const AddNewItem = () => {
             onChange={setTags}
           />
 
-{/* 🔥 AVAILABILITY SECTION */}
-<Divider />
+          {/* 🔥 AVAILABILITY SECTION */}
+          <Divider />
 
-<SectionHeader title="Availability" />
-<View style={styles.toggleGroup}>
-  {[
-    { 
-      value: "in_stock" as const, 
-      label: "In Stock", 
-      bgColor: "#dcfce7", 
-      borderColor: "#22c55e", 
-      textColor: "#15803d",
-  
-    },
-    { 
-      value: "out_of_stock" as const, 
-      label: "Out of Stock", 
-      bgColor: "#fee2e2", 
-      borderColor: "#ef4444", 
-      textColor: "#dc2626",
-    
-    },
-  ].map(({ value, label, bgColor, borderColor, textColor }) => (
-    <TouchableOpacity
-      key={value}
-      onPress={() => setAvailability(value)}
-      style={[
-        styles.toggleButton,
-        availability === value && [
-          styles.toggleButtonActive,
-          { 
-            backgroundColor: bgColor,
-            borderColor: borderColor,
-         
-          }
-        ],
-      ]}
-      activeOpacity={0.7}
-    >
-      <Text
-        style={[
-          styles.toggleButtonText,
-          availability === value && [
-            styles.toggleButtonTextActive,
-            { color: textColor }
-          ],
-        ]}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  ))}
-</View>
+          <SectionHeader title="Availability" />
+          <View style={styles.toggleGroup}>
+            {[
+              {
+                value: "in_stock" as const,
+                label: "In Stock",
+                bgColor: "#dcfce7",
+                borderColor: "#22c55e",
+                textColor: "#15803d",
+              },
+              {
+                value: "out_of_stock" as const,
+                label: "Out of Stock",
+                bgColor: "#fee2e2",
+                borderColor: "#ef4444",
+                textColor: "#dc2626",
+              },
+            ].map(({ value, label, bgColor, borderColor, textColor }) => (
+              <TouchableOpacity
+                key={value}
+                onPress={() => setAvailability(value)}
+                style={[
+                  styles.toggleButton,
+                  availability === value && [
+                    styles.toggleButtonActive,
+                    {
+                      backgroundColor: bgColor,
+                      borderColor: borderColor,
+                    },
+                  ],
+                ]}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[
+                    styles.toggleButtonText,
+                    availability === value && [
+                      styles.toggleButtonTextActive,
+                      { color: textColor },
+                    ],
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
-<Divider />
-
+          <Divider />
 
           {/* VEG/NON-VEG */}
           <View style={styles.switchContainer}>
@@ -621,34 +639,33 @@ const styles = StyleSheet.create({
     borderColor: Colors.gray300,
   },
   toggleGroup: {
-  flexDirection: "row",
-  gap: 12,
-  marginVertical: 8,
-},
-toggleButton: {
-  flex: 1,
-  paddingVertical: 8,
-  borderRadius: 12,
-  borderWidth: 1.5,
-  alignItems: "center",
-  justifyContent: "center",
-  backgroundColor: "#f8fafc",
-  borderColor: Colors.gray300,
-},
-toggleButtonActive: {
-  // shadowOpacity: 0.3,
-  // shadowRadius: 12,
-
-},
-toggleButtonText: {
-  fontSize: 16,
-  fontFamily: fontStyle.semiBold,
-  color: Colors.gray600,
-},
-toggleButtonTextActive: {
-  fontSize: 16,
-  fontFamily: fontStyle.bold,
-},
+    flexDirection: "row",
+    gap: 12,
+    marginVertical: 8,
+  },
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#f8fafc",
+    borderColor: Colors.gray300,
+  },
+  toggleButtonActive: {
+    // shadowOpacity: 0.3,
+    // shadowRadius: 12,
+  },
+  toggleButtonText: {
+    fontSize: 16,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.gray600,
+  },
+  toggleButtonTextActive: {
+    fontSize: 16,
+    fontFamily: fontStyle.bold,
+  },
 
   switchContainer: {
     flexDirection: "row",

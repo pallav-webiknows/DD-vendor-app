@@ -11,6 +11,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { fontStyle, Typography } from "@/theme";
+import Toast from "react-native-toast-message";
 
 /* ================= TYPES ================= */
 
@@ -62,7 +63,10 @@ const UploadButton: React.FC<UploadButtonProps> = ({
     return {
       uri: asset.uri,
       name: asset.name || asset.fileName || `file-${Date.now()}`,
-      type: asset.mimeType || asset.type || "application/octet-stream",
+      type:
+        asset.mimeType ??
+        asset.type ??
+        (fileType === "image" ? "image/jpeg" : "application/octet-stream"),
       size: asset.size,
     };
   };
@@ -74,7 +78,11 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
     const maxBytes = maxSizeMB * 1024 * 1024;
     if (size > maxBytes) {
-      Alert.alert("File too large", `Maximum allowed size is ${maxSizeMB}MB`);
+      Toast.show({
+        type: "error",
+        text1: "File too large",
+        text2: `Max size is ${maxSizeMB}MB`,
+      });
       return false;
     }
     return true;
@@ -94,12 +102,19 @@ const UploadButton: React.FC<UploadButtonProps> = ({
           await ImagePicker.requestMediaLibraryPermissionsAsync();
 
         if (!permission.granted) {
-          Alert.alert("Permission required", "Allow gallery access");
+          Toast.show({
+            type: "error",
+            text1: "Permission required",
+            text2: "Allow gallery access",
+          });
           return;
         }
 
+        // 🔥 IMPORTANT: small delay fixes first-open issue
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
         const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          mediaTypes: ["images"], // ✅ FIXED
           allowsEditing: false,
           quality: 0.9,
         });
@@ -121,7 +136,7 @@ const UploadButton: React.FC<UploadButtonProps> = ({
         audio: ["audio/*", "audio/mpeg", "audio/mp3", "audio/m4a"],
         csv: ["text/csv", "application/csv", "application/vnd.ms-excel"],
         any: "*/*",
-        image: "*/*",
+        image: ["image/*"],
       };
 
       /* ---------- DOCUMENT PICK ---------- */

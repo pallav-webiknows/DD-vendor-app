@@ -5,8 +5,6 @@ import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
 import { initI18n } from "@/i18n";
-import FirebaseMessagingService from "@/service/pushNotificationService";
-import { useRef } from "react";
 import {
   useFonts,
   Poppins_400Regular,
@@ -33,9 +31,6 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
-  const fcmForegroundRef = useRef<(() => void) | null>(null);
-  const fcmOpenedRef = useRef<(() => void) | null>(null);
-  const fcmTokenRef = useRef<(() => void) | null>(null);
   const [isConnected, setIsConnected] = useState(true);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
@@ -62,26 +57,6 @@ export default function RootLayout() {
       setIsConnected(Boolean(state.isConnected));
     });
     return unsub;
-  }, []);
-
-  useEffect(() => {
-    async function initFCM() {
-      const permission = await FirebaseMessagingService.requestPermission();
-
-      if (!permission) {
-        console.log("❌ Permission not granted");
-        return;
-      }
-
-      await FirebaseMessagingService.getFCMToken();
-
-      FirebaseMessagingService.listenForeground();
-      FirebaseMessagingService.listenNotificationOpened();
-      FirebaseMessagingService.listenTokenRefresh();
-      FirebaseMessagingService.checkInitialNotification();
-    }
-
-    initFCM();
   }, []);
 
   /* ---------------- BOOTSTRAP ---------------- */

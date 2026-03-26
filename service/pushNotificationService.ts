@@ -114,11 +114,20 @@ class FirebaseMessagingService {
     }
   }
 
-  /* ---------------- TOKEN REFRESH ---------------- */
   listenTokenRefresh() {
     return onTokenRefresh(this.messaging, async (token) => {
       console.log("🔄 FCM Token refreshed:", token);
+
       await FCMTokenStorage.saveToken(token);
+
+      try {
+        const { updateFcmToken } =
+          require("@/store/notificationStore").useNotificationStore.getState();
+
+        await updateFcmToken({ fcm_token: token });
+      } catch (e) {
+        console.log("❌ Failed to update token to backend");
+      }
     });
   }
 }

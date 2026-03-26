@@ -7,6 +7,9 @@ import { useEffect, useState } from "react";
 import { connectVendorSocket } from "@/service/socket";
 import { getBranch } from "@/utils/storage";
 import { getApp } from "@react-native-firebase/app";
+import FirebaseMessagingService from "@/service/pushNotificationService";
+import { useNotificationStore } from "@/store/notificationStore";
+import FCMTokenStorage from "@/utils/fcmTokenStorage";
 import {
   getMessaging,
   setBackgroundMessageHandler,
@@ -28,11 +31,12 @@ export default function Index() {
     workingModeLoading,
     selectedWorkingModeLoading,
   } = useOnboardingStore();
+  const { updateFcmToken } = useNotificationStore();
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
   const [branchId, setBranchId] = useState<number | null>(null);
-
+  const [fcmInitialized, setFcmInitialized] = useState(false);
   useEffect(() => {
     (async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
@@ -71,6 +75,42 @@ export default function Index() {
     if (!vendorId || !branchId) return;
     connectVendorSocket(String(vendorId), String(branchId));
   }, [vendorId, branchId]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const setupFCM = async () => {
+      console.log("🚀 Setting up FCM after login");
+      if (fcmInitialized) return; // 👈 move inside
+
+      const permission = await FirebaseMessagingService.requestPermission();
+
+      if (!permission) {
+        console.log("❌ Notification permission denied");
+        return;
+      }
+
+      const fcmToken = await FirebaseMessagingService.getFCMToken();
+
+      if (!fcmToken) return;
+
+      const storedToken = await FCMTokenStorage.getToken();
+
+      if (storedToken !== fcmToken) {
+        console.log("📤 Sending token to backend");
+        await updateFcmToken({ fcm_token: fcmToken });
+      }
+
+      FirebaseMessagingService.listenForeground();
+      FirebaseMessagingService.listenNotificationOpened();
+      FirebaseMessagingService.listenTokenRefresh();
+      FirebaseMessagingService.checkInitialNotification();
+
+      setFcmInitialized(true); // ✅ prevent re-run
+    };
+
+    setupFCM();
+  }, [token, fcmInitialized]);
   console.log(token);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {

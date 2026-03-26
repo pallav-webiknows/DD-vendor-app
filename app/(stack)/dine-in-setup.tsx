@@ -238,45 +238,43 @@ const DineInSetup = () => {
       });
       return;
     }
-    const res = await createDiningSetup({
-      type: mode,
-      discount_percentage: discount,
-      discount_for: discountFor,
-      days: selectedDays.map((d) => d.toLowerCase()),
-      start_time: formatTime(openingTime),
-      end_time: formatTime(closingTime),
-      about_us: about.trim(),
-      available_facilities: facilities.trim(),
-      maximum_guest_count: Number(maxGuests),
-      images: images.filter(Boolean),
-    });
-  };
-  /* ------------------------------------------------ */
-  /* STORE RESPONSE HANDLING */
-  /* ------------------------------------------------ */
 
-  useEffect(() => {
-    if (success) {
-      Toast.show({
-        type: "success",
-        text1: "Dining setup created successfully 🎉",
+    try {
+      const res = await createDiningSetup({
+        type: mode,
+        discount_percentage: discount,
+        discount_for: discountFor,
+        days: selectedDays.map((d) => d.toLowerCase()),
+        start_time: formatTime(openingTime),
+        end_time: formatTime(closingTime),
+        about_us: about.trim(),
+        available_facilities: facilities.trim(),
+        maximum_guest_count: Number(maxGuests),
+        images: images.filter(Boolean),
       });
-      resetForm();
-      reset();
-    }
 
-    if (error) {
-      console.log(error);
+      console.log(res);
+
+      if (res?.success) {
+        Toast.show({
+          type: "success",
+          text1: res.message || "Dining setup created successfully 🎉",
+        });
+
+        resetForm();
+      } else {
+        Toast.show({
+          type: "error",
+          text1: res?.message || "Something went wrong",
+        });
+      }
+    } catch (err) {
       Toast.show({
         type: "error",
-        text1: error,
+        text1: "Network error, please try again",
       });
     }
-  }, [success, error]);
-
-  /* ------------------------------------------------ */
-  /* UI */
-  /* ------------------------------------------------ */
+  };
 
   const allDaysSelected = selectedDays.length === current.days.length;
   const allDiscountSelected = discountFor.length === DISCOUNT_OPTIONS.length;
@@ -510,7 +508,7 @@ const styles = StyleSheet.create({
 
   content: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 40,
   },
 
   toggleRow: {

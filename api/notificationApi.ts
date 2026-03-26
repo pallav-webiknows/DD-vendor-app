@@ -3,10 +3,8 @@ import { ENDPOINTS } from "./endpoints";
 
 export const notificationApi = {
   // Get all notifications
-  getNotifications: (params?: any) =>
-    api.get(ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.GET_NOTIFICATIONS, {
-      params,
-    }),
+  getNotifications: () =>
+    api.get(ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.GET_NOTIFICATIONS),
 
   // Get notification by ID
   getNotificationById: (id: number) =>

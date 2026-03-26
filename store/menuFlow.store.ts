@@ -29,9 +29,10 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
     try {
       set({ loading: true });
 
-      await menuApi.createMenuItem(formData);
+      const res = await menuApi.createMenuItem(formData);
 
       set({ loading: false });
+      return res.data;
     } catch (error) {
       set({ loading: false });
       throw error;

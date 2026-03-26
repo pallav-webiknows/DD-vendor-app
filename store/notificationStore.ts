@@ -24,25 +24,23 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   loading: false,
 
   /* ================= GET ALL ================= */
-
-  getNotifications: async (params) => {
+  getNotifications: async () => {
     try {
       set({ loading: true });
 
-      const res = await notificationApi.getNotifications(params);
-
+      const res = await notificationApi.getNotifications();
       set({
-        notifications: res.data || [],
+        notifications: Array.isArray(res?.data?.data) ? res.data.data : [],
         loading: false,
       });
     } catch (e) {
+      console.log("ERROR:", e);
       set({
         notifications: [],
         loading: false,
       });
     }
   },
-
   /* ================= GET BY ID ================= */
 
   getNotificationById: async (id) => {

@@ -140,12 +140,11 @@ export const ENDPOINTS = {
     SHARE_APP_FEEDBACK: `/plateform-feedback`,
   },
   NOTIFICATION_FLOW_MANAGEMENT: {
-    GET_NOTIFICATIONS: `/api/notification/list/vendor`,
-    GET_NOTIFICATION_BY_ID: (id: number) => `/api/notification/${id}`,
-    MARK_AS_READ: (id: number) => `/api/notification/read/${id}`,
-    DELETE_NOTIFICATION: (id: number) => `/api/notification/${id}`,
-
-    UPDATE_FCM_TOKEN: `/nurse/update-fcm`,
+    GET_NOTIFICATIONS: `notification/list/vendor`,
+    GET_NOTIFICATION_BY_ID: (id: number) => `notification/${id}`,
+    MARK_AS_READ: (id: number) => `notification/read/${id}`,
+    DELETE_NOTIFICATION: (id: number) => `notification/${id}`,
+    UPDATE_FCM_TOKEN: `${vendorApi}/update-fcm-token`,
     SEND_FIREBASE_NOTIFICATION: `/send-firebase-notification`,
   },
 };

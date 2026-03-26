@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,186 +6,193 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import GradientScreen from "@/components/layout/ScreenLayout";
-import CommonHeader from "@/components/common/stackHeader";
-import { Colors } from "@/theme";
-import { router } from "expo-router";
 import { useNotificationStore } from "@/store/notificationStore";
+import { LinearGradient } from "expo-linear-gradient";
+import { Colors } from "@/theme";
+import CommonHeader from "@/components/common/stackHeader";
+import { router } from "expo-router";
+
+/* ================= FORMAT DATE ================= */
+
+const formatDateTime = (dateString: string) => {
+  const date = new Date(dateString);
+
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const day = date.toLocaleDateString([], {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+  return { time, date: day };
+};
 
 const NotificationScreen = () => {
-  const { notifications, loading, getNotifications, markAsRead } =
+  const { notifications, getNotifications, markAsRead, deleteNotification } =
     useNotificationStore();
 
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  /* ================= INITIAL LOAD ================= */
+  /* ================= LOAD ================= */
 
   useEffect(() => {
-    fetchNotifications();
+    getNotifications();
   }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      setError(null);
-      await getNotifications();
-    } catch (e) {
-      setError("Something went wrong. Please try again.");
-    }
-  };
 
   /* ================= REFRESH ================= */
 
   const onRefresh = useCallback(async () => {
-    try {
-      setRefreshing(true);
-      await getNotifications();
-    } catch {
-      setError("Failed to refresh");
-    } finally {
-      setRefreshing(false);
-    }
+    setRefreshing(true);
+    await getNotifications();
+    setRefreshing(false);
   }, []);
 
-  /* ================= RENDER ITEM ================= */
+  /* ================= ITEM ================= */
 
   const renderItem = ({ item }: any) => {
-    const isRead = item?.is_read;
+    const isSelected = selectedId === item.id;
+    const isRead = item.is_read;
+    const { time, date } = formatDateTime(item.created_at);
 
     return (
       <TouchableOpacity
-        style={[styles.itemContainer, !isRead && styles.unreadItem]}
-        onPress={async () => {
-          if (!isRead) await markAsRead(item.id);
-        }}
+        activeOpacity={0.8}
+        style={styles.itemWrapper}
+        onPress={() => setSelectedId(isSelected ? null : item.id)}
       >
-        <View style={styles.iconWrapper}>
-          <Ionicons
-            name={isRead ? "notifications-outline" : "notifications"}
-            size={18}
-            color={isRead ? "#999" : "#6CC24A"}
-          />
-        </View>
+        <View style={styles.row}>
+          {/* ICON */}
+          <View style={styles.icon}>
+            <Ionicons
+              name="notifications"
+              size={18}
+              color={isRead ? "#bbb" : "#4CAF50"}
+            />
+          </View>
 
-        <View style={styles.textContainer}>
-          <Text
-            style={[styles.message, !isRead && styles.unreadText]}
-            numberOfLines={2}
-          >
-            {item?.message || "No message"}
-          </Text>
+          {/* TEXT */}
+          <View style={styles.textContainer}>
+            <Text style={[styles.message, !isRead && styles.bold]}>
+              {item.message}
+            </Text>
 
-          <View style={styles.metaRow}>
-            <Text style={styles.time}>{item?.time || "--:--"}</Text>
-            <Text style={styles.dot}>•</Text>
-            <Text style={styles.date}>{item?.date || "--"}</Text>
+            <Text style={styles.description} numberOfLines={2}>
+              {item.description}
+            </Text>
+
+            <Text style={styles.meta}>
+              {time} • {date}
+            </Text>
           </View>
         </View>
+
+        {isSelected && (
+          <View style={styles.actions}>
+            {!isRead && (
+              <TouchableOpacity
+                style={[styles.actionBtn, styles.readBtn]}
+                onPress={() => markAsRead(item.id)}
+              >
+                <Ionicons
+                  name="checkmark-done-outline"
+                  size={16}
+                  color="#fff"
+                />
+                <Text style={styles.actionText}> Mark as Read</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.deleteBtn]}
+              onPress={async () => {
+                await deleteNotification(item.id);
+                setSelectedId(null); // auto close after action
+              }}
+            >
+              <Ionicons name="trash-outline" size={16} color="#fff" />
+              <Text style={styles.actionText}> Delete</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
 
-  /* ================= EMPTY STATE ================= */
+  /* ================= EMPTY ================= */
 
-  const renderEmpty = () => {
-    if (loading) return null;
-
-    return (
-      <View style={styles.emptyContainer}>
-        <Ionicons
-          name="notifications-off-outline"
-          size={60}
-          color={Colors.darkGreen}
-        />
-        <Text style={styles.emptyText}>No notifications yet</Text>
-      </View>
-    );
-  };
-
-  /* ================= ERROR STATE ================= */
-
-  const renderError = () => (
-    <View style={styles.emptyContainer}>
-      <Ionicons name="alert-circle-outline" size={60} color="red" />
-      <Text style={styles.emptyText}>{error}</Text>
-
-      <TouchableOpacity style={styles.retryBtn} onPress={fetchNotifications}>
-        <Text style={styles.retryText}>Retry</Text>
-      </TouchableOpacity>
+  const renderEmpty = () => (
+    <View style={styles.empty}>
+      <Ionicons name="notifications-off-outline" size={60} color="#aaa" />
+      <Text style={styles.emptyText}>No notifications yet</Text>
     </View>
   );
 
   return (
-    <GradientScreen>
-      <View style={{ flex: 1 }}>
+    <LinearGradient colors={["#6CC24A", "#E8F5E9"]} style={{ flex: 1 }}>
+      <View style={styles.container}>
         <CommonHeader
           title="Notifications"
           onBackPress={() => router.push("/(tabs)/profile")}
         />
-
-        {/* ================= LOADING ================= */}
-        {loading && notifications.length === 0 ? (
-          <View style={styles.loader}>
-            <ActivityIndicator size="large" color={Colors.primary} />
-          </View>
-        ) : error ? (
-          renderError()
-        ) : (
-          <FlatList
-            data={notifications}
-            keyExtractor={(item) => item.id?.toString()}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContainer}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={renderEmpty}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[Colors.primary]}
-              />
-            }
-          />
-        )}
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderItem}
+          ListEmptyComponent={renderEmpty}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          showsVerticalScrollIndicator={false}
+        />
       </View>
-    </GradientScreen>
+    </LinearGradient>
   );
 };
 
 export default NotificationScreen;
+
+/* ================= STYLES ================= */
+
 const styles = StyleSheet.create({
-  listContainer: {
-    paddingTop: 10,
-    paddingBottom: 30,
-    paddingHorizontal: 20,
+  container: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 50,
   },
 
-  itemContainer: {
-    flexDirection: "row",
-    padding: 16,
-    borderRadius: 12,
+  header: {
+    fontSize: 20,
+    fontWeight: "600",
+    color: "#fff",
+    textAlign: "center",
     marginBottom: 10,
-    backgroundColor: "#fff",
-    elevation: 2,
   },
 
-  unreadItem: {
-    borderLeftWidth: 4,
-    borderLeftColor: "#6CC24A",
-    backgroundColor: "#F7FFF5",
+  itemWrapper: {
+    paddingVertical: 12,
+    borderBottomWidth: 0.5,
+    borderColor: "#ddd",
   },
 
-  iconWrapper: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#F1F5F9",
+  row: {
+    flexDirection: "row",
+  },
+
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#E0E0E0",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+    marginRight: 10,
   },
 
   textContainer: {
@@ -194,66 +201,71 @@ const styles = StyleSheet.create({
 
   message: {
     fontSize: 14,
-    color: "#444",
-    marginBottom: 6,
-    lineHeight: 20,
+    color: "#333",
   },
 
-  unreadText: {
-    fontWeight: "600",
-    color: "#000",
-  },
-
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  time: {
-    fontSize: 12,
-    color: "#6CC24A",
+  bold: {
     fontWeight: "600",
   },
 
-  dot: {
-    marginHorizontal: 6,
-    color: "#6CC24A",
-  },
-
-  date: {
+  description: {
     fontSize: 12,
-    color: "#6CC24A",
+    color: "#666",
+    marginTop: 2,
   },
 
-  loader: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+  meta: {
+    fontSize: 11,
+    color: "#4CAF50",
+    marginTop: 4,
   },
 
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
+  btn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+
+  btnText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  empty: {
+    marginTop: 100,
     alignItems: "center",
-    marginTop: 80,
   },
 
   emptyText: {
     marginTop: 10,
-    fontSize: 14,
-    color: Colors.primary,
+    color: "#666",
+  },
+  actions: {
+    flexDirection: "row",
+    marginTop: 10,
+    justifyContent: "flex-end",
+    gap: 10,
   },
 
-  retryBtn: {
-    marginTop: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 8,
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
   },
 
-  retryText: {
+  readBtn: {
+    backgroundColor: "#4CAF50",
+  },
+
+  deleteBtn: {
+    backgroundColor: "#e53935",
+  },
+
+  actionText: {
     color: "#fff",
+    fontSize: 12,
     fontWeight: "600",
   },
 });
