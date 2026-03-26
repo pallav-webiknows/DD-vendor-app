@@ -90,7 +90,16 @@ export const useNotificationStore = create<NotificationState>((set) => ({
       throw e;
     }
   },
-
+  deleteFCMToken: async () => {
+    try {
+      await notificationApi.deleteToken();
+      set((state) => ({
+        notifications: state.notifications.filter((item) => item.id !== id),
+      }));
+    } catch (e) {
+      throw e;
+    }
+  },
   /* ================= FCM TOKEN ================= */
 
   updateFcmToken: async (payload) => {

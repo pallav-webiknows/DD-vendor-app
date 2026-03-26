@@ -28,4 +28,6 @@ export const notificationApi = {
       ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.SEND_FIREBASE_NOTIFICATION,
       payload,
     ),
+  deleteToken: () =>
+    api.delete(ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.DELETE_FCM_TOKEN),
 };

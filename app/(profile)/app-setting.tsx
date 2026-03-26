@@ -19,7 +19,7 @@ import { LANGUAGES } from "@/app/select-language-screen"; // or wherever you exp
 import { SelectionItem } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
-
+import { useProfileManagementStore } from "@/store/profile.store";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -45,7 +45,8 @@ const AppSetting = () => {
   const [workingOpen, setWorkingOpen] = useState(true);
   const [timeOpen, setTimeOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
-
+  const { businessData, getBusinessInfo } = useProfileManagementStore();
+  const { updateWorkingDays } = useProfileManagementStore();
   const [category, setCategory] = useState("Restaurant");
   const { t } = useTranslation();
 
@@ -53,18 +54,41 @@ const AppSetting = () => {
 
   const [mute, setMute] = useState(false);
 
-  const [selectedDays, setSelectedDays] = useState([
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ]);
+  const [selectedDays, setSelectedDays] = useState([]);
 
   const [openingTime, setOpeningTime] = useState(new Date());
   const [closingTime, setClosingTime] = useState(new Date());
 
+  useEffect(() => {
+    getBusinessInfo();
+  }, []);
+
+  useEffect(() => {
+    if (!businessData?.data?.workingDays) return;
+
+    const workingDays = businessData.data.workingDays;
+
+    // set selected days
+    const days = workingDays.map(
+      (d) => d.day.charAt(0).toUpperCase() + d.day.slice(1),
+    );
+    setSelectedDays(days);
+
+    // set time (take first entry as common timing)
+    if (workingDays.length > 0) {
+      const open = workingDays[0].opening_time;
+      const close = workingDays[0].closing_time;
+
+      const openDate = new Date();
+      openDate.setHours(open.split(":")[0], open.split(":")[1]);
+
+      const closeDate = new Date();
+      closeDate.setHours(close.split(":")[0], close.split(":")[1]);
+
+      setOpeningTime(openDate);
+      setClosingTime(closeDate);
+    }
+  }, [businessData]);
   useEffect(() => {
     const loadLanguage = async () => {
       const saved = await SecureStore.getItemAsync("LANGUAGE");
@@ -109,17 +133,37 @@ const AppSetting = () => {
     }
   };
 
-  const handleSave = () => {
-    console.log({
-      category,
-      language,
-      selectedDays,
-      openingTime,
-      closingTime,
-      mute,
-    });
+  const formatTime = (date) => {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${hours}:${minutes}`;
   };
 
+  const handleSave = async () => {
+    try {
+      const payload = {
+        working_days: selectedDays.map((d) => d.toLowerCase()),
+        opening_time: formatTime(openingTime),
+        closing_time: formatTime(closingTime),
+      };
+
+      console.log("PAYLOAD 👉", payload);
+
+      const res = await updateWorkingDays(payload);
+      Toast.show({
+        type: "success",
+        text1: "Updated",
+        text2: "Working days updated successfully",
+      });
+    } catch (e) {
+      console.log(e);
+      Toast.show({
+        type: "error",
+        text1: "Error",
+        text2: "Failed to update",
+      });
+    }
+  };
   /* ---------------- UI ---------------- */
 
   return (

@@ -27,16 +27,22 @@ import { useAuthStore } from "@/store/auth.store";
 const menuItems = [
   {
     label: "Order History",
-    icon: "book-outline",
+    icon: "receipt-outline",
     onPress: () => router.push("/(orders)/order-history"),
   },
   {
-    label: "Scheduled order",
-    icon: "calendar-outline",
+    label: "Scheduled Order",
+    icon: "time-outline",
+    onPress: () => router.push("/(orders)/catering-orders"),
   },
   {
-    icon: "information-circle-outline",
+    label: "Subscription Orders",
+    icon: "repeat-outline",
+    onPress: () => router.push("/(orders)/tiffin-orders"),
+  },
+  {
     label: "Help & Support",
+    icon: "help-circle-outline",
   },
 ];
 

@@ -134,7 +134,6 @@ export const ENDPOINTS = {
     UPDATE_BANK_PAYMENT_SETUP: `${vendorApi}/update/bank-payment-setup`,
     UPDATE_BRANDING: `${vendorApi}/update/branding`,
     UPDATE_WORKING_DAYS: `${vendorApi}/update/working-days`,
-
     TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership`,
     TRACK_TRANSFER_OWNERSHIP: `${vendorApi}/transfer/ownership/track`,
     SHARE_APP_FEEDBACK: `/plateform-feedback`,
@@ -146,5 +145,6 @@ export const ENDPOINTS = {
     DELETE_NOTIFICATION: (id: number) => `notification/${id}`,
     UPDATE_FCM_TOKEN: `${vendorApi}/update-fcm-token`,
     SEND_FIREBASE_NOTIFICATION: `/send-firebase-notification`,
+    DELETE_FCM_TOKEN: `${vendorApi}/fcm-token`,
   },
 };

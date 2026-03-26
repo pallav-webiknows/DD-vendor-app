@@ -92,19 +92,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isRegistered: res.data.isRegistered ?? null,
         otpSessionId: res.data.otpSessionId,
         authLoading: false,
-        
       });
     } catch (e) {
-      set({ authLoading: false,otpSessionId: null, });
+      set({ authLoading: false, otpSessionId: null });
       throw e;
     }
   },
 
   verifyOtp: async ({ phone, otp, fcm_token }) => {
-    const { isRegistered,otpSessionId  } = get();
+    const { isRegistered, otpSessionId } = get();
     if (!otpSessionId) {
-  throw new Error("Session expired. Please resend OTP.");
-}
+      throw new Error("Session expired. Please resend OTP.");
+    }
     try {
       set({ authLoading: true });
 

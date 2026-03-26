@@ -29,11 +29,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { moderateScale, scale } from "react-native-size-matters";
 import { useTranslation } from "react-i18next";
+import { useNotificationStore } from "@/store/notificationStore";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
-
+  const { deleteFCMToken } = useNotificationStore();
   const logout = useAuthStore((state) => state.logout);
 
   const { getBusinessInfo, businessData } = useProfileManagementStore();
@@ -108,12 +109,12 @@ const ProfileScreen = () => {
       .filter(Boolean)
       .join(", ");
   };
-
   const handleLogout = async () => {
     setShowLogout(false);
     await clearBranch();
     useProfileManagementStore.getState().reset();
     await logout();
+    await deleteFCMToken();
     router.replace("/(auth)");
   };
 

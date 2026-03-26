@@ -8,11 +8,16 @@ interface ProfileManagementState {
   brandingData: any;
   loading: boolean;
   shareAppFeedback: (payload: {
-  message: string;
-  rating: number;
-  email_or_phone: string;
-  feedbacker_type: string;
-}) => Promise<void>;
+    message: string;
+    rating: number;
+    email_or_phone: string;
+    feedbacker_type: string;
+  }) => Promise<void>;
+  updateWorkingDays: (payload: {
+    working_days: string[];
+    opening_time: string;
+    closing_time: string;
+  }) => Promise<void>;
 
   getBusinessInfo: () => Promise<void>;
   getLegalDocumentation: () => Promise<void>;
@@ -109,18 +114,37 @@ export const useProfileManagementStore = create<ProfileManagementState>(
         });
       }
     },
-shareAppFeedback: async (payload) => {
-  try {
-    set({ loading: true });
+    shareAppFeedback: async (payload) => {
+      try {
+        set({ loading: true });
 
-    await profileFlow.share_App_feedback(payload);
+        await profileFlow.share_App_feedback(payload);
 
-    set({ loading: false });
-  } catch (e) {
-    set({ loading: false });
-    throw e;
-  }
-},
+        set({ loading: false });
+      } catch (e) {
+        set({ loading: false });
+        throw e;
+      }
+    },
+    updateWorkingDays: async (payload) => {
+      try {
+        set({ loading: true });
+
+        await profileFlow.update_workingDays(payload);
+
+        // 🔥 optional: refresh data after update
+        const res = await profileFlow.get_busnessInfo();
+
+        set({
+          businessData: res.data,
+          loading: false,
+        });
+        return res.data;
+      } catch (e) {
+        set({ loading: false });
+        throw e;
+      }
+    },
     /* ================= RESET ================= */
 
     reset: () =>

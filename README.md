@@ -11,3 +11,5 @@ npx expo start
 
 make release build
 ./gradlew assembleRelease
+
+keytool -list -v -keystore android/app/upload-key.keystoren
