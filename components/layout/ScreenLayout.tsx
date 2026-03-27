@@ -11,9 +11,19 @@ export default function GradientScreen({ children }: any) {
       end={{ x: 0.5, y: 1 }}
       style={styles.container}
     >
-      <StatusBar backgroundColor={"#64bc3e"} />
+      <StatusBar
+        backgroundColor="#73d24a"
+        barStyle="light-content"
+        
+      />
 
-      <SafeAreaView style={styles.safeArea}>{children}</SafeAreaView>
+      {/* 🔥 FIX: disable bottom safe area */}
+      <SafeAreaView
+        style={styles.safeArea}
+        edges={["top", "left", "right"]}
+      >
+        {children}
+      </SafeAreaView>
     </LinearGradient>
   );
 }

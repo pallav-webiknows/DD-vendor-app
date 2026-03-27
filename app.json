@@ -2,7 +2,7 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
@@ -33,13 +33,17 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
-      "versionCode": 2,
+      "versionCode": 6,
       "package": "com.ddbba.vendor",
       "permissions": [
         "INTERNET",
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
       ],
+        "blockedPermissions": [
+    "android.permission.READ_MEDIA_IMAGES",
+    "android.permission.READ_MEDIA_VIDEO"
+  ],
       "googleServicesFile": "./google-services.json"
     },
     "web": {
