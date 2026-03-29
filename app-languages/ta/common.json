@@ -111,5 +111,15 @@
   "mute_notification": "அறிவிப்புகளை மியூட் செய்யவும்",
   "save_changes": "மாற்றங்களை சேமிக்கவும்",
   "language_updated": "மொழி புதுப்பிக்கப்பட்டது",
-  "language_changed_success": "ஆப் மொழி வெற்றிகரமாக மாற்றப்பட்டது"
+  "language_changed_success": "ஆப் மொழி வெற்றிகரமாக மாற்றப்பட்டது",
+  "add_meal": "உணவு சேர்க்கவும்",
+  "edit_meals": "உணவுகளை திருத்தவும்",
+  "add_tiffin_plan": "டிஃபின் திட்டம் சேர்க்கவும்",
+  "manage_tiffin_plans": "டிஃபின் திட்டங்களை நிர்வகிக்கவும்",
+  "create_dish": "டிஷ் உருவாக்கவும்",
+  "manage_dishes": "டிஷ்களை நிர்வகிக்கவும்",
+  "create_catering_menu": "கேட்டரிங் மெனு உருவாக்கவும்",
+  "manage_catering_menu": "கேட்டரிங் மெனுவை நிர்வகிக்கவும்",
+  "add_dish": "டிஷ் சேர்க்கவும்",
+  "availability": "கிடைக்கும் நிலை"
 }

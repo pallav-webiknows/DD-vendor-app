@@ -111,10 +111,14 @@ const ProfileScreen = () => {
   };
   const handleLogout = async () => {
     setShowLogout(false);
-    await clearBranch();
+    try {
+      await deleteFCMToken();
+    } catch (e) {
+      console.log("FCM delete failed, continuing logout...");
+    }
     useProfileManagementStore.getState().reset();
+
     await logout();
-    await deleteFCMToken();
     router.replace("/(auth)");
   };
 

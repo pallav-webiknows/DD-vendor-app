@@ -93,11 +93,13 @@ export default function Index() {
       const fcmToken = await FirebaseMessagingService.getFCMToken();
 
       if (!fcmToken) return;
-
+      console.log;
       const storedToken = await FCMTokenStorage.getToken();
 
-      if (storedToken !== fcmToken) {
-        console.log("📤 Sending token to backend");
+      if (!storedToken || storedToken !== fcmToken) {
+        await updateFcmToken({ fcm_token: fcmToken });
+      } else {
+        // 🔥 ALSO SEND if user just logged in
         await updateFcmToken({ fcm_token: fcmToken });
       }
 

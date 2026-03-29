@@ -1,4 +1,4 @@
-import React, { useTransition } from "react";
+import React, { useEffect, useTransition } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -19,6 +19,8 @@ import CommonHeader from "@/components/common/stackHeader";
 import { clearBranch } from "@/utils/storage";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import { useTranslation } from "react-i18next";
+import { vendorCards } from "@/constants/vendorHomeCards";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -26,6 +28,7 @@ const GAP = 14;
 
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
+  const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
   const { t } = useTranslation();
   const isSmallScreen = width < 360;
   const menuItems = [
@@ -40,8 +43,24 @@ export default function MenuInsightsScreen() {
       onPress: () => router.push("/(stack)/price"),
     },
   ];
+  const vendorTypeId = selectedWorkingMode[0]?.mode_id;
+
+  console.log(selectedWorkingMode);
+  useEffect(() => {
+    getSelectedWorkingMode();
+  }, []);
+  const ICON_LIBS = {
+    Ionicons,
+    MaterialIcons,
+    MaterialCommunityIcons,
+    FontAwesome6,
+  };
   /* ✅ PERFECT 2-COLUMN WIDTH */
   const cardWidth = (width - H_PADDING - GAP - 6) / 2;
+
+  const filteredCards = vendorCards.filter(
+    (item) => item.vendorType === vendorTypeId,
+  );
   return (
     <GradientScreen>
       <View style={styles.screen}>
@@ -73,81 +92,24 @@ export default function MenuInsightsScreen() {
 
           {/* ================= ACTION GRID ================= */}
           <View style={styles.actionGrid}>
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <MaterialIcons
-                  name="menu-book"
-                  size={22}
-                  color={Colors.primary}
+            {filteredCards.map((item, index) => {
+              const IconComponent = ICON_LIBS[item.icon.lib];
+              return (
+                <ActionCard
+                  key={index}
+                  style={{ width: cardWidth }}
+                  icon={
+                    <IconComponent
+                      name={item.icon.name as any}
+                      size={24}
+                      color={Colors.primary}
+                    />
+                  }
+                  label={t(item.label)}
+                  onPressButton={() => router.push(item.route)}
                 />
-              }
-              label={t("add_item")}
-              onPressButton={() => router.push("/(stack)/addNewItem")}
-            />
-
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <Ionicons name="fast-food" size={20} color={Colors.primary} />
-              }
-              label={t("edit_items")}
-              onPressButton={() => router.push("/(stack)/edit-item")}
-            />
-
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <MaterialCommunityIcons
-                  name="shape-outline"
-                  size={22}
-                  color={Colors.primary}
-                />
-              }
-              label={t("manage_categories")}
-              onPressButton={() => router.push("/(stack)/edit-category")}
-            />
-
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <FontAwesome6
-                  name="ranking-star"
-                  size={20}
-                  color={Colors.primary}
-                />
-              }
-              label={t("highlight_items")}
-              onPressButton={() => router.push("/(stack)/highligh-items")}
-            />
-
-            {/* ✅ NEW CARD 1 */}
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <MaterialCommunityIcons
-                  name="silverware-fork-knife"
-                  size={20}
-                  color={Colors.primary}
-                />
-              }
-              label={t("dine_in_setup")}
-              onPressButton={() => router.push("/(stack)/dine-in-setup")}
-            />
-
-            {/* ✅ NEW CARD 2 */}
-            <ActionCard
-              style={{ width: cardWidth }}
-              icon={
-                <MaterialCommunityIcons
-                  name="table-chair"
-                  size={20}
-                  color={Colors.primary}
-                />
-              }
-              label={t("manage_dine_in")}
-              onPressButton={() => router.push("/(stack)/dining-request")}
-            />
+              );
+            })}
           </View>
         </View>
       </View>

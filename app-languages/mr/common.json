@@ -115,5 +115,15 @@
   "mute_notification": "सूचना म्यूट करा",
   "save_changes": "बदल जतन करा",
   "language_updated": "भाषा अपडेट झाली",
-  "language_changed_success": "अ‍ॅपची भाषा यशस्वीरित्या बदलली"
+  "language_changed_success": "अ‍ॅपची भाषा यशस्वीरित्या बदलली",
+  "add_meal": "भोजन जोडा",
+  "edit_meals": "भोजन संपादित करा",
+  "add_tiffin_plan": "टिफिन योजना जोडा",
+  "manage_tiffin_plans": "टिफिन योजना व्यवस्थापित करा",
+  "create_dish": "डिश तयार करा",
+  "manage_dishes": "डिश व्यवस्थापित करा",
+  "create_catering_menu": "केटरिंग मेनू तयार करा",
+  "manage_catering_menu": "केटरिंग मेनू व्यवस्थापित करा",
+  "add_dish": "डिश जोडा",
+  "availability": "उपलब्धता"
 }

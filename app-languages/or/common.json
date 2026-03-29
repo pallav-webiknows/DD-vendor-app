@@ -115,5 +115,15 @@
   "mute_notification": "ସୂଚନା ନିରବ କରନ୍ତୁ",
   "save_changes": "ପରିବର୍ତ୍ତନ ସେଭ୍ କରନ୍ତୁ",
   "language_updated": "ଭାଷା ଅପଡେଟ୍ ହେଲା",
-  "language_changed_success": "ଆପ୍ ଭାଷା ସଫଳତାର ସହ ପରିବର୍ତ୍ତିତ ହେଲା"
+  "language_changed_success": "ଆପ୍ ଭାଷା ସଫଳତାର ସହ ପରିବର୍ତ୍ତିତ ହେଲା",
+  "add_meal": "ଭୋଜନ ଯୋଡନ୍ତୁ",
+  "edit_meals": "ଭୋଜନ ସମ୍ପାଦନ କରନ୍ତୁ",
+  "add_tiffin_plan": "ଟିଫିନ୍ ପ୍ଲାନ୍ ଯୋଡନ୍ତୁ",
+  "manage_tiffin_plans": "ଟିଫିନ୍ ପ୍ଲାନ୍ ପରିଚାଳନା କରନ୍ତୁ",
+  "create_dish": "ଡିଶ୍ ସୃଷ୍ଟି କରନ୍ତୁ",
+  "manage_dishes": "ଡିଶ୍ ପରିଚାଳନା କରନ୍ତୁ",
+  "create_catering_menu": "କ୍ୟାଟରିଂ ମେନୁ ସୃଷ୍ଟି କରନ୍ତୁ",
+  "manage_catering_menu": "କ୍ୟାଟରିଂ ମେନୁ ପରିଚାଳନା କରନ୍ତୁ",
+  "add_dish": "ଡିଶ୍ ଯୋଡନ୍ତୁ",
+  "availability": "ଉପଲବ୍ଧତା"
 }

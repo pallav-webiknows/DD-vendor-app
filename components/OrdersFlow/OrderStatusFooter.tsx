@@ -4,10 +4,10 @@ import PickedUp from "./OrderFooterPickedUp";
 import Delivered from "./OrderFooterDelivered";
 
 type Props = {
-  status: string;
-  orderId: string;
-  branchId: number;
-  preparationTime: number;
+  status?: string;
+  orderId?: string;
+  branchId?: number;
+  preparationTime?: number;
   decisionAt?: string | null;
   createdAt?: string | null;
   delivery?: {

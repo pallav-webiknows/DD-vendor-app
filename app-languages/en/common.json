@@ -107,7 +107,7 @@
   "logout": "Logout",
   "confirm_logout": "Are you sure you want to logout?",
   "version": "Version {{version}}",
-   "settings": "Settings",
+  "settings": "Settings",
   "business_category": "Business Category",
   "working_days": "Working Days",
   "select_all": "Select All",
@@ -116,5 +116,15 @@
   "mute_notification": "Mute Notification",
   "save_changes": "Save Changes",
   "language_updated": "Language Updated",
-  "language_changed_success": "App language changed successfully"
+  "language_changed_success": "App language changed successfully",
+  "add_meal": "Add Meal",
+  "edit_meals": "Edit Meals",
+  "add_tiffin_plan": "Add Tiffin Plan",
+  "manage_tiffin_plans": "Manage Tiffin Plans",
+  "create_dish": "Create Dish",
+  "manage_dishes": "Manage Dishes",
+  "create_catering_menu": "Create Catering Menu",
+  "manage_catering_menu": "Manage Catering Menu",
+  "add_dish": "Add Dish",
+  "availability": "Availability"
 }

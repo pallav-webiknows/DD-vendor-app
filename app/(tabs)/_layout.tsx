@@ -58,7 +58,7 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const tabWidth = width / 5;
-   const { t } = useTranslation();
+  const { t } = useTranslation();
 
   return (
     <View style={{ flex: 1 }}>
@@ -83,15 +83,27 @@ export default function TabsLayout() {
           t("tab_insights"),
           tabWidth,
         )}
-        {renderTab("orders", "receipt-outline", "receipt", t("tab_orders"), tabWidth)}
+        {renderTab(
+          "orders",
+          "receipt-outline",
+          "receipt",
+          t("tab_orders"),
+          tabWidth,
+        )}
         {renderTab(
           "reviews",
           "chatbubble-ellipses-outline",
           "chatbubble-ellipses",
-         t("tab_reviews"),
+          t("tab_reviews"),
           tabWidth,
         )}
-        {renderTab("profile", "person-outline", "person",  t("tab_profile"), tabWidth)}
+        {renderTab(
+          "profile",
+          "person-outline",
+          "person",
+          t("tab_profile"),
+          tabWidth,
+        )}
       </Tabs>
       <OrderAlertBar />
       <OrdersBottomSheet />
@@ -147,7 +159,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: Colors.glassGreen,
+    backgroundColor: Colors.green200,
     elevation: 0,
   },
   tabButton: {

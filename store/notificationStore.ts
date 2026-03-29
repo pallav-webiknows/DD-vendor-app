@@ -5,7 +5,7 @@ interface NotificationState {
   notifications: any[];
   selectedNotification: any;
   loading: boolean;
-
+  deleteFCMToken: () => Promise<void>;
   // actions
   getNotifications: (params?: any) => Promise<void>;
   getNotificationById: (id: number) => Promise<void>;
@@ -93,10 +93,8 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   deleteFCMToken: async () => {
     try {
       await notificationApi.deleteToken();
-      set((state) => ({
-        notifications: state.notifications.filter((item) => item.id !== id),
-      }));
     } catch (e) {
+      console.log("Delete FCM token failed:", e);
       throw e;
     }
   },
