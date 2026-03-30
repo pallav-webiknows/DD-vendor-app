@@ -68,6 +68,12 @@ export const vendorCards = [
     icon: { lib: "MaterialCommunityIcons", name: "clipboard-list-outline" },
     route: "/(stack)/tiffin-menus/manage-dish",
   },
+  {
+    vendorType: 2,
+    label: "manage_tiffin_menu",
+    icon: { lib: "MaterialCommunityIcons", name: "silverware-variant" },
+    route: "/(stack)/tiffin-menus/manage-tiffin-menu",
+  },
 
   /* ================= 🍱 CATERING (3) ================= */
   {

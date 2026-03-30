@@ -125,5 +125,6 @@
   "create_catering_menu": "कैटरिंग मेनू बनाएं",
   "manage_catering_menu": "कैटरिंग मेनू प्रबंधित करें",
   "add_dish": "डिश जोड़ें",
-  "availability": "उपलब्धता"
+  "availability": "उपलब्धता",
+  "manage_tiffin_menu": "टिफिन मेनू प्रबंधित करें"
 }

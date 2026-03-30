@@ -188,10 +188,6 @@ const ViewMenuModal = ({ visible, onClose, dish }) => {
               <Text style={styles.colPrice}>₹{item.total}</Text>
             </View>
           ))}
-
-          {/* DIVIDER */}
-          <View style={styles.divider} />
-
           {/* TOTAL */}
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
@@ -408,7 +404,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginVertical: 6,
+    marginVertical: 12,
   },
 
   itemLeft: {
@@ -437,6 +433,10 @@ const styles = StyleSheet.create({
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    borderStyle: "dashed",
+    borderTopWidth: 1,
+    paddingTop: 10,
+    borderColor: Colors.gray200,
   },
 
   totalLabel: {
@@ -454,8 +454,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 10,
     paddingTop: 10,
+    borderStyle: "dashed",
     borderTopWidth: 1,
-    borderColor: "#eee",
+    borderColor: Colors.gray200,
   },
 
   totalLabelCard: {

@@ -33,7 +33,7 @@ const ManageDishScreen = () => {
   /* ================= FILTER TABS ================= */
 
   const mealTabs = [
-    { key: "all", title: "All" }, 
+    { key: "all", title: "All" },
     { key: "lunch", title: "Lunch" },
     { key: "dinner", title: "Dinner" },
   ];
@@ -80,7 +80,7 @@ const ManageDishScreen = () => {
       });
 
       // refetch
-      fetchTiffins({});
+      fetchTiffins(14);
     } catch (err: any) {
       Toast.show({
         type: "error",
@@ -101,7 +101,7 @@ const ManageDishScreen = () => {
       <View style={styles.container}>
         <SearchBar
           showMicIcon={false}
-          placeholder="Search dishes"
+          placeholder="Search by name"
           value={searchText}
           onChangeText={setSearchText}
         />
@@ -152,7 +152,7 @@ const ManageDishScreen = () => {
         {/* 🔥 DELETE MODAL */}
         <ConfirmModal
           visible={deleteId !== null}
-          title="Delete Dish?"
+          title="Delete Plan?"
           description="This action cannot be undone"
           confirmText="Delete"
           cancelText="Cancel"

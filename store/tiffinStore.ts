@@ -79,28 +79,49 @@ export const useTiffinStore = create<TiffinStore>((set, get) => ({
       set({ error: err.message });
     }
   },
-updateTiffin: async (id, payload) => {
-  try {
-    console.log("Updating tiffin with ID:", id, "and payload:", payload);
-    await tiffinApi.updateTiffin(id, payload);
-    await get().fetchTiffins(14);
-  } catch (err: any) {
-    set({ error: err.message });
-  }
-},
+  updateTiffin: async (id, payload) => {
+    const prevTiffins = get().tiffins;
 
-  deleteTiffin: async (id) => {
     try {
-      await tiffinApi.deleteTiffin(id);
+      set({ loading: true, error: null });
+      const res = await tiffinApi.updateTiffin(id, payload);
+      console.log(res.data.message);
 
+      // ✅ Optimistic update
       set((state) => ({
-        tiffins: state.tiffins.filter((t) => t.id !== id),
+        tiffins: state.tiffins.map((t) =>
+          t.id === id ? { ...t, ...res.data } : t,
+        ),
       }));
     } catch (err: any) {
-      set({ error: err.message });
+      console.log("Error updating tiffin:", err);
+      set({ tiffins: prevTiffins, error: err.message });
+      throw err;
+    } finally {
+      set({ loading: false });
     }
   },
 
+  deleteTiffin: async (id) => {
+    const prevTiffins = get().tiffins;
+
+    try {
+      set({ loading: true, error: null });
+
+      // ✅ optimistic remove
+      set((state) => ({
+        tiffins: state.tiffins.filter((t) => t.id !== id),
+      }));
+
+      await tiffinApi.deleteTiffin(id);
+    } catch (err: any) {
+      // 🔁 rollback
+      set({ tiffins: prevTiffins, error: err.message });
+      throw err;
+    } finally {
+      set({ loading: false });
+    }
+  },
   /* ================= ITEMS ================= */
 
   createTiffinItem: async (payload) => {
@@ -113,7 +134,9 @@ updateTiffin: async (id, payload) => {
 
   createTiffinItemType: async (payload) => {
     try {
-      await tiffinApi.createTiffinItemType(payload);
+      const res = await tiffinApi.createTiffinItemType(payload);
+
+      return res.data;
     } catch (err: any) {
       set({ error: err.message });
     }
