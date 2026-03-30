@@ -11,8 +11,7 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import SearchBar from "@/components/common/SearchBar";
 import { UnderLinedTabBar } from "@/components/ui/UnderLinedTabBar";
-import { ChipFilledTabBar } from "@/components/ui/ChipLinedTabBar";
-import { useCateringStore } from "@/store/cateringStore";
+
 import { Colors, fontStyle, Typography } from "@/theme";
 import { useFocusEffect } from "expo-router";
 import FoodCard from "@/components/common/FoodCard";
@@ -29,15 +28,12 @@ const ManageDishScreen = () => {
   const { fetchTiffins, tiffins, loading, deleteTiffin } = useTiffinStore();
 
   const [searchText, setSearchText] = useState("");
-  const [foodType, setFoodType] = useState("all");
   const [mealType, setMealType] = useState("all");
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  console.log("Tiffins in store:", tiffins);
   /* ================= FILTER TABS ================= */
 
   const mealTabs = [
-    { key: "all", title: "All" },
-    { key: "breakfast", title: "Breakfast" },
+    { key: "all", title: "All" }, 
     { key: "lunch", title: "Lunch" },
     { key: "dinner", title: "Dinner" },
   ];
@@ -49,7 +45,7 @@ const ManageDishScreen = () => {
       const params: any = {};
 
       if (mealType !== "all") params.type = mealType;
-      fetchTiffins(9);
+      fetchTiffins(14);
     }, [mealType]),
   );
 
@@ -100,7 +96,7 @@ const ManageDishScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Manage Dish" />
+      <CommonHeader title="Manege Tiffin Plan" />
 
       <View style={styles.container}>
         <SearchBar
@@ -133,15 +129,15 @@ const ManageDishScreen = () => {
                     ? { uri: getImageUrl(item.image_url) }
                     : undefined
                 }
-                title={item.dish_name}
-                description={`${item.food_type} • ${item.type}`}
+                title={item?.tiffin_name}
+                description={`${item.type}`}
                 price={Number(item.price)}
                 rating={Number(item.rating || 0)}
                 primaryActionText="Edit"
                 secondaryActionText="Delete"
                 onPrimaryPress={() =>
                   router.push({
-                    pathname: "/(stack)/catering-menus/edit-dish",
+                    pathname: "/(stack)/tiffin-menus/edit-dish",
                     params: {
                       item: JSON.stringify(item),
                     },

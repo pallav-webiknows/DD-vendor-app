@@ -59,9 +59,7 @@ export const useTiffinStore = create<TiffinStore>((set, get) => ({
   fetchTiffins: async (branchId) => {
     try {
       set({ loading: true, error: null });
-
       const res = await tiffinApi.getTiffins(branchId);
-      console.log("Fetched tiffins:", res.data);
       set({ tiffins: res.data?.data || [], loading: false });
     } catch (err: any) {
       set({ error: err.message, loading: false });
@@ -72,26 +70,24 @@ export const useTiffinStore = create<TiffinStore>((set, get) => ({
     console.log("Creating tiffin with payload:", payload);
     try {
       const res = await tiffinApi.createTiffin(payload);
-      console.log(res.data);
+      console.log(res.data.message);
       set((state) => ({
         tiffins: [res.data, ...state.tiffins],
       }));
+      return res.data;
     } catch (err: any) {
       set({ error: err.message });
     }
   },
-
-  updateTiffin: async (id, payload) => {
-    try {
-      const res = await tiffinApi.updateTiffin(id, payload);
-
-      set((state) => ({
-        tiffins: state.tiffins.map((t) => (t.id === id ? res.data : t)),
-      }));
-    } catch (err: any) {
-      set({ error: err.message });
-    }
-  },
+updateTiffin: async (id, payload) => {
+  try {
+    console.log("Updating tiffin with ID:", id, "and payload:", payload);
+    await tiffinApi.updateTiffin(id, payload);
+    await get().fetchTiffins(14);
+  } catch (err: any) {
+    set({ error: err.message });
+  }
+},
 
   deleteTiffin: async (id) => {
     try {

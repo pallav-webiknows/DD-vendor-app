@@ -36,7 +36,6 @@ const AddDishScreen = () => {
   const [image, setImage] = useState<any>(null);
   const [isVeg, setIsVeg] = useState(true);
   const mealOptions: Option[] = [
-    { label: "Breakfast", value: "breakfast" },
     { label: "Lunch", value: "lunch" },
     { label: "Dinner", value: "dinner" },
   ];
@@ -90,11 +89,10 @@ const AddDishScreen = () => {
       } as any);
 
       const res = await createTiffin(formData);
-      console.log(res);
       Toast.show({
         type: "success",
         text1: "Plan Added 🍽️",
-        text2: "Successfully created",
+        text2: `${res?.message}`|| "The new plan has been added successfully."
       });
 
       // reset

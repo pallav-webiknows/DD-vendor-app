@@ -154,8 +154,15 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
       }));
       return res.data;
     } catch (err: any) {
-      set({ error: err.message });
-    }
+  const message =
+    err.response?.data?.message || err.message || "Something went wrong";
+
+  console.log("STORE ERROR:", message);
+
+  set({ error: message });
+
+  throw err; // 🔥 THIS LINE IS THE FIX
+}
   },
 
   updateDishItem: async (id, payload) => {

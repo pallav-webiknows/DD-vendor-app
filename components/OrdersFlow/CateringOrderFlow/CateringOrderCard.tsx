@@ -129,6 +129,7 @@ const CateringOrderCard = ({ order, branchDetails }) => {
         status={order.status}
         orderId={order.orderId}
         eventId={order.eventId}
+        orderData={order}
       />
       {/* MODAL */}
       <ViewMenuModal

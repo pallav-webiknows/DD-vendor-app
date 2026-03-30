@@ -267,8 +267,8 @@ export default function CateringOrderScreen() {
         </View>
       )}
       {/* ONLINE + ORDERS */}
-      {isOnline && !loading && mappedOrders.length > 0 && (
-        <>
+      {isOnline && !loading && filteredOrders.length > 0 && (
+        
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{
@@ -294,7 +294,7 @@ export default function CateringOrderScreen() {
               />
             ))}
           </ScrollView>
-        </>
+        
       )}
       {/* ONLINE + EMPTY */}
       {isOnline && !loading && filteredOrders.length === 0 && (

@@ -80,7 +80,7 @@ const DishManager = () => {
         dish_id: selectedDish,
         item_id: selectedItem,
       });
-      console.log("Created dish item:", res);
+   
       Toast.show({
         type: "success",
         text1: `${res.message || "Item added to dish successfully"}`,
@@ -89,17 +89,16 @@ const DishManager = () => {
       // refresh list
       await fetchDishItems(selectedDish);
       setSelectedItem(null);
-    } catch (err: any) {
-      console.log("Error adding item to dish:", err.message || err);
-      // Toast.show({
-      //   type: "error",
-      //   text1: "Failed to add item",
-      //   text2:
-      //     err?.response?.data?.message ||
-      //     err?.message ||
-      //     "Something went wrong",
-      // });
-    }
+    }catch (err: any) {
+  const message =
+    err?.response?.data?.message || "Something went wrong";
+
+  Toast.show({
+    type: "error",
+    text1: "Failed to add item",
+    text2: message,
+  });
+}
   };
   return (
     <GradientScreen>
@@ -435,6 +434,7 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     marginBottom: 12,
+    marginTop: 12,
     alignItems: "center",
   },
 
@@ -459,7 +459,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     padding: 12,
-    backgroundColor: "#fff",
   },
 
   emptyContainer: {
@@ -483,7 +482,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#e5e7eb",
     marginRight: 8,
-    marginBottom: 4, // 🔥 reduce this
+    marginVertical: 4, // 🔥 reduce this
     maxWidth: 140,
     alignSelf: "flex-start", // 🔥 important
   },
@@ -555,14 +554,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: "#e5e7eb",
-    marginRight: 8,
-    maxWidth: 140, // 🔥 prevents breaking
-  },
 
   chipText: {
     fontSize: 13,

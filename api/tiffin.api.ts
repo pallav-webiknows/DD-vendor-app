@@ -4,10 +4,21 @@ import { ENDPOINTS } from "./endpoints";
 export const tiffinApi = {
   /* ================= TIFFIN ================= */
   createTiffin: (payload: any) =>
-    api.post(ENDPOINTS.TIFFIN_FLOW.TIFFIN.CREATE, payload),
+    api.post(ENDPOINTS.TIFFIN_FLOW.TIFFIN.CREATE, payload,
+        {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+    ),
 
   updateTiffin: (id: number, payload: any) =>
-    api.put(ENDPOINTS.TIFFIN_FLOW.TIFFIN.UPDATE(id), payload),
+    api.put(ENDPOINTS.TIFFIN_FLOW.TIFFIN.UPDATE(id), payload,
+       {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 
   deleteTiffin: (id: number) =>
     api.delete(ENDPOINTS.TIFFIN_FLOW.TIFFIN.DELETE(id)),
