@@ -187,7 +187,7 @@ export const ENDPOINTS = {
     },
 
     ITEM_TYPE: {
-      CREATE: `/api/vendor/tiffin/item/type/create`,
+      CREATE: `vendor/tiffin/item/type/create`,
     },
 
     ORDER: {
