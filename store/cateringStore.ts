@@ -216,9 +216,7 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
   fetchOrderHistory: async (params) => {
     try {
       set({ loading: true });
-
       const res = await cateringApi.getCateringOrderHistory(params);
-
       set({ orders: res.data?.data || [], loading: false });
     } catch (err: any) {
       set({ error: err.message, loading: false });

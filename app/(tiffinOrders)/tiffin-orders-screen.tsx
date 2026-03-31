@@ -16,146 +16,112 @@ import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
-import { useCateringStore } from "@/store/cateringStore";
 import TiffinOrderCard from "@/components/OrdersFlow/TiffinOrderFlow/TiffinOrderCard";
-const fakeOrders = [
-  {
-    orderId: "68424105605",
-    name: "Mini Lunch Thali",
-    startDate: "1 May 2025",
-    endDate: "25 May 2025",
-    time: "11:30 AM to 4:00 PM",
-    mealType: "Lunch",
-    price: 1200,
-    people: 2,
-    totalAmount: 1200,
-    customer: "Nupur kadam",
-    days: 15,
-    canPause: true,
-    status: "active",
+import { useTiffinStore } from "@/store/tiffinStore";
 
-    menu: [
-      {
-        title: "Roti/ Paratha/ Poori",
-      },
-      {
-        title: "Bhaji",
-        items: [
-          { day: "Monday", name: "Mixed Vegetable Bhaji" },
-          { day: "Tuesday", name: "Spicy Potato Bhaji" },
-          { day: "Wednesday", name: "Paneer Bhaji" },
-          { day: "Thursday", name: "Spinach & Cheese Bhaji" },
-          { day: "Friday", name: "Cauliflower Bhaji" },
-          { day: "Saturday", name: "Dal Fry" },
-          { day: "Sunday", name: "Veg Kolhapuri" },
-        ],
-      },
-      {
-        title: "Rice & Dal",
-        items: [{ day: "Daily", name: "Jeera Rice + Dal Tadka" }],
-      },
-      {
-        title: "Salad",
-      },
-    ],
-  },
+const capitalize = (str) =>
+  str?.charAt(0).toUpperCase() + str?.slice(1);
 
-  {
-    orderId: "68424105606",
-    name: "Dinner Deluxe Plan",
-    startDate: "5 May 2025",
-    endDate: "30 May 2025",
-    time: "7:00 PM to 10:00 PM",
-    mealType: "Dinner",
-    price: 1500,
-    people: 2,
-    totalAmount: 1500,
-    customer: "Rahul Shah",
-    days: 10,
-    canPause: true,
-    status: "paused",
+const formatOrderForCard = (item) => {
+  const start = new Date(item.from_date);
+  const end = new Date(item.to_date);
+  const formatDate = (date) =>
+    new Date(date).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
-    menu: [
-      {
-        title: "Chapati / Butter Roti",
-      },
-      {
-        title: "Main Course",
-        items: [
-          { day: "Monday", name: "Paneer Butter Masala" },
-          { day: "Tuesday", name: "Chole Masala" },
-          { day: "Wednesday", name: "Mix Veg Curry" },
-          { day: "Thursday", name: "Dal Makhani" },
-          { day: "Friday", name: "Kadai Paneer" },
-          { day: "Saturday", name: "Veg Handi" },
-          { day: "Sunday", name: "Special Paneer Lababdar" },
-        ],
-      },
-      {
-        title: "Rice",
-        items: [{ day: "Daily", name: "Steamed Rice" }],
-      },
-      {
-        title: "Dessert",
-        items: [{ day: "Alternate Days", name: "Gulab Jamun / Halwa" }],
-      },
-    ],
-  },
+  const formatTime = (time) => {
+    if (!time) return "";
+    const [h, m] = time.split(":");
+    const hour = Number(h);
+    const suffix = hour >= 12 ? "PM" : "AM";
+    const formattedHour = hour % 12 || 12;
+    return `${formattedHour}:${m} ${suffix}`;
+  };
 
-  {
-    orderId: "68424105607",
-    name: "Healthy Breakfast Plan",
-    startDate: "10 May 2025",
-    endDate: "20 May 2025",
-    time: "8:00 AM to 10:00 AM",
-    mealType: "Breakfast",
-    price: 800,
-    people: 1,
-    totalAmount: 800,
-    customer: "Amit Patel",
-    days: 5,
-    canPause: false,
-    status: "pending",
+  const days =
+    Math.max(
+      1,
+      Math.ceil((end - start) / (1000 * 60 * 60 * 24))
+    );
 
-    menu: [
-      {
-        title: "Breakfast Items",
-        items: [
-          { day: "Monday", name: "Poha + Tea" },
-          { day: "Tuesday", name: "Upma + Coffee" },
-          { day: "Wednesday", name: "Aloo Paratha + Curd" },
-          { day: "Thursday", name: "Idli Sambhar" },
-          { day: "Friday", name: "Dosa + Chutney" },
-          { day: "Saturday", name: "Sandwich + Juice" },
-          { day: "Sunday", name: "Puri Bhaji" },
-        ],
-      },
-      {
-        title: "Add-ons",
-        items: [{ day: "Optional", name: "Boiled Eggs / Fruit Bowl" }],
-      },
-    ],
-  },
-];
+  return {
+    id: item.order_id,
+    orderId: item.tiffin_order_id,
+
+    name: capitalize(item.tiffin_name),
+    customer: item.customer_name,
+
+    startDate: formatDate(item.from_date),
+    endDate: formatDate(item.to_date),
+
+    time: `${formatTime(item.time_slot_start)} - ${formatTime(
+      item.time_slot_end
+    )}`,
+
+    price: Number(item.tiffin_price),
+    people: item.people,
+    totalAmount: Number(item.total_payment),
+
+    status: item.subscription_status,
+    paymentStatus: item.payment_status,
+
+    mealType: capitalize(item.tiffin_type),
+    isVeg: item.is_veg === 1,
+
+    days: item.is_subscription_order ? days : null,
+
+    menu: formatMenu(item),
+  };
+};
+
+const formatMenu = (item) => {
+  const sections = [];
+
+  // ✅ Static Items (no need for "Varies/Daily")
+  if (item.tiffin_items?.length) {
+    sections.push({
+      title: "Items",
+      items: item.tiffin_items.map((i) => ({
+        name: i.item_name,
+      })),
+    });
+  }
+
+  // ✅ Day-wise items (main UI part)
+  if (item.tiffin_item_types?.length) {
+    sections.push({
+      title: "Weekly Menu",
+      items: item.tiffin_item_types.map((i) => ({
+        name: i.item_name,
+        day: capitalize(i.day),
+      })),
+    });
+  }
+
+  return sections;
+};
 /* ================= STATUS MAP ================= */
 
 const STATUS_MAP = {
-  pending: ["pending"],
-  active: ["active"],
+  active: ["active", "pending"],
   paused: ["paused"],
+  closed: ["closed", "cancelled"],
 };
+
 
 export default function TiffinOrdersScreen() {
   const [branch, setBranch] = useState<any>(null);
   const [isOnline, setIsOnline] = useState(false);
-  const [activeTab, setActiveTab] = useState<"pending" | "active" | "paused">(
-    "active",
+  const [activeTab, setActiveTab] = useState<"closed" | "active" | "paused">("active"
   );
-  const [loading, setLoading] = useState(false);
+
   const [refreshing, setRefreshing] = useState(false);
 
   const { user } = useAuthStore();
-
+  const { fetchHistory, history, loading } = useTiffinStore();
   useEffect(() => {
     const loadBranch = async () => {
       const storedBranch = await getBranch();
@@ -169,28 +135,52 @@ export default function TiffinOrdersScreen() {
     };
 
     loadBranch();
+    return () => {
+      disconnectVendorSocket();
+    };
   }, []);
 
+ useEffect(() => {
+  fetchHistory();
+}, [activeTab, fetchHistory]);
+
   /* ================= FILTER ================= */
-
   const filteredOrders = useMemo(() => {
-    return fakeOrders.filter((order) =>
-      STATUS_MAP[activeTab].includes(order.status),
-    );
-  }, [activeTab]);
+    if (!history) return [];
 
+    const allowed = STATUS_MAP[activeTab] || [];
+
+    return history.filter((o) =>
+      allowed.includes(o.subscription_status)
+    );
+  }, [history, activeTab]);
+
+
+  const formattedOrders = useMemo(() => {
+    return filteredOrders.map(formatOrderForCard);
+  }, [filteredOrders]);
   /* ================= COUNTS ================= */
 
-  const tabCounts = {
-    pending: fakeOrders.filter((o) => o.status === "pending").length,
-    active: fakeOrders.filter((o) => o.status === "active").length,
-    paused: fakeOrders.filter((o) => o.status === "paused").length,
-  };
+  const tabCounts = useMemo(() => {
+    return {
+      active: history?.filter((o) =>
+        STATUS_MAP.active.includes(o.subscription_status)
+      ).length || 0,
+
+      paused: history?.filter((o) =>
+        STATUS_MAP.paused.includes(o.subscription_status)
+      ).length || 0,
+
+      closed: history?.filter((o) =>
+        STATUS_MAP.closed.includes(o.subscription_status)
+      ).length || 0,
+    };
+  }, [history]);
 
   const tabs = [
-    { key: "active", label: "On Going" },
-    { key: "pending", label: "New" },
+    { key: "active", label: "Ongoing" },
     { key: "paused", label: "Paused" },
+    { key: "closed", label: "Closed" },
   ];
 
   const MarkOnlineStatus = async (online: boolean) => {
@@ -225,14 +215,9 @@ export default function TiffinOrdersScreen() {
   };
 
   const onRefresh = async () => {
-    if (!branch?.id) return;
-
     setRefreshing(true);
 
-    await fetchOrders({
-      type: "catering",
-      branch_id: branch.id,
-    });
+    await fetchHistory();
 
     setRefreshing(false);
   };
@@ -306,7 +291,7 @@ export default function TiffinOrdersScreen() {
         </View>
       )}
       {/* ONLINE + ORDERS */}
-      {isOnline && !loading && (
+      {isOnline && !loading && filteredOrders.length > 0 && (
         <>
           <ScrollView
             style={{ flex: 1 }}
@@ -325,12 +310,8 @@ export default function TiffinOrdersScreen() {
               />
             }
           >
-            {filteredOrders.map((order) => (
-              <TiffinOrderCard
-                key={order.orderId}
-                order={order}
-                branchDetails={branch}
-              />
+            {formattedOrders.map((order) => (
+              <TiffinOrderCard key={`${order.id}-${order.orderId}`} order={order} />
             ))}
           </ScrollView>
         </>

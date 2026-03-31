@@ -42,4 +42,8 @@ export const tiffinApi = {
 
   getTiffinOrderHistory: (params?: any) =>
     api.get(ENDPOINTS.TIFFIN_FLOW.ORDER.HISTORY, { params }),
+  pauseSubscription: (payload: any) =>
+    api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.PAUSE_ORDER, payload), 
+  resumeSubscription: (payload: any) =>
+    api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.RESUME_ORDER, payload),
 };

@@ -133,17 +133,31 @@ updateTiffin: async (id, payload) => {
     }
   },
 
-  fetchHistory: async (params) => {
-    try {
-      set({ loading: true });
+  fetchHistory: async (params?: {
+  status?: string;
+  page?: number;
+  limit?: number;
+  from_date?: string;
+  to_date?: string;
+}) => {
+  try {
+    set({ loading: true });
 
-      const res = await tiffinApi.getTiffinOrderHistory(params);
+     const res = await tiffinApi.getTiffinOrderHistory({
+      status: params?.status,
+      page: params?.page || 1,
+      limit: params?.limit || 10,
+      from_date: params?.from_date,
+      to_date: params?.to_date,
+    });
 
-      set({ history: res.data?.data || [], loading: false });
-    } catch (err: any) {
-      set({ error: err.message, loading: false });
-    }
-  },
+  set({ history: res.data?.data || [], loading: false });
+  } catch (e) {
+    console.log("fetchHistory error", e);
+  } finally {
+    set({ loading: false });
+  }
+},
 
   tiffinOrderDecision: async (payload) => {
     try {
