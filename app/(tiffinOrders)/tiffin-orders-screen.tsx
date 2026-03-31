@@ -6,7 +6,6 @@ import {
   Switch,
   Image,
   TouchableOpacity,
-  useWindowDimensions,
   ScrollView,
   ActivityIndicator,
   RefreshControl,
@@ -19,8 +18,7 @@ import { useAuthStore } from "@/store/auth.store";
 import TiffinOrderCard from "@/components/OrdersFlow/TiffinOrderFlow/TiffinOrderCard";
 import { useTiffinStore } from "@/store/tiffinStore";
 
-const capitalize = (str) =>
-  str?.charAt(0).toUpperCase() + str?.slice(1);
+const capitalize = (str) => str?.charAt(0).toUpperCase() + str?.slice(1);
 
 const formatOrderForCard = (item) => {
   const start = new Date(item.from_date);
@@ -41,11 +39,7 @@ const formatOrderForCard = (item) => {
     return `${formattedHour}:${m} ${suffix}`;
   };
 
-  const days =
-    Math.max(
-      1,
-      Math.ceil((end - start) / (1000 * 60 * 60 * 24))
-    );
+  const days = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
 
   return {
     id: item.order_id,
@@ -58,7 +52,7 @@ const formatOrderForCard = (item) => {
     endDate: formatDate(item.to_date),
 
     time: `${formatTime(item.time_slot_start)} - ${formatTime(
-      item.time_slot_end
+      item.time_slot_end,
     )}`,
 
     price: Number(item.tiffin_price),
@@ -111,11 +105,11 @@ const STATUS_MAP = {
   closed: ["closed", "cancelled"],
 };
 
-
 export default function TiffinOrdersScreen() {
   const [branch, setBranch] = useState<any>(null);
   const [isOnline, setIsOnline] = useState(false);
-  const [activeTab, setActiveTab] = useState<"closed" | "active" | "paused">("active"
+  const [activeTab, setActiveTab] = useState<"closed" | "active" | "paused">(
+    "active",
   );
 
   const [refreshing, setRefreshing] = useState(false);
@@ -135,14 +129,11 @@ export default function TiffinOrdersScreen() {
     };
 
     loadBranch();
-    return () => {
-      disconnectVendorSocket();
-    };
   }, []);
 
- useEffect(() => {
-  fetchHistory();
-}, [activeTab, fetchHistory]);
+  useEffect(() => {
+    fetchHistory();
+  }, [activeTab, fetchHistory]);
 
   /* ================= FILTER ================= */
   const filteredOrders = useMemo(() => {
@@ -150,11 +141,8 @@ export default function TiffinOrdersScreen() {
 
     const allowed = STATUS_MAP[activeTab] || [];
 
-    return history.filter((o) =>
-      allowed.includes(o.subscription_status)
-    );
+    return history.filter((o) => allowed.includes(o.subscription_status));
   }, [history, activeTab]);
-
 
   const formattedOrders = useMemo(() => {
     return filteredOrders.map(formatOrderForCard);
@@ -163,17 +151,20 @@ export default function TiffinOrdersScreen() {
 
   const tabCounts = useMemo(() => {
     return {
-      active: history?.filter((o) =>
-        STATUS_MAP.active.includes(o.subscription_status)
-      ).length || 0,
+      active:
+        history?.filter((o) =>
+          STATUS_MAP.active.includes(o.subscription_status),
+        ).length || 0,
 
-      paused: history?.filter((o) =>
-        STATUS_MAP.paused.includes(o.subscription_status)
-      ).length || 0,
+      paused:
+        history?.filter((o) =>
+          STATUS_MAP.paused.includes(o.subscription_status),
+        ).length || 0,
 
-      closed: history?.filter((o) =>
-        STATUS_MAP.closed.includes(o.subscription_status)
-      ).length || 0,
+      closed:
+        history?.filter((o) =>
+          STATUS_MAP.closed.includes(o.subscription_status),
+        ).length || 0,
     };
   }, [history]);
 
@@ -187,8 +178,6 @@ export default function TiffinOrdersScreen() {
     if (!branch?.id) return;
 
     try {
-      setLoading(true);
-
       await vendorOrderApi.setVendorOnlineStatus(online, branch.id);
 
       const updatedBranch = {
@@ -209,8 +198,6 @@ export default function TiffinOrdersScreen() {
       }
     } catch (error) {
       console.log("Error updating online status:", error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -311,7 +298,10 @@ export default function TiffinOrdersScreen() {
             }
           >
             {formattedOrders.map((order) => (
-              <TiffinOrderCard key={`${order.id}-${order.orderId}`} order={order} />
+              <TiffinOrderCard
+                key={`${order.id}-${order.orderId}`}
+                order={order}
+              />
             ))}
           </ScrollView>
         </>

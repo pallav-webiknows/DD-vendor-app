@@ -4,17 +4,14 @@ import { ENDPOINTS } from "./endpoints";
 export const tiffinApi = {
   /* ================= TIFFIN ================= */
   createTiffin: (payload: any) =>
-    api.post(ENDPOINTS.TIFFIN_FLOW.TIFFIN.CREATE, payload,
-        {
+    api.post(ENDPOINTS.TIFFIN_FLOW.TIFFIN.CREATE, payload, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
-    }
-    ),
+    }),
 
   updateTiffin: (id: number, payload: any) =>
-    api.put(ENDPOINTS.TIFFIN_FLOW.TIFFIN.UPDATE(id), payload,
-       {
+    api.put(ENDPOINTS.TIFFIN_FLOW.TIFFIN.UPDATE(id), payload, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
@@ -43,7 +40,7 @@ export const tiffinApi = {
   getTiffinOrderHistory: (params?: any) =>
     api.get(ENDPOINTS.TIFFIN_FLOW.ORDER.HISTORY, { params }),
   pauseSubscription: (payload: any) =>
-    api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.PAUSE_ORDER, payload), 
+    api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.PAUSE_ORDER, payload),
   resumeSubscription: (payload: any) =>
     api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.RESUME_ORDER, payload),
 };

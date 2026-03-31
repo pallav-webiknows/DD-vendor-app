@@ -56,10 +56,10 @@ export const useTiffinStore = create<TiffinStore>((set, get) => ({
 
   /* ================= TIFFIN ================= */
 
-  fetchTiffins: async (branchId) => {
+  fetchTiffins: async (vendorId) => {
     try {
       set({ loading: true, error: null });
-      const res = await tiffinApi.getTiffins(branchId);
+      const res = await tiffinApi.getTiffins(vendorId);
       set({ tiffins: res.data?.data || [], loading: false });
     } catch (err: any) {
       set({ error: err.message, loading: false });
@@ -157,30 +157,30 @@ export const useTiffinStore = create<TiffinStore>((set, get) => ({
   },
 
   fetchHistory: async (params?: {
-  status?: string;
-  page?: number;
-  limit?: number;
-  from_date?: string;
-  to_date?: string;
-}) => {
-  try {
-    set({ loading: true });
+    status?: string;
+    page?: number;
+    limit?: number;
+    from_date?: string;
+    to_date?: string;
+  }) => {
+    try {
+      set({ loading: true });
 
-     const res = await tiffinApi.getTiffinOrderHistory({
-      status: params?.status,
-      page: params?.page || 1,
-      limit: params?.limit || 10,
-      from_date: params?.from_date,
-      to_date: params?.to_date,
-    });
+      const res = await tiffinApi.getTiffinOrderHistory({
+        status: params?.status,
+        page: params?.page || 1,
+        limit: params?.limit || 10,
+        from_date: params?.from_date,
+        to_date: params?.to_date,
+      });
 
-  set({ history: res.data?.data || [], loading: false });
-  } catch (e) {
-    console.log("fetchHistory error", e);
-  } finally {
-    set({ loading: false });
-  }
-},
+      set({ history: res.data?.data || [], loading: false });
+    } catch (e) {
+      console.log("fetchHistory error", e);
+    } finally {
+      set({ loading: false });
+    }
+  },
 
   tiffinOrderDecision: async (payload) => {
     try {

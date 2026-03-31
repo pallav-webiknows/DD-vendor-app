@@ -18,6 +18,7 @@ import FoodCard from "@/components/common/FoodCard";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import Toast from "react-native-toast-message";
 import { useTiffinStore } from "@/store/tiffinStore";
+import { useAuthStore } from "@/store/auth.store";
 
 /* ================= BASE URL ================= */
 const BASE_URL = "https://dd-backend.webiknows.cloud/";
@@ -26,11 +27,10 @@ const BASE_URL = "https://dd-backend.webiknows.cloud/";
 
 const ManageDishScreen = () => {
   const { fetchTiffins, tiffins, loading, deleteTiffin } = useTiffinStore();
-
+  const { user } = useAuthStore();
   const [searchText, setSearchText] = useState("");
   const [mealType, setMealType] = useState("all");
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  /* ================= FILTER TABS ================= */
 
   const mealTabs = [
     { key: "all", title: "All" },
@@ -38,28 +38,26 @@ const ManageDishScreen = () => {
     { key: "dinner", title: "Dinner" },
   ];
 
-  /* ================= FETCH ================= */
-
   useFocusEffect(
     React.useCallback(() => {
-      const params: any = {};
-
-      if (mealType !== "all") params.type = mealType;
-      fetchTiffins(14);
-    }, [mealType]),
+      if (user?.id) {
+        fetchTiffins(user.id);
+      }
+    }, [user?.id]),
   );
 
-  /* ================= SEARCH ================= */
-
   const filteredData = useMemo(() => {
-    if (!searchText.trim()) return tiffins;
-
-    return tiffins.filter((item: any) =>
-      item?.tiffin_name?.toLowerCase().includes(searchText.toLowerCase()),
-    );
-  }, [tiffins, searchText]);
-
-  /* ================= IMAGE FIX ================= */
+    let data = tiffins;
+    if (mealType !== "all") {
+      data = data.filter((item: any) => item.type?.toLowerCase() === mealType);
+    }
+    if (searchText.trim()) {
+      data = data.filter((item: any) =>
+        item?.tiffin_name?.toLowerCase().includes(searchText.toLowerCase()),
+      );
+    }
+    return data;
+  }, [tiffins, searchText, mealType]);
 
   const getImageUrl = (path: string) => {
     if (!path) return undefined;
@@ -70,17 +68,13 @@ const ManageDishScreen = () => {
 
   const handleDelete = async () => {
     if (!deleteId) return;
-
     try {
       await deleteTiffin(deleteId);
-
       Toast.show({
         type: "success",
-        text1: "Dish deleted",
+        text1: "Tiffin Plan Deleted",
       });
-
-      // refetch
-      fetchTiffins(14);
+      fetchTiffins(user?.id);
     } catch (err: any) {
       Toast.show({
         type: "error",
@@ -97,7 +91,6 @@ const ManageDishScreen = () => {
   return (
     <GradientScreen>
       <CommonHeader title="Manege Tiffin Plan" />
-
       <View style={styles.container}>
         <SearchBar
           showMicIcon={false}
@@ -105,7 +98,6 @@ const ManageDishScreen = () => {
           value={searchText}
           onChangeText={setSearchText}
         />
-
         <UnderLinedTabBar
           tabs={mealTabs}
           activeKey={mealType}
@@ -130,7 +122,7 @@ const ManageDishScreen = () => {
                     : undefined
                 }
                 title={item?.tiffin_name}
-                description={`${item.type}`}
+                description={`${item.type.toUpperCase()} • ${item.is_veg ? "Veg" : "Non-Veg"}`}
                 price={Number(item.price)}
                 rating={Number(item.rating || 0)}
                 primaryActionText="Edit"

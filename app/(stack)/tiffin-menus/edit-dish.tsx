@@ -30,7 +30,7 @@ const EditDishScreen = () => {
   const { item } = useLocalSearchParams<{ item: string }>();
   const parsedItem = item ? JSON.parse(item) : null;
 
-  const { updateTiffin,loading} = useTiffinStore();
+  const { updateTiffin, loading } = useTiffinStore();
 
   const [values, setValues] = useState({
     name: "",
@@ -51,8 +51,8 @@ const EditDishScreen = () => {
       availability: parsedItem.is_available ? "in_stock" : "out_of_stock",
       image: parsedItem.image_url
         ? {
-          uri: BASE_URL + parsedItem.image_url.replace(/\\/g, "/"),
-        }
+            uri: BASE_URL + parsedItem.image_url.replace(/\\/g, "/"),
+          }
         : null,
     });
   }, []);
@@ -61,7 +61,6 @@ const EditDishScreen = () => {
     { label: "Lunch", value: "lunch" },
     { label: "Dinner", value: "dinner" },
   ];
-
 
   /* ================= VALIDATION ================= */
   const validate = () => {
@@ -83,29 +82,27 @@ const EditDishScreen = () => {
     try {
       const formData = new FormData();
 
-      formData.append("name", values.name);
+      formData.append("tiffin_name", values.name);
       formData.append("price", values.price);
       formData.append("is_veg", values.isVeg ? "1" : "0");
       formData.append("type", values.mealType!.value);
       formData.append(
         "is_available",
-        values.availability === "in_stock" ? "true" : "false"
+        values.availability === "in_stock" ? "true" : "false",
       );
-
       // only send new image
       if (values.image?.uri && !values.image.uri.includes("http")) {
-        formData.append("dish_image", {
+        formData.append("tiffin_image", {
           uri: values.image.uri,
-          name: "dish.jpg",
+          name: "tiffin-plan.jpg",
           type: "image/jpeg",
         } as any);
       }
-
       await updateTiffin(parsedItem.id, formData);
 
       Toast.show({
         type: "success",
-        text1: "Dish updated",
+        text1: "Tiffin plan Updated",
       });
 
       router.back();
@@ -140,9 +137,7 @@ const EditDishScreen = () => {
               label="Price (₹)"
               value={values.price}
               keyboardType="number-pad"
-              onChange={(text) =>
-                setValues({ ...values, price: text })
-              }
+              onChange={(text) => setValues({ ...values, price: text })}
             />
           </View>
 
@@ -153,9 +148,7 @@ const EditDishScreen = () => {
             <CommonDropdown
               value={values.mealType}
               options={mealOptions}
-              onSelect={(val) =>
-                setValues({ ...values, mealType: val })
-              }
+              onSelect={(val) => setValues({ ...values, mealType: val })}
             />
           </View>
 
@@ -167,9 +160,7 @@ const EditDishScreen = () => {
               <Text>Veg Dish</Text>
               <Switch
                 value={values.isVeg}
-                onValueChange={(val) =>
-                  setValues({ ...values, isVeg: val })
-                }
+                onValueChange={(val) => setValues({ ...values, isVeg: val })}
               />
             </View>
 
@@ -177,9 +168,7 @@ const EditDishScreen = () => {
               {["in_stock", "out_of_stock"].map((v) => (
                 <TouchableOpacity
                   key={v}
-                  onPress={() =>
-                    setValues({ ...values, availability: v })
-                  }
+                  onPress={() => setValues({ ...values, availability: v })}
                   style={[
                     styles.toggleButton,
                     values.availability === v && styles.activeToggle,
@@ -197,13 +186,17 @@ const EditDishScreen = () => {
 
             <UploadButton
               label="Update Image"
-              onPick={(img) =>
-                setValues({ ...values, image: img })
-              }
+              bgColor={Colors.lightBackground}
+              textColor={Colors.primary}
+              iconColor={Colors.primary}
+              onPick={(img) => setValues({ ...values, image: img })}
             />
 
             {values.image?.uri && (
-              <Image source={{ uri: values.image.uri }} style={styles.preview} />
+              <Image
+                source={{ uri: values.image.uri }}
+                style={styles.preview}
+              />
             )}
           </View>
 
@@ -234,7 +227,6 @@ const styles = StyleSheet.create({
   cardSection: {
     marginBottom: 12,
     borderRadius: 12,
- 
   },
 
   sectionTitle: {

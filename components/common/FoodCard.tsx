@@ -72,14 +72,14 @@ export default function FoodCard({
           </View>
 
           <View>
-<View style={styles.ratingRow}>
-  <View style={styles.iconWrapper}>
-    <Ionicons name="star" size={14} color={Colors.primary} />
-  </View>
+            <View style={styles.ratingRow}>
+              <View style={styles.iconWrapper}>
+                <Ionicons name="star" size={14} color={Colors.primary} />
+              </View>
 
-  <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
-  <Text style={styles.ratingCount}>({ratingCount})</Text>
-</View>
+              <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+              <Text style={styles.ratingCount}>({ratingCount})</Text>
+            </View>
 
             <View style={styles.actions}>
               <TouchableOpacity onPress={onSecondaryPress}>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   left: {
     flex: 3,
     backgroundColor: Colors.lightBackground,
-    padding: 10,
+    padding: 12,
     alignItems: "center",
     justifyContent: "space-between",
     borderRadius: 16,
@@ -125,6 +125,9 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     resizeMode: "cover",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.primary,
   },
 
   badge: {
@@ -132,6 +135,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
+    marginTop: 6,
   },
 
   badgeText: {
@@ -190,34 +194,35 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     lineHeight: Typography.h2,
     color: Colors.gray600,
+    fontFamily: fontStyle.medium,
   },
 
-ratingRow: {
-  flexDirection: "row",
-  alignItems: "center",
-},
-iconWrapper: {
-  justifyContent: "center",
-  alignItems: "center",
-  marginRight: 4,
-},
-star: {
-  marginRight: 4,
-},
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  iconWrapper: {
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 4,
+  },
+  star: {
+    marginRight: 4,
+  },
 
-ratingText: {
-  fontSize: 14,
-   marginTop: 1, 
-  fontFamily: fontStyle.medium,
-  color: Colors.primary,
-  marginRight: 4,
-  lineHeight: 16, // 👈 important
-},
+  ratingText: {
+    fontSize: 14,
+    marginTop: 1,
+    fontFamily: fontStyle.medium,
+    color: Colors.primary,
+    marginRight: 4,
+    lineHeight: 16, // 👈 important
+  },
 
-ratingCount: {
-  fontSize: 13,
-  color: Colors.gray600,
-},
+  ratingCount: {
+    fontSize: 13,
+    color: Colors.gray600,
+  },
 
   actions: {
     flexDirection: "row",

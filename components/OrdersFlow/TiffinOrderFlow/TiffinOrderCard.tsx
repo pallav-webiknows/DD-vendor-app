@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   View,
@@ -16,29 +15,39 @@ import ConfirmModal from "@/components/ui/ConfirmModel";
 import { vendorOrderApi } from "@/api/orderFlow";
 import { tiffinApi } from "@/api/tiffin.api";
 import Toast from "react-native-toast-message";
-
+import DateTimePicker from "@react-native-community/datetimepicker";
 const TiffinOrderCard = ({ order, onRefresh }) => {
   const [showMenu, setShowMenu] = useState(false);
 
-  const [actionType, setActionType] = useState<
-    "pause" | "resume" | null
-  >(null);
-  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(
-    null
-  );
+  const [actionType, setActionType] = useState<"pause" | "resume" | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   const [pauseReason, setPauseReason] = useState("");
   const [pauseTillDate, setPauseTillDate] = useState("");
-
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(false);
-
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const resetState = () => {
     setActionType(null);
     setSelectedOrderId(null);
     setPauseReason("");
     setPauseTillDate("");
+    setSelectedDate(null);
   };
+  const displayDate = selectedDate
+    ? selectedDate.toLocaleDateString("en-IN")
+    : "";
 
+  const today = new Date();
+  const selected = new Date(pauseTillDate);
+
+  if (selected < today) {
+    Toast.show({
+      type: "error",
+      text1: "Please select a date in the future",
+    });
+    return;
+  }
   const handleConfirm = async () => {
     if (!selectedOrderId) return;
 
@@ -56,27 +65,27 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
 
         setLoading(true);
 
-      const res=  await tiffinApi.pauseSubscription({
+        const res = await tiffinApi.pauseSubscription({
           tiffin_order_id: selectedOrderId,
           pause_reason: pauseReason,
           pause_end_date: pauseTillDate,
         });
-             Toast.show({
-               type: "success",
-               text1: `${res?.data.message}`,
-             });
+        Toast.show({
+          type: "success",
+          text1: `${res?.data.message}`,
+        });
       }
 
       if (actionType === "resume") {
         setLoading(true);
 
-     const res=   await tiffinApi.resumeSubscription  ({
+        const res = await tiffinApi.resumeSubscription({
           tiffin_order_id: selectedOrderId,
         });
         Toast.show({
-               type: "success",
-               text1: `${res?.data.message}`,
-             });
+          type: "success",
+          text1: `${res?.data.message}`,
+        });
       }
       onRefresh?.();
     } catch (e) {
@@ -158,8 +167,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
         </View>
 
         <Text style={styles.price}>
-          ₹{order.price}{" "}
-          <Text style={styles.small}>for {order.people}</Text>
+          ₹{order.price} <Text style={styles.small}>for {order.people}</Text>
         </Text>
       </View>
 
@@ -169,8 +177,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
       {/* FOOTER */}
       <View style={styles.rowBetween}>
         <Text style={styles.footerText}>
-          Ordered By{" "}
-          <Text style={styles.highlight}>{order.customer}</Text>
+          Ordered By <Text style={styles.highlight}>{order.customer}</Text>
         </Text>
 
         <Text style={styles.total}>₹{order.totalAmount}</Text>
@@ -211,14 +218,14 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
                 style={styles.input}
               />
 
-              <TextInput
-                placeholder="Pause till (YYYY-MM-DD)"
-                value={pauseTillDate}
-                onChangeText={setPauseTillDate}
-                style={styles.input}
-                keyboardType="numeric"
-              />
-
+              <Pressable onPress={() => setShowDatePicker(true)}>
+                <TextInput
+                  placeholder="Pause till date"
+                  value={displayDate}
+                  editable={false}
+                  style={styles.input}
+                />
+              </Pressable>
               <View style={styles.rowBetween}>
                 <TouchableOpacity onPress={resetState}>
                   <Text>Cancel</Text>
@@ -228,9 +235,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
                   {loading ? (
                     <ActivityIndicator color={Colors.brandRed} />
                   ) : (
-                    <Text style={{ color: Colors.brandRed }}>
-                      Pause
-                    </Text>
+                    <Text style={{ color: Colors.brandRed }}>Pause</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -238,6 +243,26 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
           </View>
         </Modal>
       ) : null}
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={selectedDate || new Date()}
+          mode="date"
+          display="default"
+          minimumDate={new Date()}
+          onChange={(event, date) => {
+            setShowDatePicker(false);
+
+            if (date) {
+              setSelectedDate(date);
+
+              // ✅ API format
+              const apiDate = date.toISOString().split("T")[0];
+              setPauseTillDate(apiDate);
+            }
+          }}
+        />
+      )}
     </View>
   );
 };
@@ -246,13 +271,7 @@ export default TiffinOrderCard;
 
 /* ================= MENU MODAL ================= */
 
-const TiffinMenuModal = ({
-  visible,
-  onClose,
-  menu,
-  title,
-  mealType,
-}) => {
+const TiffinMenuModal = ({ visible, onClose, menu, title, mealType }) => {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   if (!menu) return null;
@@ -273,13 +292,9 @@ const TiffinMenuModal = ({
             <View key={index} style={styles.section}>
               <Pressable
                 style={styles.sectionHeader}
-                onPress={() =>
-                  setOpenIndex(openIndex === index ? null : index)
-                }
+                onPress={() => setOpenIndex(openIndex === index ? null : index)}
               >
-                <Text style={styles.sectionTitle}>
-                  • {section.title}
-                </Text>
+                <Text style={styles.sectionTitle}>• {section.title}</Text>
 
                 {section.items?.length > 0 && (
                   <Text style={styles.arrow}>
@@ -288,24 +303,19 @@ const TiffinMenuModal = ({
                 )}
               </Pressable>
 
-              {openIndex === index &&
-                section.items?.length > 0 && (
-                  <View style={styles.itemsContainer}>
-                    {section.items.map((item, i) => (
-                      <View key={i} style={styles.itemRow}>
-                        <Text style={styles.itemName}>
-                          {item.name}
-                        </Text>
+              {openIndex === index && section.items?.length > 0 && (
+                <View style={styles.itemsContainer}>
+                  {section.items.map((item, i) => (
+                    <View key={i} style={styles.itemRow}>
+                      <Text style={styles.itemName}>{item.name}</Text>
 
-                        {item.day && (
-                          <Text style={styles.itemDay}>
-                            {item.day}
-                          </Text>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                )}
+                      {item.day && (
+                        <Text style={styles.itemDay}>{item.day}</Text>
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           ))}
 
@@ -485,4 +495,3 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
 });
-

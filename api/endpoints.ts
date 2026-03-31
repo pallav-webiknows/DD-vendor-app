@@ -194,8 +194,8 @@ export const ENDPOINTS = {
       DECISION: `/api/vendor/order/tiffin/decision`,
       SUBSCRIPTION_LIST: `/api/vendor/tiffin/subscription/order`, // params: branch_id
       HISTORY: `vendor/tiffin/order/history`,
-      PAUSE_ORDER: `vendor/tiffin/subscription/pause`, 
-      RESUME_ORDER: `vendor/tiffin/subscription/resume`, 
+      PAUSE_ORDER: `vendor/tiffin/subscription/pause`,
+      RESUME_ORDER: `vendor/tiffin/subscription/resume`,
     },
   },
 };

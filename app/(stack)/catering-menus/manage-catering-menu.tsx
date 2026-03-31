@@ -15,6 +15,7 @@ import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { useCateringStore } from "@/store/cateringStore";
 import Toast from "react-native-toast-message";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { ScrollView } from "react-native-gesture-handler";
 
 const DishManager = () => {
   const [viewMode, setViewMode] = useState<"create" | "list">("create");
@@ -80,7 +81,7 @@ const DishManager = () => {
         dish_id: selectedDish,
         item_id: selectedItem,
       });
-   
+
       Toast.show({
         type: "success",
         text1: `${res.message || "Item added to dish successfully"}`,
@@ -89,16 +90,15 @@ const DishManager = () => {
       // refresh list
       await fetchDishItems(selectedDish);
       setSelectedItem(null);
-    }catch (err: any) {
-  const message =
-    err?.response?.data?.message || "Something went wrong";
+    } catch (err: any) {
+      const message = err?.response?.data?.message || "Something went wrong";
 
-  Toast.show({
-    type: "error",
-    text1: "Failed to add item",
-    text2: message,
-  });
-}
+      Toast.show({
+        type: "error",
+        text1: "Failed to add item",
+        text2: message,
+      });
+    }
   };
   return (
     <GradientScreen>
@@ -131,18 +131,19 @@ const DishManager = () => {
               numColumns={3}
               columnWrapperStyle={{ justifyContent: "space-between" }}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 120 }}
+              contentContainerStyle={{ paddingBottom: 140 }}
               ListHeaderComponent={
-                <>
-                  {/* CATEGORY */}
-                  <Text style={styles.label}>Category</Text>
-                  <FlatList
+                <View>
+                  {/* STEP 1 */}
+                  <Text style={styles.stepTitle}>Step 1: Select Category</Text>
+                  <ScrollView
                     horizontal
-                    data={categories}
-                    keyExtractor={(i) => String(i.id)}
                     showsHorizontalScrollIndicator={false}
-                    renderItem={({ item }) => (
+                    contentContainerStyle={{ paddingVertical: 6 }}
+                  >
+                    {categories.map((item: any) => (
                       <Chip
+                        key={item.id}
                         label={item.name}
                         active={selectedCategory === item.id}
                         onPress={() => {
@@ -150,53 +151,66 @@ const DishManager = () => {
                           setSelectedItem(null);
                         }}
                       />
-                    )}
-                  />
+                    ))}
+                  </ScrollView>
 
-                  {/* ITEM SEARCH */}
+                  {/* STEP 2 */}
+                  <Text style={styles.stepTitle}>
+                    Step 2: Search & Select Item
+                  </Text>
+
                   <SearchInput
-                    placeholder="Search items..."
+                    placeholder="🔍 Search items..."
                     value={itemSearch}
                     onChange={setItemSearch}
                   />
 
-                  {/* EMPTY STATES */}
                   {!selectedCategory && (
-                    <Empty text="👉 Select category to view items" />
+                    <Empty text="👉 Please select a category first" />
                   )}
 
                   {selectedCategory && filteredItems.length === 0 && (
-                    <Empty text="No items found" />
+                    <Empty text="No items found in this category" />
                   )}
 
-                  {/* DISH SEARCH */}
+                  {/* STEP 3 */}
+                  <Text style={styles.stepTitle}>Step 3: Select Dish</Text>
+
                   <SearchInput
-                    placeholder="Search dishes..."
+                    placeholder="🔍 Search dishes..."
                     value={dishSearch}
                     onChange={setDishSearch}
                   />
 
-                  {/* DISH */}
-                  <FlatList
+                  <ScrollView
                     horizontal
-                    data={filteredDishes}
-                    keyExtractor={(i) => String(i.id)}
                     showsHorizontalScrollIndicator={false}
-                    renderItem={({ item }) => (
+                    contentContainerStyle={{ paddingVertical: 6 }}
+                  >
+                    {filteredDishes.map((item: any) => (
                       <Chip
+                        key={item.id}
                         label={item.dish_name}
                         active={selectedDish === item.id}
                         onPress={() => setSelectedDish(item.id)}
                       />
-                    )}
-                  />
-                </>
+                    ))}
+                  </ScrollView>
+
+                  {/* SELECTION SUMMARY */}
+                  <View style={styles.summaryBox}>
+                    <Text style={styles.summaryText}>
+                      Selected: {selectedItem ? "1 item" : "No item selected"}
+                    </Text>
+                  </View>
+                </View>
               }
               renderItem={({ item }) => {
                 const isVeg = item.is_veg === 1;
-
+                console.log(item);
                 return (
                   <Pressable
+                    android_ripple={{ color: "#e5e7eb" }}
                     style={[
                       styles.gridCard,
                       selectedItem === item.id && styles.selectedCard,
@@ -212,11 +226,10 @@ const DishManager = () => {
                     </Text>
 
                     <Text
-                      style={{
-                        fontSize: 11,
-                        color: isVeg ? "green" : "red",
-                        marginTop: 4,
-                      }}
+                      style={[
+                        styles.foodType,
+                        { color: isVeg ? "green" : "red" },
+                      ]}
                     >
                       {isVeg ? "Veg 🟢" : "Non-Veg 🔴"}
                     </Text>
@@ -225,8 +238,8 @@ const DishManager = () => {
               }}
             />
 
-            {/* BUTTON */}
-            <View style={styles.bottom}>
+            {/* FIXED BUTTON */}
+            <View style={styles.bottomContainer}>
               <PrimaryButton
                 title="Add Item to Dish"
                 fullWidth
@@ -379,6 +392,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: Spacing.xl,
     backgroundColor: "#f9fafb",
+    borderTopEndRadius: 20,
+    borderTopStartRadius: 20,
+    marginTop: 20,
   },
 
   tabs: {
@@ -386,7 +402,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.green100,
     borderRadius: 8,
     marginBottom: 10,
-    marginTop: Spacing.lg,
+    marginTop: Spacing.xl,
   },
 
   tab: {
@@ -427,20 +443,50 @@ const styles = StyleSheet.create({
     marginVertical: 8,
     backgroundColor: "#fff",
   },
+  stepTitle: {
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+    marginTop: 16,
+    marginBottom: 6,
+    color: "#374151",
+  },
+
+  summaryBox: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "#f1f5f9",
+  },
+
+  summaryText: {
+    fontSize: 12,
+    color: "#475569",
+  },
+
+  bottomContainer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 12,
+  },
 
   gridCard: {
     width: "31%",
     backgroundColor: "#fff",
     padding: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 12,
-    marginTop: 12,
+    marginTop: 6,
     alignItems: "center",
+    borderWidth: 1.2,
+    borderColor: Colors.gray200,
   },
 
   selectedCard: {
-    borderWidth: 2,
+    borderWidth: 1.2,
     borderColor: Colors.primary,
+    backgroundColor: "#ecfdf5",
   },
 
   gridTitle: {
@@ -482,9 +528,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#e5e7eb",
     marginRight: 8,
-    marginVertical: 4, // 🔥 reduce this
+    marginVertical: 4,
     maxWidth: 140,
-    alignSelf: "flex-start", // 🔥 important
+    alignSelf: "flex-start",
   },
   itemCard: {
     backgroundColor: "#f4f4f4",
@@ -553,7 +599,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 4,
   },
-
 
   chipText: {
     fontSize: 13,

@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Dimensions,
   Image,
   Keyboard,
   StyleSheet,
@@ -72,11 +73,6 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       });
     }
   };
-  useEffect(() => {
-    if (isOtpComplete) {
-      Keyboard.dismiss();
-    }
-  }, [isOtpComplete]);
   const handleVerifyOtp = async () => {
     if (!isOtpComplete) return;
 
@@ -102,6 +98,12 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       });
     }
   };
+
+  useEffect(() => {
+    if (isOtpComplete) {
+      handleVerifyOtp();
+    }
+  }, [otp]);
 
   useEffect(() => {
     if (step !== "OTP") return;
@@ -200,7 +202,6 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
           </Text>
 
           <OtpInput length={6} value={otp} onChange={setOtp} />
-
           <Text allowFontScaling={false} style={styles.resendText}>
             {canResend ? (
               <Text onPress={handleResendOtp} style={styles.resendBtn}>
@@ -210,6 +211,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
               `Resend OTP in ${timer}s`
             )}
           </Text>
+
           <View style={styles.buttonGroup}>
             <PrimaryButton
               title={t("continue")}
@@ -336,6 +338,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 const Index = () => {
   const [isMpinLogin, setIsMpinLogin] = useState(false);
   const { t } = useTranslation();
+
   return (
     <GradientScreen>
       {/* Header */}
@@ -371,16 +374,17 @@ const Index = () => {
 };
 
 export default Index;
-
+const { width } = Dimensions.get("window");
 const styles = StyleSheet.create({
   header: {
-    flex: 0.6,
-    justifyContent: "center",
+    paddingTop: 40,
+    paddingBottom: 20,
     alignItems: "center",
+    justifyContent: "center",
   },
   logo: {
-    width: ms(300),
-    height: ms(300),
+    width: Math.min(width * 0.6, 340),
+    height: Math.min(width * 0.6, 340),
   },
 
   /* Form */
