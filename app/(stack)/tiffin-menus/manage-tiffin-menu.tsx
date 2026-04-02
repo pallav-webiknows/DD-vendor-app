@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   ScrollView,
   Platform,
+  Switch,
 } from "react-native";
 import React, { use, useEffect, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
@@ -20,19 +21,16 @@ import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import Toast from "react-native-toast-message";
-
-const PRIMARY = "#16A34A"; // green
-const LIGHT_GREEN = "#DCFCE7";
-const WHITE = "#FFFFFF";
-const GRAY = "#6B7280";
+import { useAuthStore } from "@/store/auth.store";
 
 const ManageTiffinMenuScreen = () => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"add" | "view">("add");
   const { fetchTiffins, tiffins, loading, deleteTiffin } = useTiffinStore();
-
+  const { user } = useAuthStore();
+  console.log(user);
   useState(() => {
-    fetchTiffins(14);
+    fetchTiffins(user.id);
   });
 
   return (
@@ -51,7 +49,7 @@ const ManageTiffinMenuScreen = () => {
               activeTab === "add" && styles.activeTabText,
             ]}
           >
-            {t("add_items")}
+            {t("menu_type")}
           </Text>
         </TouchableOpacity>
 
@@ -65,7 +63,7 @@ const ManageTiffinMenuScreen = () => {
               activeTab === "view" && styles.activeTabText,
             ]}
           >
-            {t("view_menu")}
+            {t("add_items")}
           </Text>
         </TouchableOpacity>
       </View>
@@ -73,9 +71,9 @@ const ManageTiffinMenuScreen = () => {
       {/* Content */}
       <View style={styles.content}>
         {activeTab === "add" ? (
-          <AddMenuTab tiffins={tiffins} />
+          <AddMenuTab tiffins={tiffins} userId={user?.id} />
         ) : (
-          <ViewMenuTab />
+          <ViewMenuTab tiffins={tiffins} userId={user?.id} />
         )}
       </View>
     </GradientScreen>
@@ -84,25 +82,138 @@ const ManageTiffinMenuScreen = () => {
 
 export default ManageTiffinMenuScreen;
 
-const ViewMenuTab = () => {
+const ViewMenuTab = ({ tiffins, userId }) => {
+  const { categories, fetchCategories } = useCategoryManagementStore();
+  const { items, fetchMenuItems } = useMenuFlowStore();
+  const { createTiffinItem } = useTiffinStore();
+  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [selectedTiffin, setSelectedTiffin] = useState<any>(null);
+  const [errors, setErrors] = useState<any>({});
+  const [isVeg, setIsVeg] = useState(true);
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    if (selectedCategory) {
+      fetchMenuItems({ category: selectedCategory.value });
+      setSelectedItem(null);
+    }
+  }, [selectedCategory]);
+
+  // OPTIONS
+  const categoryOptions = categories?.map((c: any) => ({
+    label: c.name,
+    value: String(c.id),
+  }));
+
+  const itemOptions = items?.map((i: any) => ({
+    label: i.title,
+    value: String(i.id),
+  }));
+
+  const tiffinOptions = tiffins?.map((t: any) => ({
+    label: t.tiffin_name,
+    value: String(t.id),
+  }));
+
+  // VALIDATION
+  const validate = () => {
+    let newErrors: any = {};
+
+    if (!selectedCategory?.value) newErrors.category = "Select category";
+    if (!selectedItem?.value) newErrors.item = "Select item";
+    if (!selectedTiffin?.value) newErrors.tiffin = "Select tiffin";
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // SUBMIT
+  const handleSubmit = async () => {
+    if (!validate()) return;
+
+    const payload = {
+      tiffin_id: Number(selectedTiffin.value),
+      item_id: Number(selectedItem.value),
+      on_day_change: isVeg ? "true" : "false",
+    };
+    console.log(payload);
+    const res = await createTiffinItem(payload);
+    console.log(res);
+    // Toast.show({
+    //   type: "success",
+    //   text1: `${res.message || "Menu item added to tiffin successfully!"}`,
+    // });
+    setSelectedCategory(null);
+    setSelectedItem(null);
+    setSelectedTiffin(null);
+    setErrors({});
+  };
+
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>View Menu Items</Text>
-    </View>
+    <KeyboardAvoidingView style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.AddCard}>
+          <Text style={styles.sectionLabel}>Category</Text>
+          <CommonDropdown
+            label="Select Category"
+            options={categoryOptions}
+            value={selectedCategory}
+            onSelect={(val) => {
+              setSelectedCategory(val);
+              setErrors((p: any) => ({ ...p, category: null }));
+            }}
+            error={errors.category}
+          />
+
+          {/* 🔹 ITEM */}
+          <Text style={styles.sectionLabel}>Item</Text>
+          <CommonDropdown
+            label="Select Item"
+            options={selectedCategory ? itemOptions : []}
+            value={selectedItem}
+            onSelect={(val) => {
+              setSelectedItem(val);
+              setErrors((p: any) => ({ ...p, item: null }));
+            }}
+            error={errors.item}
+          />
+
+          {/* 🔹 TIFFIN */}
+          <Text style={styles.sectionLabel}>Tiffin Plan</Text>
+          <CommonDropdown
+            label="Select Tiffin"
+            options={tiffinOptions}
+            value={selectedTiffin}
+            onSelect={(val) => {
+              setSelectedTiffin(val);
+              setErrors((p: any) => ({ ...p, tiffin: null }));
+            }}
+            error={errors.tiffin}
+          />
+
+          <Text style={styles.switchLabel}>On Day Plan</Text>
+          <Switch
+            value={isVeg}
+            onValueChange={setIsVeg}
+            trackColor={{ true: Colors.primary, false: Colors.gray300 }}
+            thumbColor={isVeg ? "#fff" : Colors.gray300}
+          />
+
+          <PrimaryButton
+            fullWidth
+            title="Add Menu"
+            onPress={handleSubmit}
+            style={{ marginTop: 24 }}
+          />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
-const DAYS = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
-
-const AddMenuTab = ({ tiffins }) => {
+const AddMenuTab = ({ tiffins, userId }) => {
   const { categories, fetchCategories } = useCategoryManagementStore();
   const { items, fetchMenuItems } = useMenuFlowStore();
   const { createTiffinItemType } = useTiffinStore();
@@ -327,7 +438,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   card: {
-    backgroundColor: WHITE,
+    backgroundColor: Colors.textLight,
     borderRadius: 12,
     padding: 16,
     shadowColor: "#000",
@@ -335,6 +446,18 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
+  AddCard: {
+    backgroundColor: Colors.textLight,
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+    flex: 1,
+    justifyContent: "space-between",
+  },
+
   scrollContainer: {
     paddingBottom: 80,
   },

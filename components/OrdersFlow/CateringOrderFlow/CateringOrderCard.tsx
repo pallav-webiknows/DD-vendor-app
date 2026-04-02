@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, Modal } from "react-native";
 import VegIcon from "@/assets/svg/veg.svg";
 import NonVegIcon from "@/assets/svg/non-veg.svg";
 import CateringOrderStatusFooter from "./CateringOrderFooter";
-import { Colors, Typography } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 
 const STATUS_STYLES = {
@@ -90,6 +90,15 @@ const CateringOrderCard = ({ order, branchDetails }) => {
           <Text style={styles.deliveryValue}>{order.deliveryTime}</Text>
         </View>
       </View>
+
+      {order?.instruction && (
+        <View style={styles.deliveryBox}>
+          <View style={styles.deliveryRow}>
+            <Text style={styles.deliveryLabel}>Food Instruction</Text>
+            <Text style={styles.deliveryValue}>{order.instruction}</Text>
+          </View>
+        </View>
+      )}
       <View style={styles.paymentBox}>
         {order.afterDelivery === 0 ? (
           /* ================= FULL PAID ================= */
@@ -284,18 +293,24 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 13,
+    fontSize: 12,
+    color: Colors.textDark,
+    fontFamily: fontStyle.regular,
   },
 
   paidBadge: {
-    backgroundColor: "#dcfce7",
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    backgroundColor: "#ecfff2",
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: Colors.primary,
   },
 
   paidText: {
-    color: "#166534",
-    fontSize: 12,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.tiny,
   },
 
   actions: {

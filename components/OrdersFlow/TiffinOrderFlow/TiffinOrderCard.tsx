@@ -205,37 +205,51 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
           onConfirm={handleConfirm}
         />
       ) : actionType === "pause" ? (
-        /* PAUSE MODAL */
         <Modal transparent animationType="fade">
           <View style={styles.overlay}>
-            <View style={styles.modal}>
-              <Text style={styles.modalTitle}>Pause Order</Text>
+            <View style={styles.pauseModal}>
+              {/* TITLE */}
+              <Text style={styles.pauseTitle}>
+                Pause Order for{" "}
+                <Text style={styles.customerName}>{order?.customer}</Text>
+              </Text>
 
+              {/* REASON */}
+              <Text style={styles.label}>Reason for Pausing the Order</Text>
               <TextInput
                 placeholder="Enter reason"
                 value={pauseReason}
                 onChangeText={setPauseReason}
-                style={styles.input}
+                style={styles.inputBox}
               />
 
-              <Pressable onPress={() => setShowDatePicker(true)}>
-                <TextInput
-                  placeholder="Pause till date"
-                  value={displayDate}
-                  editable={false}
-                  style={styles.input}
-                />
+              {/* DATE */}
+              <Text style={styles.label}>Pause till Date</Text>
+              <Pressable
+                style={styles.dateInput}
+                onPress={() => setShowDatePicker(true)}
+              >
+                <Text style={{ color: displayDate ? "#111" : "#9ca3af" }}>
+                  {displayDate || "Select date"}
+                </Text>
+
+                <Ionicons name="calendar-outline" size={18} color="#6b7280" />
               </Pressable>
-              <View style={styles.rowBetween}>
-                <TouchableOpacity onPress={resetState}>
-                  <Text>Cancel</Text>
+
+              {/* ACTION BUTTONS */}
+              <View style={styles.buttonRow}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={resetState}>
+                  <Text style={styles.cancelText}>Cancel</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={handleConfirm}>
+                <TouchableOpacity
+                  style={styles.pauseBtn}
+                  onPress={handleConfirm}
+                >
                   {loading ? (
-                    <ActivityIndicator color={Colors.brandRed} />
+                    <ActivityIndicator color="#fff" />
                   ) : (
-                    <Text style={{ color: Colors.brandRed }}>Pause</Text>
+                    <Text style={styles.pauseTextBtn}>Pause</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -493,5 +507,83 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 10,
     marginVertical: 8,
+  },
+
+  pauseModal: {
+    width: "90%",
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 20,
+  },
+
+  pauseTitle: {
+    fontSize: 16,
+    textAlign: "center",
+    marginBottom: 8,
+    fontFamily: fontStyle.regular,
+  },
+
+  customerName: {
+    color: Colors.primary,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  label: {
+    fontSize: 13,
+    color: "#6b7280",
+    marginBottom: 6,
+    marginTop: 10,
+  },
+
+  inputBox: {
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: "#f9fafb",
+  },
+
+  dateInput: {
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: "#f9fafb",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  buttonRow: {
+    flexDirection: "row",
+    marginTop: 20,
+    justifyContent: "space-between",
+  },
+
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: "#e5e7eb",
+    padding: 14,
+    borderRadius: 12,
+    marginRight: 10,
+    alignItems: "center",
+  },
+
+  pauseBtn: {
+    flex: 1,
+    backgroundColor: "#ef4444",
+    padding: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+
+  cancelText: {
+    fontWeight: "600",
+    color: "#111",
+  },
+
+  pauseTextBtn: {
+    fontWeight: "600",
+    color: "#fff",
   },
 });
