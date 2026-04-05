@@ -180,20 +180,9 @@ const ViewMenuTab = ({ tiffins, userId }) => {
             error={errors.item}
           />
 
-          {/* 🔹 TIFFIN */}
-          <Text style={styles.sectionLabel}>Tiffin Plan</Text>
-          <CommonDropdown
-            label="Select Tiffin"
-            options={tiffinOptions}
-            value={selectedTiffin}
-            onSelect={(val) => {
-              setSelectedTiffin(val);
-              setErrors((p: any) => ({ ...p, tiffin: null }));
-            }}
-            error={errors.tiffin}
-          />
+          <FloatingInput label="Menu Section" />
 
-          <Text style={styles.switchLabel}>On Day Plan</Text>
+          <Text style={styles.switchLabel}>Is Available</Text>
           <Switch
             value={isVeg}
             onValueChange={setIsVeg}

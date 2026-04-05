@@ -28,6 +28,7 @@ const MarkOrderOutForDelivery = ({ eventId, orderId, branchId }: any) => {
       </View>
       <PrimaryButton
         fullWidth
+        style={{ backgroundColor: Colors.info }}
         title="Mark Order On Way"
         onPress={() => handleDecision("on_way")}
       />

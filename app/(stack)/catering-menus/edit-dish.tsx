@@ -48,10 +48,10 @@ const EditDishScreen = () => {
   ];
 
   const foodOptions = [
-    { label: "Veg 🟢", value: "veg" },
-    { label: "Non-Veg 🔴", value: "non-veg" },
-    { label: "Jain 🟡", value: "jain" },
-    { label: "Vegan 🌱", value: "vegan" },
+    { label: "Veg ", value: "veg" },
+    { label: "Non-Veg ", value: "non-veg" },
+    { label: "Jain ", value: "jain" },
+    { label: "Vegan ", value: "vegan" },
   ];
 
   /* ================= PREFILL ================= */

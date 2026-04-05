@@ -151,35 +151,35 @@ export const ENDPOINTS = {
   /* ================= CATERING FLOW ================= */
   CATERING_FLOW: {
     DISH: {
-      CREATE: `vendor/catering/dish/create`,
-      UPDATE: (id: number) => `vendor/catering/dish/update/${id}`,
-      DELETE: (id: number) => `vendor/catering/dish/delete/${id}`,
-      LIST: `vendor/catering/dishes`, // params: type, food_type
+      CREATE: `/vendor/catering/dish/create`,
+      UPDATE: (id: number) => `/vendor/catering/dish/update/${id}`,
+      DELETE: (id: number) => `/vendor/catering/dish/delete/${id}`,
+      LIST: `/vendor/catering/dishes`, // params: type, food_type
     },
 
     DISH_ITEM: {
-      CREATE: `vendor/catering/dish/item/create`,
-      UPDATE: (id: number) => `vendor/catering/dish/item/update/${id}`,
-      DELETE: (id: number) => `vendor/catering/dish/item/delete/${id}`,
-      LIST: `vendor/catering/dish/items`, // params: dish_id
+      CREATE: `/vendor/catering/dish/item/create`,
+      UPDATE: (id: number) => `/vendor/catering/dish/item/update/${id}`,
+      DELETE: (id: number) => `/vendor/catering/dish/item/delete/${id}`,
+      LIST: `/vendor/catering/dish/items`, // params: dish_id
     },
 
     ORDER: {
-      DECISION: `vendor/order/catering/decision`,
-      LIST: `vendor/order/tiffin-catering/list`, // params: status[]
-      HISTORY: `vendor/order/catering/history`, // params: timeline, branch_id
-      USER_ORDERS: `vendor/order/tiffin-catering/users/orders`, // params: branch_id
-      CHANGE_STATUS: `vendor/order/catering/change-status`, // params: order_id, status
+      DECISION: `/vendor/order/catering/decision`,
+      LIST: `/vendor/order/tiffin-catering/list`, // params: status[]
+      HISTORY: `/vendor/order/catering/history`, // params: timeline, branch_id
+      USER_ORDERS: `/vendor/order/tiffin-catering/users/orders`, // params: branch_id
+      CHANGE_STATUS: `/vendor/order/catering/change-status`, // params: order_id, status
     },
   },
 
   /* ================= TIFFIN FLOW ================= */
   TIFFIN_FLOW: {
     TIFFIN: {
-      CREATE: `vendor/tiffin/create`,
-      UPDATE: (id: number) => `vendor/tiffin/update/${id}`,
-      DELETE: (id: number) => `vendor/tiffin/delete/${id}`,
-      LIST: (branchId: number) => `vendor/tiffins/${branchId}`,
+      CREATE: `/vendor/tiffin/create`,
+      UPDATE: (id: number) => `/vendor/tiffin/update/${id}`,
+      DELETE: (id: number) => `/vendor/tiffin/delete/${id}`,
+      LIST: (branchId: number) => `/vendor/tiffins/${branchId}`,
     },
 
     ITEM: {
@@ -187,15 +187,21 @@ export const ENDPOINTS = {
     },
 
     ITEM_TYPE: {
-      CREATE: `vendor/tiffin/item/type/create`,
+      CREATE: `/vendor/tiffin/item/type/create`,
     },
 
     ORDER: {
-      DECISION: `/api/vendor/order/tiffin/decision`,
-      SUBSCRIPTION_LIST: `/api/vendor/tiffin/subscription/order`, // params: branch_id
-      HISTORY: `vendor/tiffin/order/history`,
-      PAUSE_ORDER: `vendor/tiffin/subscription/pause`,
-      RESUME_ORDER: `vendor/tiffin/subscription/resume`,
+      DECISION: `/vendor/order/tiffin/decision`,
+      SUBSCRIPTION_LIST: `/vendor/tiffin/subscription/order`, // params: branch_id
+      HISTORY: `/vendor/tiffin/order/history`,
+      PAUSE_ORDER: `/vendor/tiffin/subscription/pause`,
+      RESUME_ORDER: `/vendor/tiffin/subscription/resume`,
     },
+  },
+
+  HOME_CHEF_FLOW: {
+    ADD_ITEM_IN_PLAN: `/vendor/homechef/menu/create`,
+    GET_ITEMS_PLAN: `/vendor/homechef/menu`,
+    DELETE_ITEM: (id: number) => `/vendor/homechef/menu/${id}`,
   },
 };

@@ -50,6 +50,7 @@ type CateringStore = {
   fetchOrders: (params?: any) => Promise<void>;
   fetchOrderHistory: (params?: any) => Promise<void>;
   cateringOrderDecision: (payload: any) => Promise<void>;
+  updateOrderStatus: (payload: any) => Promise<void>;
 };
 
 /* ================= STORE ================= */
@@ -154,15 +155,15 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
       }));
       return res.data;
     } catch (err: any) {
-  const message =
-    err.response?.data?.message || err.message || "Something went wrong";
+      const message =
+        err.response?.data?.message || err.message || "Something went wrong";
 
-  console.log("STORE ERROR:", message);
+      console.log("STORE ERROR:", message);
 
-  set({ error: message });
+      set({ error: message });
 
-  throw err; // 🔥 THIS LINE IS THE FIX
-}
+      throw err; // 🔥 THIS LINE IS THE FIX
+    }
   },
 
   updateDishItem: async (id, payload) => {
@@ -227,10 +228,34 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
     try {
       await cateringApi.cateringOrderDecision(payload);
 
-      // optional: update local order status optimistically
       set((state) => ({
         orders: state.orders.map((o) =>
-          o.id === payload.order_id ? { ...o, status: payload.status } : o,
+          o.order_id === payload.order_id
+            ? {
+                ...o,
+                order_status:
+                  payload.isAccepted === "accepted" ? "preparing" : "rejected",
+              }
+            : o,
+        ),
+      }));
+    } catch (err: any) {
+      set({ error: err.message });
+    }
+  },
+  updateOrderStatus: async (payload) => {
+    try {
+      await cateringApi.updateStatus(payload);
+
+      // ✅ update local state instantly
+      set((state) => ({
+        orders: state.orders.map((o) =>
+          o.order_id === payload.order_id
+            ? {
+                ...o,
+                order_status: payload.status,
+              }
+            : o,
         ),
       }));
     } catch (err: any) {

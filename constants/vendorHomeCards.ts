@@ -117,20 +117,32 @@ export const vendorCards = [
   /* ================= 👨‍🍳 HOME CHEF (4) ================= */
   {
     vendorType: 4,
-    label: "add_dish",
-    icon: { lib: "MaterialCommunityIcons", name: "chef-hat" },
-    route: "/(stack)/add-dish",
+    label: "add_item",
+    icon: { lib: "MaterialIcons", name: "menu-book" },
+    route: "/(stack)/addNewItem",
   },
   {
     vendorType: 4,
-    label: "manage_dishes",
-    icon: { lib: "MaterialCommunityIcons", name: "food" },
-    route: "/(stack)/availability",
+    label: "edit_items",
+    icon: { lib: "Ionicons", name: "fast-food" },
+    route: "/(stack)/edit-item",
   },
   {
     vendorType: 4,
-    label: "availability",
-    icon: { lib: "MaterialCommunityIcons", name: "clock-outline" },
-    route: "/(stack)/availability",
+    label: "manage_categories",
+    icon: { lib: "MaterialCommunityIcons", name: "shape-outline" },
+    route: "/(stack)/edit-category",
+  },
+  {
+    vendorType: 4,
+    label: "Add Items In Plan",
+    icon: { lib: "MaterialCommunityIcons", name: "shape-outline" },
+    route: "/(stack)/homeChef-menus/add-item-plan",
+  },
+  {
+    vendorType: 4,
+    label: "Edit Weekly Plan",
+    icon: { lib: "MaterialCommunityIcons", name: "shape-outline" },
+    route: "/(stack)/homeChef-menus/manage-menu",
   },
 ];

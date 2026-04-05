@@ -88,8 +88,6 @@ export default function MenuInsightsScreen() {
           ]}
         />
         <View style={styles.content}>
-          {/* ================= INSIGHTS CARD ================= */}
-
           {/* ================= ACTION GRID ================= */}
           <View style={styles.actionGrid}>
             {filteredCards.map((item, index) => {

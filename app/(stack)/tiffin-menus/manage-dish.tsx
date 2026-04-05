@@ -122,7 +122,7 @@ const ManageDishScreen = () => {
                     : undefined
                 }
                 title={item?.tiffin_name}
-                description={`${item.type.toUpperCase()} • ${item.is_veg ? "Veg" : "Non-Veg"}`}
+                description={`${item.type} • ${item.is_veg ? "Veg" : "Non-Veg"}`}
                 price={Number(item.price)}
                 rating={Number(item.rating || 0)}
                 primaryActionText="Edit"
