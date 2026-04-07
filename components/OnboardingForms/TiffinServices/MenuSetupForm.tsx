@@ -180,6 +180,7 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
       });
       onSuccess();
     } catch (e: any) {
+      console.log(e.message)
       Toast.show({
         type: "error",
         text1: `${e?.message}`,
@@ -222,6 +223,9 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
 
       {/* ---------- CUISINE ---------- */}
       <Text style={styles.label}>Cuisine Type</Text>
+      <Text style={styles.helperText}>
+        Add cuisine type to help customers find your restaurant easily.
+      </Text>
       <FloatingInput
         label="Cuisine Type"
         placeholder="Eg. North Indian, Chinese"
@@ -282,7 +286,6 @@ const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
             : "Upload CSV"
         }
         bgColor={Colors.primary}
-        fileType="csv"
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}
@@ -343,12 +346,13 @@ const styles = StyleSheet.create({
   label: {
     fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
-    margin: 16,
+     marginHorizontal: 8,
   },
   sectionLabel: {
-    fontSize: 16,
+    fontSize:Typography.body,
     fontFamily: fontStyle.medium,
-    margin: 16,
+    marginHorizontal:8,
+    marginVertical:4,
   },
   previewContainer: {
     flexDirection: "row",
@@ -390,10 +394,11 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   helperText: {
-    fontSize: 12,
+    fontSize:Typography.small,
     color: Colors.gray600,
-    marginHorizontal: 16,
-    marginBottom: 6,
+    fontFamily:fontStyle.regular,
+    marginHorizontal: 8,
+    marginBottom: 4,
   },
   downloadText: {
     fontSize: 13,

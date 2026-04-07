@@ -318,6 +318,9 @@ export default function AddressPickerModal({
       let error: string | undefined;
 
       switch (field) {
+        case "shop":
+          if (!value) error = "Shop number required";
+          break;
         case "building":
           if (!value) error = "Building / Complex name is required";
           break;
@@ -353,8 +356,7 @@ export default function AddressPickerModal({
 
   const handleManualInputChange = useCallback(
     (field: keyof ManualAddress, value: string) => {
-      const clean =
-        field === "pincode" ? value.replace(/\D/g, "") : value.trim();
+      const clean = field === "pincode" ? value.replace(/\D/g, "") : value;
 
       setManualAddress((prev) => {
         const nextAddress = { ...prev, [field]: clean };
@@ -406,8 +408,14 @@ export default function AddressPickerModal({
       address: selectedLocation.fullAddress,
       latitude: selectedLocation.latitude.toString(),
       longitude: selectedLocation.longitude.toString(),
-    });
 
+      // 🔥 structured data
+      shop: manualAddress.shop,
+      floor: manualAddress.floor,
+      building: manualAddress.building,
+      pincode: manualAddress.pincode,
+      landmark: manualAddress.landmark,
+    });
     onClose();
   };
   if (loading) {
@@ -440,7 +448,7 @@ export default function AddressPickerModal({
           <MapView
             style={StyleSheet.absoluteFillObject}
             ref={mapRef}
-            initialRegion={region}
+            region={region || DEFAULT_REGION}
             onRegionChangeComplete={onRegionChangeComplete}
             showsUserLocation
             showsMyLocationButton={false}
@@ -531,6 +539,7 @@ export default function AddressPickerModal({
               <Text style={styles.manualBtnText}>Full Address</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              disabled={!selectedLocation?.isComplete}
               style={[
                 styles.doneBtn,
                 !selectedLocation?.isComplete && styles.doneBtnDisabled,
@@ -558,7 +567,7 @@ export default function AddressPickerModal({
             {/* KEYBOARD SAFE AREA */}
             <View style={{ flex: 1, justifyContent: "flex-end" }}>
               <View
-                style={[styles.manualSheet, { marginBottom: keyboardHeight }]}
+                style={[styles.manualSheet, { paddingBottom: keyboardHeight }]}
               >
                 {/* HEADER */}
                 <View style={styles.sheetHeader}>
@@ -571,8 +580,7 @@ export default function AddressPickerModal({
                         marginBottom: 10,
                       }}
                     >
-                      📍 Location is picked from map. Fill remaining address
-                      details.
+                      Fill Remaining Address Details.
                     </Text>
                   </View>
 
@@ -899,8 +907,8 @@ const styles = StyleSheet.create({
 
   sheetHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginBottom: 16,
+    justifyContent: "space-between",
   },
 
   sheetTitle: {
@@ -910,10 +918,9 @@ const styles = StyleSheet.create({
   },
 
   cancelHeaderText: {
-    color: "#3c3c3c",
+    color: Colors.brandRed,
     fontSize: Typography.small,
-    fontFamily: fontStyle.regular,
-    marginEnd: 20,
+    fontFamily: fontStyle.semiBold,
   },
 
   /* ================= FORM ================= */

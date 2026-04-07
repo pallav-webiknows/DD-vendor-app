@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
@@ -10,6 +10,8 @@ import UploadButton from "@/components/common/UploadFile";
 
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import { useAddressStore } from "@/store/address.store";
+import AddressPickerModal from "@/components/common/AddressMapModel";
 /* ================= TYPES ================= */
 
 type Mode = "manual" | "csv";
@@ -17,7 +19,11 @@ type Mode = "manual" | "csv";
 type BranchForm = {
   id: string;
   branchName: string;
+
+  // 🔥 full address system
   address: string;
+  latitude: string | null;
+  longitude: string | null;
 };
 
 type NormalizedFile = {
@@ -32,15 +38,9 @@ const createBranch = (): BranchForm => ({
   id: Math.random().toString(36).slice(2),
   branchName: "",
   address: "",
+  latitude: null,
+  longitude: null,
 });
-
-const isValidAddress = (address: string) => {
-  const parts = address
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  return parts.length >= 2;
-};
 
 /* ================= MAIN CONTAINER ================= */
 
@@ -70,7 +70,10 @@ const BranchSetupContainer = ({ onSuccess }: { onSuccess: () => void }) => {
         </>
       ) : (
         <>
-          <BranchManagementForm onSuccess={onSuccess} />
+          <BranchManagementForm
+            onSuccess={onSuccess}
+            expectedCount={parsedCount}
+          />
           <TouchableOpacity onPress={() => setMode("csv")}>
             <Text style={styles.switchText}>Upload via CSV</Text>
           </TouchableOpacity>
@@ -84,11 +87,19 @@ export default BranchSetupContainer;
 
 /* ================= MANUAL FORM ================= */
 
-const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
+const BranchManagementForm = ({
+  onSuccess,
+  expectedCount,
+}: {
+  onSuccess: () => void;
+  expectedCount: number;
+}) => {
   const { addVendorBranches, actionLoading } = useOnboardingStore();
-
+  const { addressData } = useAddressStore();
+  const [activeBranchId, setActiveBranchId] = useState<string | null>(null);
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const [branches, setBranches] = useState<BranchForm[]>([createBranch()]);
-
+  const activeBranchRef = React.useRef<string | null>(null);
   const updateBranch = (
     id: string,
     key: "branchName" | "address",
@@ -99,28 +110,85 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
     );
   };
 
-  const addBranch = () => {
-    setBranches((prev) => [...prev, createBranch()]);
-  };
-
   const removeBranch = (id: string) => {
+    if (branches.length === 1) return; // prevent empty
     setBranches((prev) => prev.filter((b) => b.id !== id));
   };
+  useEffect(() => {
+    const branchId = activeBranchRef.current;
 
+    if (!addressData || !branchId) return;
+
+    setBranches((prev) =>
+      prev.map((b) =>
+        b.id === branchId
+          ? {
+              ...b,
+              address: addressData.address,
+              latitude: addressData.latitude,
+              longitude: addressData.longitude,
+            }
+          : b,
+      ),
+    );
+
+    setShowAddressModal(false);
+    setActiveBranchId(null);
+    activeBranchRef.current = null;
+
+    useAddressStore.getState().clearAddress();
+  }, [addressData]);
+  const MAX_BRANCHES = 20;
+
+  const addBranch = () => {
+    if (branches.length >= MAX_BRANCHES) {
+      Toast.show({
+        type: "info",
+        text1: `Maximum ${MAX_BRANCHES} branches allowed`,
+      });
+      return;
+    }
+    setBranches((prev) => [...prev, createBranch()]);
+  };
   const validationError = useMemo(() => {
+    if (!expectedCount || expectedCount <= 0) {
+      return "Enter total branch count first";
+    }
+
+    if (branches.length !== expectedCount) {
+      return `You must add exactly ${expectedCount} branches`;
+    }
+
+    const names = branches.map((b) => b.branchName.trim().toLowerCase());
+
     for (let i = 0; i < branches.length; i++) {
       const b = branches[i];
 
-      if (!b.branchName.trim()) return `Branch ${i + 1}: Branch name required`;
+      if (!b.branchName.trim()) {
+        return `Branch ${i + 1}: Name required`;
+      }
 
-      if (!b.address.trim()) return `Branch ${i + 1}: Address required`;
+      if (b.branchName.trim().length < 3) {
+        return `Branch ${i + 1}: Name too short`;
+      }
 
-      if (!isValidAddress(b.address))
-        return `Branch ${i + 1}: Use comma format (Street, City)`;
+      if (!b.address) {
+        return `Branch ${i + 1}: Select address`;
+      }
+
+      if (!b.latitude || !b.longitude) {
+        return `Branch ${i + 1}: Invalid location`;
+      }
     }
-    return null;
-  }, [branches]);
 
+    const hasDuplicate = names.some((n, i) => names.indexOf(n) !== i);
+
+    if (hasDuplicate) {
+      return "Duplicate branch names not allowed";
+    }
+
+    return null;
+  }, [branches, expectedCount]);
   const handleSave = async () => {
     if (validationError) {
       Alert.alert("Validation Error", validationError);
@@ -129,9 +197,9 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
 
     const payload = branches.map((b) => ({
       branch_name: b.branchName.trim(),
-      address: b.address.trim(),
-      latitude: 28.6915,
-      longitude: 77.201,
+      address: b.address,
+      latitude: Number(b.latitude),
+      longitude: Number(b.longitude),
     }));
 
     try {
@@ -141,6 +209,7 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
         text1: "Branch Created Successfully",
       });
       onSuccess();
+      setBranches([createBranch()]);
     } catch {
       Alert.alert("Error", "Failed to save branches");
     }
@@ -170,16 +239,30 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
           <FloatingInput
             label="Branch Name"
             value={branch.branchName}
+            error={
+              !branch.branchName && validationError ? "Required" : undefined
+            }
             onChange={(v) => updateBranch(branch.id, "branchName", v)}
           />
 
-          <FloatingInput
-            label="Branch Address"
-            value={branch.address}
-            onChange={(v) => updateBranch(branch.id, "address", v)}
-          />
+          <TouchableOpacity
+            disabled={!branch.branchName.trim()}
+            onPress={() => {
+              activeBranchRef.current = branch.id;
+              setActiveBranchId(branch.id);
+              setShowAddressModal(true);
+            }}
+          >
+            <FloatingInput
+              key={branch.address}
+              label="Branch Address"
+              value={branch.address}
+              editable={false}
+              pointerEvents="none"
+            />
+          </TouchableOpacity>
 
-          <Text style={styles.hint}>Use comma format (Street, Area, City)</Text>
+          <Text style={styles.hint}>Select location from map</Text>
         </View>
       ))}
 
@@ -203,6 +286,14 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
         loading={actionLoading}
         disabled={!!validationError || actionLoading}
         onPress={handleSave}
+      />
+
+      <AddressPickerModal
+        visible={showAddressModal}
+        onClose={() => {
+          setShowAddressModal(false);
+          setActiveBranchId(null);
+        }}
       />
     </View>
   );

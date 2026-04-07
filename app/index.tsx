@@ -113,7 +113,6 @@ export default function Index() {
 
     setupFCM();
   }, [token, fcmInitialized]);
-  console.log(token);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
