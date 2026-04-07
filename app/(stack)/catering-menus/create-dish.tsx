@@ -42,7 +42,7 @@ const AddDishScreen = () => {
 
   const foodOptions: Option[] = [
     { label: "Veg", value: "veg" },
-    { label: "Non-Veg", value: "nonveg" },
+    { label: "Non-Veg", value: "non-veg" },
     { label: "Jain", value: "jain" },
     { label: "Vegan", value: "vegan" },
   ];

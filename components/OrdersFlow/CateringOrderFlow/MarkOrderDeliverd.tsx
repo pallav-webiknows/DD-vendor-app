@@ -4,11 +4,12 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal } from "react-native";
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 
 import { PrimaryButton } from "../../common/primaryButton";
-import { cateringApi } from "@/api/catering.api";
+
 import ImageUploadButton from "@/components/common/ImageUploadButton";
 import Divider from "@/components/common/Divider";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { Ionicons } from "@expo/vector-icons";
+import { useCateringStore } from "@/store/cateringStore";
 
 const MarkOrderDelivered = ({ eventId, orderId, branchId, orderData }: any) => {
   const [isModalVisible, setIsModalVisible] = React.useState(false);
@@ -16,6 +17,7 @@ const MarkOrderDelivered = ({ eventId, orderId, branchId, orderData }: any) => {
   const [billImage, setBillImage] = React.useState<any>(null);
   const [note, setNote] = React.useState("");
   const [loading, setLoading] = React.useState(false);
+  const { updateOrderStatus } = useCateringStore();
 
   const amount = orderData?.afterDelivery || 0;
   const handleSubmit = async () => {
@@ -42,17 +44,10 @@ const MarkOrderDelivered = ({ eventId, orderId, branchId, orderData }: any) => {
           type: billImage.type || "image/jpeg",
         } as any);
       }
-      console.log("FORM DATA:", formData);
-      const res = await cateringApi.updateStatus(formData);
 
-      console.log("SUCCESS:", res);
-
+      await updateOrderStatus(formData);
       setIsModalVisible(false);
     } catch (err: any) {
-      console.log("FULL ERROR:", err);
-      console.log("RESPONSE:", err?.response);
-      console.log("REQUEST:", err?.request);
-      console.log("MESSAGE:", err?.message);
     } finally {
       setLoading(false);
     }

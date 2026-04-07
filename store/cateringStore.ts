@@ -79,9 +79,7 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
   createDish: async (payload) => {
     try {
       set({ loading: true });
-
       const res = await cateringApi.createDish(payload);
-
       set((state) => ({
         dishes: [res.data, ...state.dishes],
         loading: false,
@@ -94,24 +92,20 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
   updateDish: async (id, payload) => {
     try {
       set({ loading: true });
-
       const res = await cateringApi.updateDish(id, payload);
-
       set((state) => ({
         dishes: state.dishes.map((d) => (d.id === id ? res.data : d)),
         loading: false,
       }));
     } catch (err: any) {
+      console.log(err.data);
       set({ error: err.message, loading: false });
     }
   },
-
   deleteDish: async (id) => {
     try {
       set({ loading: true });
-
       await cateringApi.deleteDish(id);
-
       set((state) => ({
         dishes: state.dishes.filter((d) => d.id !== id),
         loading: false,
@@ -247,13 +241,20 @@ export const useCateringStore = create<CateringStore>((set, get) => ({
     try {
       await cateringApi.updateStatus(payload);
 
-      // ✅ update local state instantly
+      const orderId =
+        payload instanceof FormData
+          ? Number(payload.get("order_id"))
+          : payload.order_id;
+
+      const status =
+        payload instanceof FormData ? payload.get("status") : payload.status;
+
       set((state) => ({
         orders: state.orders.map((o) =>
-          o.order_id === payload.order_id
+          o.order_id === orderId
             ? {
                 ...o,
-                order_status: payload.status,
+                order_status: status,
               }
             : o,
         ),
