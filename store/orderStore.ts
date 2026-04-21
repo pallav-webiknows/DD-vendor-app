@@ -54,7 +54,7 @@ type OrderStore = {
   clearAll: () => void;
 
   /* ---------- UI Actions ---------- */
-
+  updateOrderDelivery: (id: string, delivery: Delivery) => void;
   openSheet: () => void;
   closeSheet: () => void;
 };
@@ -107,7 +107,17 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
         o.orderId === id ? { ...o, status } : o,
       ),
     })),
-
+  updateOrderDelivery: (id, delivery) =>
+    set((state) => ({
+      orders: state.orders.map((o) =>
+        o.orderId === id
+          ? {
+              ...o,
+              deliveryAgentDetails: delivery,
+            }
+          : o,
+      ),
+    })),
   /* ================= REMOVE (DELIVERED / CANCELLED) ================= */
   removeOrder: (id) =>
     set((state) => ({
