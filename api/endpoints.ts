@@ -151,25 +151,25 @@ export const ENDPOINTS = {
   /* ================= CATERING FLOW ================= */
   CATERING_FLOW: {
     DISH: {
-      CREATE: `vendor/catering/dish/create`,
-      UPDATE: (id: number) => `vendor/catering/dish/update/${id}`,
-      DELETE: (id: number) => `vendor/catering/dish/delete/${id}`,
-      LIST: `vendor/catering/dishes`, // params: type, food_type
+      CREATE: `/vendor/catering/dish/create`,
+      UPDATE: (id:any) => `/vendor/catering/dish/update/${id}`,
+      DELETE: (id: number) => `/vendor/catering/dish/delete/${id}`,
+      LIST: `/vendor/catering/dishes`, // params: type, food_type
     },
 
     DISH_ITEM: {
-      CREATE: `vendor/catering/dish/item/create`,
-      UPDATE: (id: number) => `vendor/catering/dish/item/update/${id}`,
-      DELETE: (id: number) => `vendor/catering/dish/item/delete/${id}`,
-      LIST: `vendor/catering/dish/items`, // params: dish_id
+      CREATE: `/vendor/catering/dish/item/create`,
+      UPDATE: (id: number) => `/vendor/catering/dish/item/update/${id}`,
+      DELETE: (id: number) => `/vendor/catering/dish/item/delete/${id}`,
+      LIST: `/vendor/catering/dish/items`, // params: dish_id
     },
 
     ORDER: {
-      DECISION: `vendor/order/catering/decision`,
-      LIST: `vendor/order/tiffin-catering/list`, // params: status[]
-      HISTORY: `vendor/order/catering/history`, // params: timeline, branch_id
-      USER_ORDERS: `vendor/order/tiffin-catering/users/orders`, // params: branch_id
-      CHANGE_STATUS: `vendor/order/catering/change-status`, // params: order_id, status
+      DECISION: `/vendor/order/catering/decision`,
+      LIST: `/vendor/order/tiffin-catering/list`, // params: status[]
+      HISTORY: `/vendor/order/catering/history`, // params: timeline, branch_id
+      USER_ORDERS: `/vendor/order/tiffin-catering/users/orders`, // params: branch_id
+      CHANGE_STATUS: `/vendor/order/catering/change-status`, // params: order_id, status
     },
   },
 
@@ -194,7 +194,7 @@ export const ENDPOINTS = {
       DECISION: `/api/vendor/order/tiffin/decision`,
       SUBSCRIPTION_LIST: `/api/vendor/tiffin/subscription/order`, // params: branch_id
       HISTORY: `vendor/tiffin/order/history`,
-      PAUSE_ORDER: `vendor/tiffin/subscription/pause`,
+      PAUSE_ORDER: `/vendor/tiffin/subscription/pause`,
       RESUME_ORDER: `vendor/tiffin/subscription/resume`,
     },
   },

@@ -9,10 +9,7 @@ export const api = axios.create({
   timeout: 150000,
 });
 
-export const uploadApi = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 15000,
-});
+
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("auth_token");
   if (token) {
@@ -21,6 +18,12 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+
+
+export const uploadApi = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15000,
+});
 uploadApi.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync("auth_token");
 

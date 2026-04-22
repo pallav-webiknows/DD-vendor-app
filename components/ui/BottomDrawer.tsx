@@ -90,7 +90,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: Radius.xxl,
     borderTopRightRadius: Radius.xxl,
     paddingTop: Spacing.sm,
-    ...Shadows.lg,
   },
 
   content: {

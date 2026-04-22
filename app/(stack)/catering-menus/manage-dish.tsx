@@ -36,10 +36,10 @@ const ManageDishScreen = () => {
 
   const foodTabs = [
     { key: "all", title: "All" },
-    { key: "veg", title: "Veg 🟢" },
-    { key: "non-veg", title: "Non-Veg 🔴" },
-    { key: "jain", title: "Jain 🟡" },
-    { key: "vegan", title: "Vegan 🌱" },
+    { key: "veg", title: "Veg" },
+    { key: "non-veg", title: "Non-Veg" },
+    { key: "jain", title: "Jain" },
+    { key: "vegan", title: "Vegan" },
   ];
 
   const mealTabs = [

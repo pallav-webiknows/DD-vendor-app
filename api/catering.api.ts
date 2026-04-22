@@ -10,8 +10,12 @@ export const cateringApi = {
       },
     }),
 
-  updateDish: (id: number, payload: any) =>
-    api.put(ENDPOINTS.CATERING_FLOW.DISH.UPDATE(id), payload),
+  updateDish: (id:any, payload: any) =>
+    api.put(ENDPOINTS.CATERING_FLOW.DISH.UPDATE(id), payload, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 
   deleteDish: (id: number) =>
     api.delete(ENDPOINTS.CATERING_FLOW.DISH.DELETE(id)),
