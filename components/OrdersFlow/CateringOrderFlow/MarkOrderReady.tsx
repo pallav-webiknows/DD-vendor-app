@@ -4,40 +4,45 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 
 import { PrimaryButton } from "../../common/primaryButton";
-import { cateringApi } from "@/api/catering.api";
+import { useCateringStore } from "@/store/cateringStore";
 
 const MarkOrderReady = ({ eventId, orderId, branchId }: any) => {
-  const handleDecision = async (decision: "ready") => {
+  const { updateOrderStatus } = useCateringStore();
+  const [loading, setLoading] = React.useState(false);
+
+  const handleDecision = async () => {
     try {
-      await cateringApi.updateStatus({
+      setLoading(true);
+
+      await updateOrderStatus({
         order_id: Number(orderId),
         branch_id: Number(branchId),
-        status: decision,
+        status: "ready",
         event_id: eventId,
       });
     } catch (e) {
       console.log(e);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <View style={styles.container}>
-      {/* HEADER */}
       <View style={styles.header}>
         <Text style={styles.subtitle}>Mark this order as ready for pickup</Text>
       </View>
 
       <PrimaryButton
         fullWidth
-        title="Mark Order Ready"
-        onPress={() => handleDecision("ready")}
+        title={loading ? "Updating..." : "Mark Order Ready"}
+        onPress={handleDecision}
+        disabled={loading}
       />
     </View>
   );
 };
-
 export default MarkOrderReady;
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,

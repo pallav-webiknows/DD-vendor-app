@@ -9,8 +9,7 @@ export const cateringApi = {
         "Content-Type": "multipart/form-data",
       },
     }),
-
-  updateDish: (id:any, payload: any) =>
+  updateDish: (id: number, payload: any) =>
     api.put(ENDPOINTS.CATERING_FLOW.DISH.UPDATE(id), payload, {
       headers: {
         "Content-Type": "multipart/form-data",
@@ -49,7 +48,7 @@ export const cateringApi = {
   getCateringUserOrders: (params: { branch_id: number }) =>
     api.get(ENDPOINTS.CATERING_FLOW.ORDER.USER_ORDERS, { params }),
   updateStatus: (payload: any) =>
-    api.put(ENDPOINTS.CATERING_FLOW.ORDER.CHANGE_STATUS, payload,   {
+    api.put(ENDPOINTS.CATERING_FLOW.ORDER.CHANGE_STATUS, payload, {
       headers: {
         "Content-Type": "multipart/form-data",
       },

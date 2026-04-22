@@ -20,6 +20,7 @@ import CommonDropdown from "@/components/common/CommonDropDown";
 import RestaurantAddressModal from "./RestaurantAddressModal";
 import { Validators } from "@/utils/validator";
 import Toast from "react-native-toast-message";
+import { useAuthStore } from "@/store/auth.store";
 
 const ALL_DAYS = [
   "Monday",
@@ -30,8 +31,8 @@ const ALL_DAYS = [
   "Saturday",
   "Sunday",
 ];
-const PERCENTAGE_OPTIONS = Array.from({ length: 11 }, (_, i) => {
-  const value = (i + 5).toString(); // 5 → 15
+const PERCENTAGE_OPTIONS = Array.from({ length: 15 }, (_, i) => {
+  const value = (i + 1).toString(); // 1 → 15
   return { label: `${value}%`, value };
 });
 
@@ -59,6 +60,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
   const [isVeg, setIsVeg] = useState<boolean>(true);
+  const [businessPercentage, setBusinessPercentage] = useState<{
+    label: string;
+    value: string;
+  } | null>(null);
   const [latitude, setLatitude] = useState<string | null>(null);
   const [longitude, setLongitude] = useState<string | null>(null);
   const [mediaData, setMediaData] = useState<{
@@ -81,7 +86,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     label: string;
     value: string;
   } | null>(null);
-
+  console.log(addressData);
   const [cateringPercentage, setCateringPercentage] = useState<{
     label: string;
     value: string;
@@ -110,12 +115,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     actionLoading,
     statusLoading,
   } = useOnboardingStore();
+  const { user } = useAuthStore();
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
     );
   };
+
   useEffect(() => {
     const loadBusinessInfo = async () => {
       try {
@@ -125,10 +132,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         const { businessInfo, addressDetails, workingDays } = res.data;
 
         // ---------- BUSINESS INFO ----------
-        setOwnerName(businessInfo?.owner_full_name ?? "");
-        setRestaurantName(businessInfo?.restaurant_name ?? "");
-        setEmail(businessInfo?.email ?? "");
-        setMobile(businessInfo?.mobile_number ?? "");
+        setEmail((prev) => prev || businessInfo?.email || "");
+        setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
+        setRestaurantName(
+          (prev) => prev || businessInfo?.restaurant_name || "",
+        );
+
         setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
 
         // ---------- CATEGORY (OBJECT MATCH) ----------
@@ -179,6 +188,29 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     }
   }, [isRestaurantAndCatering]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    // Mobile always comes from auth
+    setMobile(user.mobile_number || "");
+
+    // Default WhatsApp = same as mobile
+    setWhatsappNumber((prev) => prev || user.mobile_number || "");
+  }, [user]);
+
+  useEffect(() => {
+    if (whatsappSame) {
+      setWhatsappNumber(mobile);
+    }
+  }, [whatsappSame, mobile]);
+
+  useEffect(() => {
+    if (addressData) {
+      setAddress(addressData.address);
+      setLatitude(addressData.latitude);
+      setLongitude(addressData.longitude);
+    }
+  }, [addressData]);
   if (statusLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -205,13 +237,25 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     } as any);
   };
   const validateTimings = (open: Date, close: Date) => {
-    if (!open || !close) return "Opening and closing time are required";
+    if (!open || !close) {
+      return "Please select both opening and closing time.";
+    }
 
     const openMinutes = open.getHours() * 60 + open.getMinutes();
     const closeMinutes = close.getHours() * 60 + close.getMinutes();
 
-    if (closeMinutes <= openMinutes) {
-      return "Closing time must be after opening time";
+    if (closeMinutes === openMinutes) {
+      return "Opening and closing time cannot be the same.";
+    }
+
+    if (closeMinutes < openMinutes) {
+      return "Closing time must be after opening time.";
+    }
+
+    const minDuration = 60;
+
+    if (closeMinutes - openMinutes < minDuration) {
+      return "Business hours must be at least 1 hour.";
     }
 
     return null;
@@ -223,6 +267,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   };
 
   const handleSave = async () => {
+    if (actionLoading) return;
     const newErrors: typeof errors = {};
 
     const ownerErr = Validators.name(ownerName, "Owner name");
@@ -234,9 +279,13 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     const emailErr = Validators.email(email);
     if (emailErr) newErrors.email = emailErr;
 
-    const mobileErr = Validators.mobile(mobile);
-    if (mobileErr) newErrors.mobile = mobileErr;
-
+    if (!mobile) {
+      newErrors.mobile = "Mobile number missing";
+    }
+    if (!latitude || !longitude) {
+      Toast.show({ type: "error", text1: "Location required" });
+      return;
+    }
     if (!whatsappSame) {
       const waErr = Validators.mobile(whatsappNumber);
       if (waErr) newErrors.whatsapp = waErr;
@@ -284,23 +333,26 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         });
         return;
       }
+    } else {
+      if (!businessPercentage) {
+        Toast.show({
+          type: "info",
+          text1: "Please select business percentage",
+        });
+        return;
+      }
     }
-
     const formData = new FormData();
-
     // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
+      formData.append("business_percentage", restaurantPercentage!.value);
       formData.append(
-        "restaurant_percentage",
-        restaurantPercentage!.value, // e.g. "15"
+        "restaurant_and_catering_percentage",
+        cateringPercentage!.value,
       );
-
-      formData.append(
-        "catering_percentage",
-        cateringPercentage!.value, // e.g. "20"
-      );
+    } else {
+      formData.append("business_percentage", businessPercentage!.value);
     }
-
     // ---------- TEXT ----------
     formData.append("owner_full_name", ownerName);
     formData.append("restaurant_name", restaurantName);
@@ -309,20 +361,21 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
     formData.append("business_category", businessCategory.value);
     formData.append("is_veg", isVeg ? "1" : "0");
-    formData.append("address", address);
-    formData.append("building_complex_name", address || "NA");
-    formData.append("latitude", latitude ?? "28.69150000");
-    formData.append("longitude", longitude ?? "77.20100000");
+    formData.append("address", addressData?.address || "");
+    formData.append("building_complex_name", addressData?.building || "");
+
+    formData.append("latitude", addressData?.latitude || "");
+    formData.append("longitude", addressData?.longitude || "");
+
+    formData.append("shop_num", addressData?.shop || "");
+    formData.append("floor", addressData?.floor || "");
+    formData.append("pincode", addressData?.pincode || "");
+    formData.append("landmark", addressData?.landmark || "");
 
     formData.append("working_days", JSON.stringify(workingDays));
     formData.append("opening_time", formatTime(openingTime));
     formData.append("closing_time", formatTime(closingTime));
 
-    formData.append("shop_num", "NA");
-    formData.append("floor", "0");
-    formData.append("pincode", "400001");
-    formData.append("landmark", "Near main road");
-    console.log(mediaData);
     // ---------- OPTIONAL MEDIA ----------
     appendIfExists(formData, "front_pic", mediaData?.images?.front);
     appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
@@ -365,7 +418,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         }}
       />
       <FloatingInput
-        label="Tiffin Service Name"
+        label="Restaurant Name"
         required
         value={restaurantName}
         error={errors.restaurantName}
@@ -425,11 +478,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         maxLength={10}
         keyboardType="phone-pad"
         value={mobile}
+        editable={false}
         error={errors.mobile}
-        onChange={(v) => {
-          setMobile(v.replace(/\D/g, ""));
-          if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
-        }}
       />
 
       <Text allowFontScaling={false} style={styles.helperText}>
@@ -450,7 +500,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         onPress={() => setWhatsappSame(false)}
       />
 
-      {!whatsappSame && (
+      {!whatsappSame ? (
         <>
           <FloatingInput
             label="WhatsApp Number"
@@ -465,10 +515,16 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
                 setErrors((e) => ({ ...e, whatsapp: undefined }));
             }}
           />
-          <Text allowFontScaling={false} style={styles.successText}>
+          <Text style={styles.successText}>
             We’ll send an OTP to verify this number
           </Text>
         </>
+      ) : (
+        <FloatingInput
+          label="WhatsApp Number"
+          value={mobile}
+          editable={false} // 🔥 locked same as mobile
+        />
       )}
 
       <Divider />
@@ -494,67 +550,82 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         onSelect={(item) => setBusinessCategory(item)}
       />
 
-      {isRestaurantAndCatering && (
+      <Divider />
+
+      <Text style={styles.sectionTitle}>Business Percentage</Text>
+
+      {isRestaurantAndCatering ? (
         <>
-          <Divider />
+          <View style={styles.percentageBox}>
+            <Text style={styles.percentLabel}>Restaurant Contribution</Text>
 
-          <Text allowFontScaling={false} style={styles.sectionTitle}>
-            Business Percentage
-          </Text>
-          <Text allowFontScaling={false} style={styles.helperText}>
-            Please select how your business is split
-          </Text>
+            <CommonDropdown
+              label="Restaurant Revenue %"
+              value={restaurantPercentage}
+              options={PERCENTAGE_OPTIONS}
+              onSelect={setRestaurantPercentage}
+            />
+          </View>
 
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <CommonDropdown
-                label="Restaurant %"
-                value={restaurantPercentage}
-                options={PERCENTAGE_OPTIONS}
-                onSelect={setRestaurantPercentage}
-              />
-            </View>
+          <View style={styles.percentageBox}>
+            <Text style={styles.percentLabel}>Catering Contribution</Text>
 
-            <View style={{ flex: 1 }}>
-              <CommonDropdown
-                label="Catering %"
-                value={cateringPercentage}
-                options={PERCENTAGE_OPTIONS}
-                onSelect={setCateringPercentage}
-              />
-            </View>
+            <CommonDropdown
+              label="Catering Revenue %"
+              value={cateringPercentage}
+              options={PERCENTAGE_OPTIONS}
+              onSelect={setCateringPercentage}
+            />
           </View>
         </>
+      ) : (
+        <View style={styles.percentageBox}>
+          <Text style={styles.percentLabel}>{businessCategory?.label}</Text>
+
+          <CommonDropdown
+            label="Business Revenue %"
+            value={businessPercentage}
+            options={PERCENTAGE_OPTIONS}
+            onSelect={setBusinessPercentage}
+          />
+        </View>
       )}
 
       <Divider />
       <Text allowFontScaling={false} style={styles.sectionTitle}>
         Food Type
       </Text>
-      <View
-        style={{
-          flex: 1,
-          flexDirection: "row",
-          justifyContent: "space-between",
-        }}
-      >
-        <SelectionItem
-          type="radio"
-          label="Pure Veg"
-          selected={isVeg === true}
-          onPress={() => setIsVeg(true)}
-        />
+      <View style={styles.vegToggleRow}>
+        <Text style={styles.toggleLabel}>Pure Veg Only</Text>
 
-        <SelectionItem
-          type="radio"
-          label="Non Veg"
-          selected={isVeg === false}
-          onPress={() => setIsVeg(false)}
+        <ToggleButton
+          label={isVeg ? "Yes" : "No"}
+          value={isVeg}
+          onChange={(value) => setIsVeg(value)}
         />
       </View>
+      {!isVeg && (
+        <Text
+          style={{
+            color: Colors.brandRed,
+            fontSize: Typography.tiny,
+            fontStyle: "italic",
+          }}
+        >
+          Now your outlet serves VEG, NON-VEG Both
+        </Text>
+      )}
 
       {/* WORKING DAYS */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 4,
+          marginTop: 8,
+        }}
+      >
         <Text allowFontScaling={false} style={styles.sectionTitle}>
           Working Days
         </Text>
@@ -586,26 +657,34 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </Text>
 
       <View style={styles.row}>
-        <TimeInput
-          label="Opening Time"
-          value={openingTime}
-          onChange={(t) => {
-            setOpeningTime(t);
-            if (timeError) setTimeError(null);
-          }}
-        />
-        <TimeInput
-          label="Closing Time"
-          value={closingTime}
-          onChange={(t) => {
-            setClosingTime(t);
-            if (timeError) setTimeError(null);
-          }}
-        />
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <TimeInput
+            label="Opening Time"
+            value={openingTime}
+            onChange={(t) => {
+              setOpeningTime(t);
+              if (timeError) setTimeError(null);
+            }}
+          />
+        </View>
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <TimeInput
+            label="Closing Time"
+            value={closingTime}
+            onChange={(t) => {
+              setClosingTime(t);
+              if (timeError) setTimeError(null);
+            }}
+          />
+        </View>
       </View>
       {timeError && (
         <Text
-          style={{ color: Colors.brandRed, fontSize: 12, marginBottom: 10 }}
+          style={{
+            color: Colors.brandRed,
+            fontSize: Typography.small,
+            marginBottom: 10,
+          }}
         >
           {timeError}
         </Text>
@@ -658,7 +737,28 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 20,
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  vegToggleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  percentageBox: {
+    marginBottom: 16,
+  },
+
+  percentLabel: {
+    fontSize: 13,
+    color: Colors.gray600,
+    marginBottom: 6,
+    fontFamily: fontStyle.medium,
+  },
+  toggleLabel: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
+    color: Colors.textDark,
   },
 });

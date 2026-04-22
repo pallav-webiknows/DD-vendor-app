@@ -37,7 +37,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
   const displayDate = selectedDate
     ? selectedDate.toLocaleDateString("en-IN")
     : "";
-
+  console.log(order);
   const today = new Date();
   const selected = new Date(pauseTillDate);
 
@@ -89,7 +89,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
       }
       onRefresh?.();
     } catch (e) {
-      console.log("Action failed", e);
+      console.log("Action failed", e.message);
       alert("Something went wrong");
     } finally {
       setLoading(false);
@@ -111,7 +111,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
         {order.status === "active" && (
           <TouchableOpacity
             onPress={() => {
-              setSelectedOrderId(order.id);
+              setSelectedOrderId(order?.orderId);
               setActionType("pause");
             }}
           >
@@ -129,7 +129,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
         {order.status === "paused" && (
           <TouchableOpacity
             onPress={() => {
-              setSelectedOrderId(order.id);
+              setSelectedOrderId(order?.orderId);
               setActionType("resume");
             }}
           >

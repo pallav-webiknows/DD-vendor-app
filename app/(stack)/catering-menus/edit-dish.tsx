@@ -27,7 +27,7 @@ const BASE_URL = "https://dd-backend.webiknows.cloud/";
 const EditDishScreen = () => {
   const { item } = useLocalSearchParams<{ item: string }>();
   const parsedItem = item ? JSON.parse(item) : null;
-
+  console.log(item);
   const { updateDish, loading } = useCateringStore();
 
   /* ================= STATE ================= */
@@ -106,15 +106,12 @@ const EditDishScreen = () => {
         availability === "in_stock" ? "true" : "false",
       );
 
-      // only send new image if changed
-      if (image?.uri && !image.uri.includes("http")) {
-        formData.append("dish_image", {
-          uri: image.uri,
-          name: "dish.jpg",
-          type: "image/jpeg",
-        } as any);
-      }
-
+      formData.append("dish_image", {
+        uri: image.uri,
+        name: "dish.jpg",
+        type: "image/jpeg",
+      } as any);
+      console.log(formData);
       await updateDish(parsedItem.id, formData);
 
       Toast.show({

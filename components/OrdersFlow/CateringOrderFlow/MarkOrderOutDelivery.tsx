@@ -1,15 +1,14 @@
 import React from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
-
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
-
 import { PrimaryButton } from "../../common/primaryButton";
-import { cateringApi } from "@/api/catering.api";
+import { useCateringStore } from "@/store/cateringStore";
 
 const MarkOrderOutForDelivery = ({ eventId, orderId, branchId }: any) => {
+  const { updateOrderStatus } = useCateringStore();
   const handleDecision = async (decision: "on_way") => {
     try {
-      await cateringApi.updateStatus({
+      await updateOrderStatus({
         order_id: Number(orderId),
         branch_id: Number(branchId),
         status: decision,
@@ -28,6 +27,7 @@ const MarkOrderOutForDelivery = ({ eventId, orderId, branchId }: any) => {
       </View>
       <PrimaryButton
         fullWidth
+        style={{ backgroundColor: Colors.info }}
         title="Mark Order On Way"
         onPress={() => handleDecision("on_way")}
       />

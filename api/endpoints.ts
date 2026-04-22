@@ -176,10 +176,10 @@ export const ENDPOINTS = {
   /* ================= TIFFIN FLOW ================= */
   TIFFIN_FLOW: {
     TIFFIN: {
-      CREATE: `vendor/tiffin/create`,
-      UPDATE: (id: number) => `vendor/tiffin/update/${id}`,
-      DELETE: (id: number) => `vendor/tiffin/delete/${id}`,
-      LIST: (branchId: number) => `vendor/tiffins/${branchId}`,
+      CREATE: `/vendor/tiffin/create`,
+      UPDATE: (id: number) => `/vendor/tiffin/update/${id}`,
+      DELETE: (id: number) => `/vendor/tiffin/delete/${id}`,
+      LIST: (branchId: number) => `/vendor/tiffins/${branchId}`,
     },
 
     ITEM: {
@@ -187,7 +187,7 @@ export const ENDPOINTS = {
     },
 
     ITEM_TYPE: {
-      CREATE: `vendor/tiffin/item/type/create`,
+      CREATE: `/vendor/tiffin/item/type/create`,
     },
 
     ORDER: {
@@ -197,5 +197,11 @@ export const ENDPOINTS = {
       PAUSE_ORDER: `/vendor/tiffin/subscription/pause`,
       RESUME_ORDER: `vendor/tiffin/subscription/resume`,
     },
+  },
+
+  HOME_CHEF_FLOW: {
+    ADD_ITEM_IN_PLAN: `/vendor/homechef/menu/create`,
+    GET_ITEMS_PLAN: `/vendor/homechef/menu`,
+    DELETE_ITEM: (id: number) => `/vendor/homechef/menu/${id}`,
   },
 };

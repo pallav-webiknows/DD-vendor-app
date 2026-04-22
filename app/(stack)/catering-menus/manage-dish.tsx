@@ -104,7 +104,6 @@ const ManageDishScreen = () => {
       setDeleteId(null);
     }
   };
-
   /* ================= UI ================= */
 
   return (

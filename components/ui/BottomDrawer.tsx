@@ -48,20 +48,18 @@ export default function BottomDrawer({
         </View>
       )}
 
-     
-        <View style={[styles.drawer, { height: drawerHeight }]}>
-          <KeyboardAwareScrollView
-            enableOnAndroid
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            showsVerticalScrollIndicator={false}
-            extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
-           contentContainerStyle={[styles.content, { flexGrow: 1 }]}
-          >
-            {children}
-          </KeyboardAwareScrollView>
-        </View>
-      
+      <View style={[styles.drawer, { height: drawerHeight }]}>
+        <KeyboardAwareScrollView
+          enableOnAndroid
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
+          contentContainerStyle={[styles.content, { flexGrow: 1 }]}
+        >
+          {children}
+        </KeyboardAwareScrollView>
+      </View>
     </View>
   );
 }

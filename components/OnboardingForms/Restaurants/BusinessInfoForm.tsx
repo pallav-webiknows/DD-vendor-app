@@ -20,6 +20,7 @@ import CommonDropdown from "@/components/common/CommonDropDown";
 import RestaurantAddressModal from "./RestaurantAddressModal";
 import { Validators } from "@/utils/validator";
 import Toast from "react-native-toast-message";
+import { useAuthStore } from "@/store/auth.store";
 
 const ALL_DAYS = [
   "Monday",
@@ -85,7 +86,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     label: string;
     value: string;
   } | null>(null);
-
+  console.log(addressData);
   const [cateringPercentage, setCateringPercentage] = useState<{
     label: string;
     value: string;
@@ -114,12 +115,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     actionLoading,
     statusLoading,
   } = useOnboardingStore();
+  const { user } = useAuthStore();
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
       prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
     );
   };
+
   useEffect(() => {
     const loadBusinessInfo = async () => {
       try {
@@ -129,10 +132,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         const { businessInfo, addressDetails, workingDays } = res.data;
 
         // ---------- BUSINESS INFO ----------
-        setOwnerName(businessInfo?.owner_full_name ?? "");
-        setRestaurantName(businessInfo?.restaurant_name ?? "");
-        setEmail(businessInfo?.email ?? "");
-        setMobile(businessInfo?.mobile_number ?? "");
+        setEmail((prev) => prev || businessInfo?.email || "");
+        setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
+        setRestaurantName(
+          (prev) => prev || businessInfo?.restaurant_name || "",
+        );
+
         setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
 
         // ---------- CATEGORY (OBJECT MATCH) ----------
@@ -183,6 +188,29 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     }
   }, [isRestaurantAndCatering]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    // Mobile always comes from auth
+    setMobile(user.mobile_number || "");
+
+    // Default WhatsApp = same as mobile
+    setWhatsappNumber((prev) => prev || user.mobile_number || "");
+  }, [user]);
+
+  useEffect(() => {
+    if (whatsappSame) {
+      setWhatsappNumber(mobile);
+    }
+  }, [whatsappSame, mobile]);
+
+  useEffect(() => {
+    if (addressData) {
+      setAddress(addressData.address);
+      setLatitude(addressData.latitude);
+      setLongitude(addressData.longitude);
+    }
+  }, [addressData]);
   if (statusLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -251,9 +279,13 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     const emailErr = Validators.email(email);
     if (emailErr) newErrors.email = emailErr;
 
-    const mobileErr = Validators.mobile(mobile);
-    if (mobileErr) newErrors.mobile = mobileErr;
-
+    if (!mobile) {
+      newErrors.mobile = "Mobile number missing";
+    }
+    if (!latitude || !longitude) {
+      Toast.show({ type: "error", text1: "Location required" });
+      return;
+    }
     if (!whatsappSame) {
       const waErr = Validators.mobile(whatsappNumber);
       if (waErr) newErrors.whatsapp = waErr;
@@ -329,19 +361,21 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("whatsapp_number", whatsappSame ? mobile : whatsappNumber);
     formData.append("business_category", businessCategory.value);
     formData.append("is_veg", isVeg ? "1" : "0");
-    formData.append("address", address);
-    formData.append("building_complex_name", address || "NA");
-    formData.append("latitude", latitude ?? "28.69150000");
-    formData.append("longitude", longitude ?? "77.20100000");
+    formData.append("address", addressData?.address || "");
+    formData.append("building_complex_name", addressData?.building || "");
+
+    formData.append("latitude", addressData?.latitude || "");
+    formData.append("longitude", addressData?.longitude || "");
+
+    formData.append("shop_num", addressData?.shop || "");
+    formData.append("floor", addressData?.floor || "");
+    formData.append("pincode", addressData?.pincode || "");
+    formData.append("landmark", addressData?.landmark || "");
 
     formData.append("working_days", JSON.stringify(workingDays));
     formData.append("opening_time", formatTime(openingTime));
     formData.append("closing_time", formatTime(closingTime));
 
-    formData.append("shop_num", "NA");
-    formData.append("floor", "0");
-    formData.append("pincode", "400001");
-    formData.append("landmark", "Near main road");
     // ---------- OPTIONAL MEDIA ----------
     appendIfExists(formData, "front_pic", mediaData?.images?.front);
     appendIfExists(formData, "right_angle_pic", mediaData?.images?.right);
@@ -444,11 +478,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         maxLength={10}
         keyboardType="phone-pad"
         value={mobile}
+        editable={false}
         error={errors.mobile}
-        onChange={(v) => {
-          setMobile(v.replace(/\D/g, ""));
-          if (errors.mobile) setErrors((e) => ({ ...e, mobile: undefined }));
-        }}
       />
 
       <Text allowFontScaling={false} style={styles.helperText}>
@@ -469,7 +500,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         onPress={() => setWhatsappSame(false)}
       />
 
-      {!whatsappSame && (
+      {!whatsappSame ? (
         <>
           <FloatingInput
             label="WhatsApp Number"
@@ -484,10 +515,16 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
                 setErrors((e) => ({ ...e, whatsapp: undefined }));
             }}
           />
-          <Text allowFontScaling={false} style={styles.successText}>
+          <Text style={styles.successText}>
             We’ll send an OTP to verify this number
           </Text>
         </>
+      ) : (
+        <FloatingInput
+          label="WhatsApp Number"
+          value={mobile}
+          editable={false} // 🔥 locked same as mobile
+        />
       )}
 
       <Divider />

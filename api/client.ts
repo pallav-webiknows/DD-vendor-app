@@ -11,6 +11,10 @@ export const api = axios.create({
 
 
 api.interceptors.request.use(async (config) => {
+  const fullUrl = `${config.baseURL}${config.url}`;
+  console.log("🚀 API Request:", fullUrl);
+  console.log("Method:", config.method);
+  console.log("Payload:", config.data);
   const token = await SecureStore.getItemAsync("auth_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

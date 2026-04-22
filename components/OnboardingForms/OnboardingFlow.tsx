@@ -196,7 +196,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
                     color: Colors.gray600,
                     paddingVertical: 12,
                     textAlign: "center",
-                    justifyContent:"center"
+                    justifyContent: "center",
                   }}
                 >
                   This step is already completed

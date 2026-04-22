@@ -83,11 +83,11 @@ const RatingBreakdownCard: React.FC<Props> = ({
 
   /* ---------------- responsive sizing ---------------- */
 
-  const chartSize = width * 0.4; // scales on all phones
-  const strokeWidth = scale(10);
-  const gap = scale(16);
+  const chartSize = width * 0.3; // scales on all phones
+  const strokeWidth = scale(8);
+  const gap = scale(20);
 
-  const spacing = strokeWidth + scale(6);
+  const spacing = strokeWidth + scale(8);
 
   return (
     <View style={styles.card}>
