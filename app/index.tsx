@@ -127,7 +127,7 @@ export default function Index() {
       />
     );
   }
-
+  console.log(token);
   /* ---------------- LANGUAGE FLOW ---------------- */
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;

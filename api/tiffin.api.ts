@@ -1,3 +1,4 @@
+import { get } from "react-native/Libraries/TurboModule/TurboModuleRegistry";
 import { api } from "./client";
 import { ENDPOINTS } from "./endpoints";
 
@@ -43,4 +44,8 @@ export const tiffinApi = {
     api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.PAUSE_ORDER, payload),
   resumeSubscription: (payload: any) =>
     api.post(ENDPOINTS.TIFFIN_FLOW.ORDER.RESUME_ORDER, payload),
+  getTiffinOrderDeliveries: (params: {
+    user_tiffin_order_id: number;
+    branch_id: number;
+  }) => api.get(ENDPOINTS.TIFFIN_FLOW.TIFFIN.ORDER_DETAILS, { params }),
 };

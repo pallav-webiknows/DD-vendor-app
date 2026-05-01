@@ -18,4 +18,6 @@ export const vendorOrderApi = {
       is_online: isOnline,
       branch_id: branchId,
     }),
+  getVendorPendingOrders: (params?: any) =>
+    api.get(ENDPOINTS.VENDOR_ORDER_FLOW.VENDOR_PENDING_ORDERS, { params }),
 };

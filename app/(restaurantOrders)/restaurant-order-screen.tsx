@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { use, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -55,13 +55,14 @@ export default function RestaurantOrderScreen() {
   const [branch, setBranch] = useState<any>(null);
   const [isOnline, setIsOnline] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "preparing" | "ready" | "picked_up"
-  >("preparing");
+    "upcoming" | "preparing" | "ready" | "picked_up"
+  >("upcoming");
 
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showBanner, setShowBanner] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pendingOrders, setPendingOrders] = useState<any[]>([]);
 
   const { width } = useWindowDimensions();
   const orders = useOrderStore((s) => s.orders);
@@ -90,6 +91,37 @@ export default function RestaurantOrderScreen() {
       setRefreshing(false);
     }
   };
+
+  const fetchPendingOrders = async () => {
+    if (!branch?.id) return;
+
+    try {
+      const response = await vendorOrderApi.getVendorPendingOrders({
+        branch_id: branch.id,
+      });
+
+      const pending = response?.data?.data || [];
+
+      // 🔥 IMPORTANT: map status to "upcoming"
+      const formattedPending = pending.map((o: any) => ({
+        ...o,
+        status: "upcoming",
+      }));
+
+      // merge with existing orders
+      hydrateOrders([...formattedPending, ...orders]);
+
+      setPendingOrders(pending);
+    } catch (error) {
+      console.log("Pending orders fetch error", error);
+    }
+  };
+  useEffect(() => {
+    if (isOnline) {
+      fetchPendingOrders();
+    }
+  }, [isOnline]);
+
   useEffect(() => {
     const loadBranch = async () => {
       const storedBranch = await getBranch();
@@ -146,6 +178,10 @@ export default function RestaurantOrderScreen() {
   // ================================
   // TAB COUNTS
   // ================================
+  const pendingCount = useMemo(
+    () => orders.filter((o) => o.status === "upcoming").length,
+    [orders],
+  );
   const preparingCount = useMemo(
     () => orders.filter((o) => o.status === "preparing").length,
     [orders],
@@ -162,6 +198,7 @@ export default function RestaurantOrderScreen() {
   );
 
   const tabs = [
+    { key: "upcoming", label: "New Orders", count: pendingCount }, // 🔥 ADD THIS
     { key: "preparing", label: "Preparing", count: preparingCount },
     { key: "ready", label: "Ready", count: readyCount },
     { key: "picked_up", label: "Picked Up", count: pickedCount },
@@ -195,33 +232,51 @@ export default function RestaurantOrderScreen() {
       </View>
 
       {/* TABS */}
-      <View style={styles.tabsContainer}>
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.key;
-          const isDisabled = !isOnline;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              disabled={isDisabled}
-              onPress={() => setActiveTab(tab.key as any)}
-              style={[
-                styles.tab,
-                isActive && styles.activeTab,
-                isDisabled && styles.disabledTab,
-              ]}
-            >
-              <Text
+      <View style={{ height: 60 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabsContainer}
+        >
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.key;
+            const isDisabled = !isOnline;
+            const isPending = tab.key === "upcoming";
+
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                disabled={isDisabled}
+                onPress={() => setActiveTab(tab.key as any)}
+                activeOpacity={0.8}
                 style={[
-                  styles.tabText,
-                  isActive && styles.activeTabText,
-                  isDisabled && styles.disabledTabText,
+                  styles.tab,
+                  isActive && styles.activeTab,
+                  isDisabled && styles.disabledTab,
+                  isPending && tab.count > 0 && styles.pendingTab,
                 ]}
               >
-                {tab.label} ({tab.count})
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                {/* Label */}
+                <Text
+                  style={[
+                    styles.tabText,
+                    isActive && styles.activeTabText,
+                    isDisabled && styles.disabledTabText,
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+
+                {/* Count */}
+                {tab.count > 0 && (
+                  <View style={styles.countPill}>
+                    <Text style={styles.countText}>{tab.count}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* OFFLINE UI */}
@@ -352,40 +407,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-  tabsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginHorizontal: 16,
-    marginTop: 16,
-    marginBottom: Spacing.sm,
-  },
-  tab: {
-    flex: 1,
-    marginHorizontal: 4,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.3)",
-    alignItems: "center",
-  },
-  activeTab: {
-    backgroundColor: "#E6F7E9",
-  },
-  disabledTab: {
-    backgroundColor: "#e0e0e0",
-    opacity: 0.4,
-  },
-  tabText: {
-    fontSize: 14,
-    color: Colors.darkGreen,
-    fontFamily: fontStyle.regular,
-  },
-  activeTabText: {
-    color: "#2E7D32",
-    fontWeight: "600",
-  },
-  disabledTabText: {
-    color: "#9e9e9e",
-  },
+
   content: {
     flex: 1,
     justifyContent: "center",
@@ -456,5 +478,72 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: Radius.round,
+  },
+  tabsContainer: {
+    paddingHorizontal: 16,
+    marginVertical: 8,
+    alignItems: "center",
+  },
+  tab: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    height: 42, // 🔥 better touch size
+    paddingHorizontal: 16,
+
+    borderRadius: 8,
+    backgroundColor: "#F5F5F5",
+
+    marginRight: 10,
+  },
+
+  activeTab: {
+    backgroundColor: Colors.primary,
+  },
+
+  pendingTab: {
+    backgroundColor: "#FFF1F1", // softer alert tone
+  },
+
+  disabledTab: {
+    backgroundColor: "#E0E0E0",
+    opacity: 0.6,
+  },
+
+  tabText: {
+    fontSize: 14,
+    color: Colors.textDark,
+    fontFamily: fontStyle.medium,
+  },
+
+  activeTabText: {
+    color: "#fff",
+    fontFamily: fontStyle.semiBold,
+  },
+
+  disabledTabText: {
+    color: "#9e9e9e",
+  },
+
+  /* 🔥 COUNT PILL (big improvement) */
+  countPill: {
+    marginLeft: 8,
+    minWidth: 22,
+    height: 22,
+
+    borderRadius: Radius.round,
+    backgroundColor: "rgba(29, 84, 7, 0.71)", // 20% opacity for softer look
+
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+
+  countText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "600",
   },
 });

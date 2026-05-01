@@ -10,9 +10,10 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useNotificationStore } from "@/store/notificationStore";
 import { LinearGradient } from "expo-linear-gradient";
-import { Colors } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 import CommonHeader from "@/components/common/stackHeader";
 import { router } from "expo-router";
+import GradientScreen from "@/components/layout/ScreenLayout";
 
 /* ================= FORMAT DATE ================= */
 
@@ -135,12 +136,12 @@ const NotificationScreen = () => {
   );
 
   return (
-    <LinearGradient colors={["#6CC24A", "#E8F5E9"]} style={{ flex: 1 }}>
+    <GradientScreen>
+      <CommonHeader
+        title="Notifications"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
       <View style={styles.container}>
-        <CommonHeader
-          title="Notifications"
-          onBackPress={() => router.push("/(tabs)/profile")}
-        />
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
@@ -152,7 +153,7 @@ const NotificationScreen = () => {
           showsVerticalScrollIndicator={false}
         />
       </View>
-    </LinearGradient>
+    </GradientScreen>
   );
 };
 
@@ -163,22 +164,14 @@ export default NotificationScreen;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 50,
-  },
-
-  header: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: "#fff",
-    textAlign: "center",
-    marginBottom: 10,
+    paddingHorizontal: 20,
+    marginTop: 20,
   },
 
   itemWrapper: {
     paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderColor: "#ddd",
+    borderBottomWidth: 0.8,
+    borderColor: "#e1e1e1",
   },
 
   row: {
@@ -189,7 +182,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#E0E0E0",
+    backgroundColor: "#e4ffdb",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 10,
@@ -200,8 +193,9 @@ const styles = StyleSheet.create({
   },
 
   message: {
-    fontSize: 14,
-    color: "#333",
+    fontSize: Typography.small,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.semiBold,
   },
 
   bold: {
@@ -210,13 +204,13 @@ const styles = StyleSheet.create({
 
   description: {
     fontSize: 12,
-    color: "#666",
+    color: Colors.gray600,
     marginTop: 2,
   },
 
   meta: {
     fontSize: 11,
-    color: "#4CAF50",
+    color: Colors.darkGreen,
     marginTop: 4,
   },
 

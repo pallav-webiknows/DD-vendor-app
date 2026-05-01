@@ -20,6 +20,7 @@ import {
   ScrollView,
 } from "react-native";
 import Toast from "react-native-toast-message";
+import { Ionicons } from "@expo/vector-icons";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
@@ -114,6 +115,23 @@ export default function Reviews() {
     }
   };
 
+  const EmptyState = ({ title, subtitle }: any) => (
+    <View style={{ alignItems: "center", paddingVertical: 40 }}>
+      <Ionicons
+        name="chatbubble-ellipses-outline"
+        size={48}
+        color={Colors.darkGreen}
+      />
+      <Text style={{ marginTop: 12, fontSize: 16, color: Colors.primary }}>
+        {title}
+      </Text>
+      {subtitle && (
+        <Text style={{ fontSize: 13, color: Colors.green400, marginTop: 4 }}>
+          {subtitle}
+        </Text>
+      )}
+    </View>
+  );
   return (
     <GradientScreen>
       <CommonHeader title="Reviews" />
@@ -130,7 +148,6 @@ export default function Reviews() {
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Recent Reviews</Text>
-
             <TouchableOpacity
               onPress={() => router.push("/(reviews)/all-reviews")}
             >
@@ -138,24 +155,33 @@ export default function Reviews() {
             </TouchableOpacity>
           </View>
 
-          <FlatList
-            data={mappedReviews.slice(0, 5)} // Show only first 5 reviews
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => item.id}
-            snapToInterval={CARD_WIDTH + SPACING}
-            decelerationRate="fast"
-            snapToAlignment="start"
-            contentContainerStyle={{ paddingLeft: 8, paddingRight: 8 }}
-            ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
-            renderItem={({ item }) => (
-              <ReviewCard
-                data={item}
-                width={CARD_WIDTH}
-                onReply={() => setSelectedReview(item)}
-              />
-            )}
-          />
+          {loading ? (
+            <Text style={{ padding: 20 }}>Loading reviews...</Text> // replace with skeleton later
+          ) : mappedReviews.length === 0 ? (
+            <EmptyState
+              title="No reviews yet"
+              subtitle="Customer reviews will appear here"
+            />
+          ) : (
+            <FlatList
+              data={mappedReviews.slice(0, 5)}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => item.id}
+              snapToInterval={CARD_WIDTH + SPACING}
+              decelerationRate="fast"
+              snapToAlignment="start"
+              contentContainerStyle={{ paddingHorizontal: 8 }}
+              ItemSeparatorComponent={() => <View style={{ width: SPACING }} />}
+              renderItem={({ item }) => (
+                <ReviewCard
+                  data={item}
+                  width={CARD_WIDTH}
+                  onReply={() => setSelectedReview(item)}
+                />
+              )}
+            />
+          )}
         </View>
         <View style={styles.sectionContainer}>
           <View style={styles.header}>
@@ -167,12 +193,17 @@ export default function Reviews() {
             </TouchableOpacity>
           </View>
 
-          <View style={{ paddingBottom: 20 }}>
+          {mappedMostOrdered.length === 0 ? (
+            <EmptyState
+              title="No orders yet"
+              subtitle="Top items will show here"
+            />
+          ) : (
             <FlatList
               data={mappedMostOrdered}
               horizontal
               showsHorizontalScrollIndicator={false}
-              keyExtractor={(_, index) => index.toString()}
+              keyExtractor={(item, index) => `${item.name}-${index}`}
               contentContainerStyle={{
                 paddingHorizontal: HORIZONTAL_PADDING,
                 paddingBottom: 20,
@@ -182,7 +213,7 @@ export default function Reviews() {
                 <FoodCard width={ITEM_WIDTH} {...item} />
               )}
             />
-          </View>
+          )}
         </View>
         <ReplyModal
           visible={!!selectedReview}

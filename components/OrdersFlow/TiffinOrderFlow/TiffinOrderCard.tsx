@@ -16,6 +16,7 @@ import { vendorOrderApi } from "@/api/orderFlow";
 import { tiffinApi } from "@/api/tiffin.api";
 import Toast from "react-native-toast-message";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { router } from "expo-router";
 const TiffinOrderCard = ({ order, onRefresh }) => {
   const [showMenu, setShowMenu] = useState(false);
 
@@ -98,7 +99,18 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
   };
 
   return (
-    <View style={styles.card}>
+    <TouchableOpacity
+      style={styles.card}
+      activeOpacity={0.8}
+      onPress={() =>
+        router.push({
+          pathname: "/(tiffinOrders)/tiffin-details-screen",
+          params: {
+            orderId: order.orderId,
+          },
+        })
+      }
+    >
       {/* TOP */}
       <View style={styles.topRow}>
         {order.days && (
@@ -277,7 +289,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
           }}
         />
       )}
-    </View>
+    </TouchableOpacity>
   );
 };
 
@@ -351,6 +363,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginVertical: 10,
     elevation: 4,
+    gap: 10,
   },
   topRow: {
     flexDirection: "row",
@@ -381,8 +394,10 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   orderId: {
-    fontSize: 12,
-    color: "#6b7280",
+    fontSize: Typography.small,
+    color: Colors.textDark,
+    fontFamily: fontStyle.semiBold,
+    textDecorationLine: "underline",
   },
   subText: {
     fontSize: 12,
@@ -391,7 +406,6 @@ const styles = StyleSheet.create({
   rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 6,
     alignItems: "center",
   },
   row: {
@@ -404,14 +418,14 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   typeChip: {
-    backgroundColor: "#16a34a",
+    backgroundColor: Colors.green300,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
     marginLeft: 10,
   },
   typeText: {
-    color: "#fff",
+    color: Colors.darkGreen,
     fontSize: 11,
   },
   price: {
@@ -421,19 +435,24 @@ const styles = StyleSheet.create({
   small: {
     fontSize: 11,
     color: "#6b7280",
+    fontFamily: fontStyle.regular,
   },
   divider: {
     height: 1,
-    backgroundColor: "#e5e7eb",
-    marginVertical: 12,
+    marginVertical: 8,
+    borderStyle: "dashed",
+    borderWidth: 1,
+    borderColor: "#dfdfdf",
   },
   footerText: {
-    fontSize: 12,
+    fontSize: Typography.small,
     color: "#6b7280",
   },
   highlight: {
-    color: "#16a34a",
-    fontWeight: "600",
+    color: Colors.primary,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
+    textTransform: "capitalize",
   },
   total: {
     fontSize: 14,

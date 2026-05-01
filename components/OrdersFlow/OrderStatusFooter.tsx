@@ -32,6 +32,7 @@ export default function OrderStatusFooter({
   const createdAt = Date.now();
   switch (status) {
     case "pending":
+    case "upcoming":
       return <Preparing orderId={orderId} branchId={branchId} />;
 
     case "preparing":

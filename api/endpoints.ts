@@ -80,6 +80,7 @@ export const ENDPOINTS = {
     MARK_VENDOR_READY: (id: number) => `/vendor-order/ready/${id}`,
     VENDOR_ORDER_STATUS: `/vendor-orders`,
     VENDOR_ONLiNE_STATUS: `${vendorApi}/online-offline`,
+    VENDOR_PENDING_ORDERS: `/vendor-pending-orders`,
   },
 
   /* ================= ORDER REVIEWS ================= */
@@ -180,6 +181,7 @@ export const ENDPOINTS = {
       UPDATE: (id: number) => `/vendor/tiffin/update/${id}`,
       DELETE: (id: number) => `/vendor/tiffin/delete/${id}`,
       LIST: (branchId: number) => `/vendor/tiffins/${branchId}`,
+      ORDER_DETAILS: `/vendor/tiffin/order/deliveries`,
     },
 
     ITEM: {
