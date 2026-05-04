@@ -77,7 +77,9 @@ export default function FoodCard({
                 <Ionicons name="star" size={14} color={Colors.primary} />
               </View>
 
-              <Text style={styles.ratingText}>{rating.toFixed(1)}</Text>
+              <Text style={styles.ratingText}>
+                {Number(rating || 0).toFixed(1)}
+              </Text>
               <Text style={styles.ratingCount}>({ratingCount})</Text>
             </View>
 

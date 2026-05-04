@@ -108,9 +108,13 @@ export default function RestaurantOrderScreen() {
         status: "upcoming",
       }));
 
-      // merge with existing orders
-      hydrateOrders([...formattedPending, ...orders]);
+      const merged = [...formattedPending, ...orders];
 
+      const uniqueOrders = Array.from(
+        new Map(merged.map((o) => [o.id, o])).values(),
+      );
+
+      hydrateOrders(uniqueOrders);
       setPendingOrders(pending);
     } catch (error) {
       console.log("Pending orders fetch error", error);
@@ -160,7 +164,10 @@ export default function RestaurantOrderScreen() {
 
       if (online && user?.id) {
         console.log("🟢 Going ONLINE - Connecting socket...");
-        connectVendorSocket(String(user.id), String(branch.id));
+
+        if (online && user?.id && branch?.id) {
+          connectVendorSocket(String(user.id), String(branch.id));
+        }
       } else {
         console.log("🔴 Going OFFLINE - Disconnecting socket...");
         disconnectVendorSocket();

@@ -8,6 +8,7 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import RestaurantOrderScreen from "../(restaurantOrders)/restaurant-order-screen";
 import CateringOrderScreen from "../(cateringOrders)/catering-order-screen";
 import TiffinOrdersScreen from "../(tiffinOrders)/tiffin-orders-screen";
+import HomeChefOrdersScreen from "../(homeChefOrders)/home-chef-order-screen";
 
 const menuItems = [
   {
@@ -26,6 +27,7 @@ const vendorOrderScreens = {
   1: RestaurantOrderScreen,
   2: TiffinOrdersScreen,
   3: CateringOrderScreen,
+  4: HomeChefOrdersScreen,
 };
 
 export default function Orders() {
