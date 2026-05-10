@@ -153,7 +153,7 @@ export const ENDPOINTS = {
   CATERING_FLOW: {
     DISH: {
       CREATE: `/vendor/catering/dish/create`,
-      UPDATE: (id:any) => `/vendor/catering/dish/update/${id}`,
+      UPDATE: (id: any) => `/vendor/catering/dish/update/${id}`,
       DELETE: (id: number) => `/vendor/catering/dish/delete/${id}`,
       LIST: `/vendor/catering/dishes`, // params: type, food_type
     },
@@ -205,5 +205,24 @@ export const ENDPOINTS = {
     ADD_ITEM_IN_PLAN: `/vendor/homechef/menu/create`,
     GET_ITEMS_PLAN: `/vendor/homechef/menu`,
     DELETE_ITEM: (id: number) => `/vendor/homechef/menu/${id}`,
+    ORDER: {
+      // pending orders
+      PENDING_ORDERS: `/vendors/homechef-order/users/pending-orders`,
+
+      // all orders with status
+      LIST: `/vendors/homechef-order/users/orders`,
+
+      // single order details
+      DETAILS: (id: number) => `/vendors/homechef-orders/${id}`,
+
+      // accept / reject order
+      DECISION: `/vendors/homechef-order/decision`,
+
+      // mark ready
+      MARK_READY: (id: number) => `/vendors/homechef-order/ready/${id}`,
+
+      // order history
+      HISTORY: `/vendors/homechef-order/history`,
+    },
   },
 };

@@ -1,4 +1,5 @@
-import React, { use, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+
 import {
   View,
   Text,
@@ -11,113 +12,37 @@ import {
   TouchableOpacity,
   FlatList,
 } from "react-native";
-
-import OrderItemCard from "@/components/OrdersFlow/OrderItemCard";
 import { getBranch, saveBranch } from "@/utils/storage";
 import { Colors, fontStyle, Radius, Spacing } from "@/theme";
-import { router } from "expo-router";
-import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
-import { useOrderStore } from "@/store/orderStore";
+import { vendorOrderApi } from "@/api/orderFlow";
 import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
+import { useHomeChefStore } from "@/store/homeChef.store";
+import HomeChefOrderCard from "@/components/OrdersFlow/HomeChefOrderFlow/HomeOrderCard";
 
-const menuItems = [
-  {
-    label: "Order History",
-    icon: "receipt-outline",
-    onPress: () => router.push("/(orders)/order-history"),
-  },
-  // {
-  //   label: "Scheduled Order",
-  //   icon: "time-outline",
-  //   onPress: () => router.push("/(orders)/catering-orders"),
-  // },
-  // {
-  //   label: "Subscription Orders",
-  //   icon: "repeat-outline",
-  //   onPress: () => router.push("/(orders)/tiffin-orders"),
-  // },
-  {
-    label: "Help & Support",
-    icon: "help-circle-outline",
-    onPress: () => router.push("/(profile)/help-support"),
-  },
-];
-// ------------------ CONSTANTS ------------------
-
-const TODAY = "2026-05-05";
-
-// ------------------ DUMMY DATA ------------------
-
-const DUMMY_ORDERS = [
-  {
-    id: "1",
-    customerName: "Rahul Sharma",
-    phone: "9876543210",
-    address: "Kharghar, Navi Mumbai",
-    mealType: "Breakfast",
-    deliveryDate: "2026-05-06",
-    deliveryTime: "08:00 AM - 09:00 AM",
-    status: "upcoming",
-    items: [
-      { name: "Poha", qty: 2 },
-      { name: "Tea", qty: 2 },
-    ],
-  },
-  {
-    id: "2",
-    customerName: "Priya Mehta",
-    phone: "9123456780",
-    address: "Panvel",
-    mealType: "Lunch",
-    deliveryDate: TODAY,
-    deliveryTime: "01:00 PM - 02:00 PM",
-    status: "today",
-    items: [{ name: "Paneer Thali", qty: 1 }],
-  },
-  {
-    id: "3",
-    customerName: "Amit Joshi",
-    phone: "9988776655",
-    address: "Vashi",
-    mealType: "Dinner",
-    deliveryDate: TODAY,
-    deliveryTime: "08:00 PM - 09:00 PM",
-    status: "preparing",
-    items: [{ name: "Dal Khichdi", qty: 2 }],
-  },
-  {
-    id: "4",
-    customerName: "Sneha Patil",
-    phone: "9090909090",
-    address: "Belapur",
-    mealType: "Lunch",
-    deliveryDate: "2026-05-04",
-    deliveryTime: "01:00 PM - 02:00 PM",
-    status: "delivered",
-    items: [{ name: "Veg Biryani", qty: 1 }],
-  },
-];
-
-export default function RestaurantOrderScreen() {
+export default function HomeChefScreen() {
   const [branch, setBranch] = useState<any>(null);
   const [isOnline, setIsOnline] = useState(false);
-  const [orders] = useState(DUMMY_ORDERS);
-  const [activeTab, setActiveTab] = useState("today");
-
-  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("newOrders");
   const [refreshing, setRefreshing] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   const { user } = useAuthStore();
+  const { orders, loading, fetchOrders } = useHomeChefStore();
+
+  /* ================= LOAD BRANCH ================= */
 
   useEffect(() => {
     const loadBranch = async () => {
       const storedBranch = await getBranch();
+
       if (storedBranch) {
         setBranch(storedBranch);
+
         setIsOnline(!!storedBranch.isOnline);
+
         if (storedBranch.isOnline && user?.id) {
-          connectVendorSocket(String(user!.id), String(storedBranch.id));
+          connectVendorSocket(String(user.id), String(storedBranch.id));
         }
       }
     };
@@ -125,11 +50,12 @@ export default function RestaurantOrderScreen() {
     loadBranch();
   }, []);
 
+  /* ================= ONLINE STATUS ================= */
+
   const MarkOnlineStatus = async (online: boolean) => {
     if (!branch?.id) return;
-
     try {
-      setLoading(true);
+      setStatusLoading(true);
 
       await vendorOrderApi.setVendorOnlineStatus(online, branch.id);
 
@@ -139,83 +65,146 @@ export default function RestaurantOrderScreen() {
       };
 
       setBranch(updatedBranch);
+
       await saveBranch(updatedBranch);
+
       setIsOnline(online);
 
       if (online && user?.id) {
-        console.log("🟢 Going ONLINE - Connecting socket...");
-
-        if (online && user?.id && branch?.id) {
-          connectVendorSocket(String(user.id), String(branch.id));
-        }
+        connectVendorSocket(String(user.id), String(updatedBranch.id));
       } else {
-        console.log("🔴 Going OFFLINE - Disconnecting socket...");
         disconnectVendorSocket();
       }
     } catch (error) {
       console.log("Error updating online status:", error);
     } finally {
-      setLoading(false);
+      setStatusLoading(false);
     }
   };
 
-  // ------------------ COUNTS ------------------
+  /* ================= LOAD ORDERS ================= */
 
-  const counts = useMemo(() => {
-    const map: any = {
-      upcoming: 0,
-      today: 0,
-      preparing: 0,
-      delivered: 0,
-    };
+  const loadOrders = async () => {
+    if (!branch?.id) return;
 
-    for (const o of orders) {
-      if (o.deliveryDate === TODAY) map.today++;
-      if (map[o.status] !== undefined) map[o.status]++;
+    try {
+      await fetchOrders({
+        branch_id: branch.id,
+      });
+    } catch (e) {
+      console.log("loadOrders error", e);
     }
-
-    return map;
-  }, [orders]);
-
-  // ------------------ FILTER ------------------
-
-  const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      if (activeTab === "today") return o.deliveryDate === TODAY;
-      return o.status === activeTab;
-    });
-  }, [orders, activeTab]);
-
-  // ------------------ TABS ------------------
-
-  const tabs = [
-    { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-    { key: "today", label: "Today", count: counts.today },
-    { key: "preparing", label: "Preparing", count: counts.preparing },
-    { key: "delivered", label: "Delivered", count: counts.delivered },
-  ];
+  };
 
   useEffect(() => {
     if (!isOnline || !branch?.id) return;
-  }, [isOnline, branch?.id]);
+
+    loadOrders();
+  }, [activeTab, isOnline, branch?.id]);
+
+  const filteredOrders = useMemo(() => {
+    switch (activeTab) {
+      case "newOrders":
+        return orders.filter((o) => o.order_status === "pending");
+
+      case "preparing":
+        return orders.filter((o) => o.order_status === "preparing");
+
+      case "ready":
+        return orders.filter((o) => o.order_status === "ready");
+
+      case "delivery":
+        return orders.filter((o) => o.order_status === "picked_up");
+
+      default:
+        return [];
+    }
+  }, [orders, activeTab]);
+
+  /* ================= TABS ================= */
+  const pendingCount = useMemo(
+    () => orders.filter((o) => o.order_status === "pending").length,
+    [orders],
+  );
+
+  const preparingCount = useMemo(
+    () => orders.filter((o) => o.order_status === "preparing").length,
+    [orders],
+  );
+
+  const readyCount = useMemo(
+    () => orders.filter((o) => o.order_status === "ready").length,
+    [orders],
+  );
+
+  const deliveryCount = useMemo(
+    () => orders.filter((o) => o.order_status === "picked_up").length,
+    [orders],
+  );
+  const tabs = [
+    {
+      key: "newOrders",
+      label: "New Orders",
+      count: pendingCount,
+    },
+
+    {
+      key: "preparing",
+      label: "Preparing",
+      count: preparingCount,
+    },
+
+    {
+      key: "ready",
+      label: "Ready",
+      count: readyCount,
+    },
+
+    {
+      key: "delivery",
+      label: "Delivery",
+      count: deliveryCount,
+    },
+  ];
+
+  /* ================= REFRESH ================= */
+
   const onRefresh = async () => {
     if (refreshing) return;
-    setRefreshing(true);
+
+    try {
+      setRefreshing(true);
+
+      await loadOrders();
+    } finally {
+      setRefreshing(false);
+    }
   };
+  /* ================= UI ================= */
+
   return (
     <>
+      {/* ONLINE OFFLINE */}
       <View style={styles.toggleContainer}>
         <Text
-          style={[styles.statusText, { color: isOnline ? "#2E7D32" : "#999" }]}
+          style={[
+            styles.onlineText,
+            {
+              color: isOnline ? "#2E7D32" : "#999",
+            },
+          ]}
         >
           {isOnline ? "Online" : "Offline"}
         </Text>
 
         <Switch
           value={isOnline}
-          disabled={!branch}
+          disabled={!branch || statusLoading}
           onValueChange={MarkOnlineStatus}
-          trackColor={{ false: "#ccc", true: "#A5D6A7" }}
+          trackColor={{
+            false: "#ccc",
+            true: "#A5D6A7",
+          }}
           thumbColor={isOnline ? "#2E7D32" : "#f4f3f4"}
         />
       </View>
@@ -229,36 +218,34 @@ export default function RestaurantOrderScreen() {
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
-            const isDisabled = !isOnline;
-            const isPending = tab.key === "upcoming";
 
             return (
               <TouchableOpacity
                 key={tab.key}
-                disabled={isDisabled}
-                onPress={() => setActiveTab(tab.key as any)}
+                onPress={() => setActiveTab(tab.key)}
                 activeOpacity={0.8}
                 style={[
                   styles.tab,
+
                   isActive && styles.activeTab,
-                  isDisabled && styles.disabledTab,
-                  isPending && tab.count > 0 && styles.pendingTab,
+
+                  tab.key === "pending" && styles.pendingTab,
                 ]}
               >
-                {/* Label */}
                 <Text
-                  style={[
-                    styles.tabText,
-                    isActive && styles.activeTabText,
-                    isDisabled && styles.disabledTabText,
-                  ]}
+                  style={[styles.tabText, isActive && styles.activeTabText]}
                 >
                   {tab.label}
                 </Text>
 
-                {/* Count */}
                 {tab.count > 0 && (
-                  <View style={styles.countPill}>
+                  <View
+                    style={[
+                      styles.countPill,
+
+                      isActive && styles.activeCountPill,
+                    ]}
+                  >
                     <Text style={styles.countText}>{tab.count}</Text>
                   </View>
                 )}
@@ -268,7 +255,7 @@ export default function RestaurantOrderScreen() {
         </ScrollView>
       </View>
 
-      {/* OFFLINE UI */}
+      {/* OFFLINE */}
       {!isOnline && (
         <View style={styles.content}>
           <Image
@@ -276,44 +263,47 @@ export default function RestaurantOrderScreen() {
             style={styles.image}
             resizeMode="contain"
           />
+
           <Text style={styles.statusTitle}>You are Offline</Text>
+
           <Text style={styles.statusSub}>Go online to receive orders</Text>
         </View>
       )}
 
-      {/* ONLINE + LOADING */}
+      {/* LOADING */}
       {isOnline && loading && (
         <View style={styles.content}>
           <ActivityIndicator size="large" color={Colors.darkGreen} />
+
           <Text style={{ marginTop: 10 }}>Loading orders...</Text>
         </View>
       )}
 
-      {/* ONLINE + ORDERS */}
+      {/* ORDERS */}
       {isOnline && !loading && filteredOrders.length > 0 && (
-        <>
-          <FlatList
-            data={filteredOrders}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => <HomeChefOrderCard order={item} />}
-            contentContainerStyle={{
-              padding: 16,
-              paddingBottom: 80,
-            }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[Colors.darkGreen]}
-                tintColor={Colors.darkGreen}
-              />
-            }
-          />
-        </>
+        <FlatList
+          data={filteredOrders}
+          keyExtractor={(item) => String(item.order_id)}
+          renderItem={({ item }) => (
+            <HomeChefOrderCard order={item} branchId={branch?.id} />
+          )}
+          contentContainerStyle={{
+            padding: 16,
+            paddingBottom: 100,
+          }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.darkGreen]}
+              tintColor={Colors.darkGreen}
+            />
+          }
+        />
       )}
 
-      {/* ONLINE + EMPTY */}
+      {/* EMPTY */}
       {isOnline && !loading && filteredOrders.length === 0 && (
         <View style={styles.content}>
           <Image
@@ -321,9 +311,11 @@ export default function RestaurantOrderScreen() {
             style={styles.image}
             resizeMode="contain"
           />
+
           <Text style={styles.statusTitle}>
-            No {activeTab.replace("_", " ")} orders
+            No {tabs.find((t) => t.key === activeTab)?.label} orders
           </Text>
+
           <Text style={styles.statusSub}>Waiting for new orders</Text>
         </View>
       )}
@@ -331,63 +323,6 @@ export default function RestaurantOrderScreen() {
   );
 }
 
-const HomeChefOrderCard = ({ order }: any) => {
-  return (
-    <View style={styles.card}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={styles.time}>{order.deliveryTime}</Text>
-
-        <View style={styles.statusBadge}>
-          <Text style={styles.statusText}>{order.status.toUpperCase()}</Text>
-        </View>
-      </View>
-
-      {/* CUSTOMER */}
-      <Text style={styles.name}>{order.customerName}</Text>
-      <Text style={styles.address}>📍 {order.address}</Text>
-
-      {/* MEAL TYPE */}
-      <View style={styles.mealBadge}>
-        <Text style={styles.mealText}>{order.mealType}</Text>
-      </View>
-
-      {/* ITEMS */}
-      <View style={styles.itemsBox}>
-        {order.items.slice(0, 2).map((item: any) => (
-          <Text key={item.name} style={styles.item}>
-            • {item.name} x{item.qty}
-          </Text>
-        ))}
-
-        {order.items.length > 2 && (
-          <Text style={styles.more}>+{order.items.length - 2} more items</Text>
-        )}
-      </View>
-
-      {/* FOOTER */}
-      <View style={styles.footer}>
-        <View>
-          <Text style={styles.date}>📅 {order.deliveryDate}</Text>
-          <Text style={styles.price}>
-            ₹{order.total} <Text style={styles.paid}>Paid</Text>
-          </Text>
-        </View>
-
-        {/* ACTIONS */}
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.rejectBtn}>
-            <Text style={styles.rejectText}>Reject</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.acceptBtn}>
-            <Text style={styles.acceptText}>Accept</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
-  );
-};
 const styles = StyleSheet.create({
   toggleContainer: {
     flexDirection: "row",
@@ -453,7 +388,9 @@ const styles = StyleSheet.create({
     // bottom: 10,
     width: "100%",
   },
-
+  activeCountPill: {
+    backgroundColor: "rgba(255,255,255,0.22)",
+  },
   dot: {
     width: 8,
     height: 8,
@@ -699,5 +636,15 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 12,
     fontWeight: "600",
+  },
+  onlineText: {
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  badgeText: {
+    fontSize: 11,
+    color: "#2E7D32",
+    fontFamily: fontStyle.semiBold,
   },
 });
