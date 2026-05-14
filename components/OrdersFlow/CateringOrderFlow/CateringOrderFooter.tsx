@@ -13,6 +13,7 @@ type Props = {
   eventId?: number;
   decisionAt?: string | null;
   createdAt?: string | null;
+  orderData?:any;
 };
 
 export default function CateringOrderStatusFooter({
@@ -39,6 +40,7 @@ export default function CateringOrderStatusFooter({
           eventId={eventId}
           orderId={orderId}
           branchId={branchId}
+          orderData={orderData}
         />
       );
 

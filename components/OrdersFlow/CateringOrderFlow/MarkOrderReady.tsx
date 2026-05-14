@@ -6,9 +6,28 @@ import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 import { PrimaryButton } from "../../common/primaryButton";
 import { useCateringStore } from "@/store/cateringStore";
 
-const MarkOrderReady = ({ eventId, orderId, branchId }: any) => {
+const MarkOrderReady = ({ eventId, orderId, branchId,orderData }: any) => {
   const { updateOrderStatus } = useCateringStore();
   const [loading, setLoading] = React.useState(false);
+console.log(orderData)
+    // delivery date from order
+ const deliveryDate = orderData?.deliveryDate;
+
+// today's local date
+const today = new Date();
+
+const todayDate = today.getDate();
+const todayMonth = today.getMonth();
+const todayYear = today.getFullYear();
+
+// convert order delivery date
+const orderDate = deliveryDate ? new Date(deliveryDate) : null;
+
+const isTodayDelivery =
+  orderDate &&
+  orderDate.getDate() === todayDate &&
+  orderDate.getMonth() === todayMonth &&
+  orderDate.getFullYear() === todayYear;
 
   const handleDecision = async () => {
     try {
@@ -29,15 +48,23 @@ const MarkOrderReady = ({ eventId, orderId, branchId }: any) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.subtitle}>Mark this order as ready for pickup</Text>
-      </View>
+<View style={styles.header}>
+  <Text style={styles.subtitle}>
+    {isTodayDelivery
+      ? "Ready to prepare for pickup."
+      : `Scheduled for ${deliveryDate}. Available on delivery day only.`}
+  </Text>
+</View>
 
       <PrimaryButton
         fullWidth
-        title={loading ? "Updating..." : "Mark Order Ready"}
+        title={!isTodayDelivery
+  ? "Scheduled Order"
+  : loading
+  ? "Updating..."
+  : "Mark Order Ready"}
         onPress={handleDecision}
-        disabled={loading}
+        disabled={loading || !isTodayDelivery}
       />
     </View>
   );
@@ -62,8 +89,8 @@ const styles = StyleSheet.create({
 
   subtitle: {
     fontSize: Typography.small,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.gray500,
+    fontFamily: fontStyle.regular,
+    color: Colors.gray600,
   },
 
   /* ================= ACTIONS ================= */

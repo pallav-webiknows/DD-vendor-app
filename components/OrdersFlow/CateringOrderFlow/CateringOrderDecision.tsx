@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
 
   rejectBtn: {
     flex: 1,
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.md,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: Colors.brandRed,

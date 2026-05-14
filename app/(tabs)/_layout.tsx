@@ -14,6 +14,7 @@ import { Colors, fontStyle } from "@/theme";
 import OrdersBottomSheet from "@/components/OrdersFlow/OrdersBottomSheet";
 import OrderAlertBar from "@/components/OrdersFlow/OrderAlertBar";
 import { useTranslation } from "react-i18next";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -60,6 +61,17 @@ export default function TabsLayout() {
   const tabWidth = width / 5;
   const { t } = useTranslation();
 
+  const { selectedWorkingMode, getSelectedWorkingMode } =
+  useOnboardingStore();
+
+useEffect(() => {
+  getSelectedWorkingMode();
+}, []);
+
+const vendorTypeId = selectedWorkingMode?.[0]?.mode_id;
+
+const isRestaurantVendor = vendorTypeId === 1;
+
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -105,8 +117,12 @@ export default function TabsLayout() {
           tabWidth,
         )}
       </Tabs>
-      <OrderAlertBar />
-      <OrdersBottomSheet />
+      {isRestaurantVendor && (
+  <>
+    <OrderAlertBar />
+    <OrdersBottomSheet />
+  </>
+)}
     </View>
   );
 }
