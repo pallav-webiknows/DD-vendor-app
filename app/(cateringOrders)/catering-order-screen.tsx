@@ -39,6 +39,7 @@ const mapOrders = (orders) => {
       paymentStatus: order.payment_status,
       time: new Date(order.ordered_at).toLocaleString(),
       customer: order.order_by,
+      contactNo:order?.mobile_number,
 
       /* ================= EVENT ================= */
       eventId: event?.event_id,
@@ -46,7 +47,7 @@ const mapOrders = (orders) => {
       eventName: event?.event_name,
       deliveryDate: event?.delivery_date,
       deliveryTime: event?.delivery_time,
-
+      eventFullAddress:event?.event_address_detail?.full_address,
       totalAmount: event?.total_amount || 0,
 
       note: event?.note,
@@ -75,7 +76,7 @@ const mapOrders = (orders) => {
 
           extraTotal: dish.extra_total,
 
-          wantSample: dish.want_food_sample === 1,
+          wantSample: dish.want_food_sample === 0,
           instruction: dish.cooking_instruction,
 
           /* ================= ITEMS (EXTRAS) ================= */

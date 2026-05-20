@@ -99,9 +99,17 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
         visible={menuVisible}
         transparent
         animationType="fade"
+        statusBarTranslucent
         onRequestClose={() => setMenuVisible(false)}
       >
-        <Pressable style={styles.overlay} onPress={() => setMenuVisible(false)}>
+        <View style={styles.modalContainer}>
+          {/* BACKDROP */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuVisible(false)}
+          />
+
+          {/* MENU */}
           <View style={styles.menuPopover}>
             {menuItems.map((item, index) => (
               <MenuItem
@@ -114,7 +122,7 @@ const CommonHeader: React.FC<CommonHeaderProps> = ({
               />
             ))}
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );
@@ -166,26 +174,48 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.96 }],
   },
 
-  overlay: {
+  modalContainer: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.25)",
   },
 
   menuPopover: {
     position: "absolute",
-    top: Platform.OS === "ios" ? 80 : 100,
+
+    top: Platform.OS === "ios" ? 70 : 90,
+
     right: 16,
+
     backgroundColor: Colors.textLight,
-    borderRadius: 14,
-    padding: 14,
-    minWidth: 180,
-    elevation: 10,
+
+    borderRadius: 16,
+
+    paddingVertical: 8,
+
+    minWidth: 200,
+
+    shadowColor: "#000",
+
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    shadowOpacity: 0.15,
+
+    shadowRadius: 12,
+
+    elevation: 12,
   },
 
   menuItem: {
     flexDirection: "row",
+
     alignItems: "center",
-    paddingVertical: 10,
+
+    paddingHorizontal: 16,
+
+    paddingVertical: 14,
   },
 
   menuPressed: {

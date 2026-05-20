@@ -22,28 +22,6 @@ import { useOrderStore } from "@/store/orderStore";
 import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 
-const menuItems = [
-  {
-    label: "Order History",
-    icon: "receipt-outline",
-    onPress: () => router.push("/(orders)/order-history"),
-  },
-  // {
-  //   label: "Scheduled Order",
-  //   icon: "time-outline",
-  //   onPress: () => router.push("/(orders)/catering-orders"),
-  // },
-  // {
-  //   label: "Subscription Orders",
-  //   icon: "repeat-outline",
-  //   onPress: () => router.push("/(orders)/tiffin-orders"),
-  // },
-  {
-    label: "Help & Support",
-    icon: "help-circle-outline",
-    onPress: () => router.push("/(profile)/help-support"),
-  },
-];
 
 const banners = [
   { id: "1", image: require("@/assets/png/order_banner.png") },

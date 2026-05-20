@@ -1,33 +1,99 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 
 import { PrimaryButton } from "../../common/primaryButton";
 import { useCateringStore } from "@/store/cateringStore";
 
-const MarkOrderReady = ({ eventId, orderId, branchId,orderData }: any) => {
-  const { updateOrderStatus } = useCateringStore();
-  const [loading, setLoading] = React.useState(false);
-console.log(orderData)
-    // delivery date from order
- const deliveryDate = orderData?.deliveryDate;
+const MarkOrderReady = ({
+  eventId,
+  orderId,
+  branchId,
+  orderData,
+}: any) => {
+  const { updateOrderStatus } =
+    useCateringStore();
 
-// today's local date
-const today = new Date();
+  const [loading, setLoading] =
+    React.useState(false);
 
-const todayDate = today.getDate();
-const todayMonth = today.getMonth();
-const todayYear = today.getFullYear();
+  /* =========================
+     DELIVERY DATE + TIME
+  ========================= */
 
-// convert order delivery date
-const orderDate = deliveryDate ? new Date(deliveryDate) : null;
+  const deliveryDate =
+    orderData?.deliveryDate;
 
-const isTodayDelivery =
-  orderDate &&
-  orderDate.getDate() === todayDate &&
-  orderDate.getMonth() === todayMonth &&
-  orderDate.getFullYear() === todayYear;
+  const deliveryTime =
+    orderData?.deliveryTime;
+
+  const now = new Date();
+
+  // convert date
+  const orderDate = deliveryDate
+    ? new Date(deliveryDate)
+    : null;
+
+  // check same date
+  const isTodayDelivery =
+    orderDate &&
+    orderDate.getDate() === now.getDate() &&
+    orderDate.getMonth() === now.getMonth() &&
+    orderDate.getFullYear() ===
+      now.getFullYear();
+
+  /* =========================
+     TIME CHECK
+  ========================= */
+
+  let isTimePassed = false;
+
+  if (isTodayDelivery && deliveryTime) {
+    try {
+      // Example:
+      // "12pm-1pm"
+      // "06:30 PM - 08:00 PM"
+
+      const startTime =
+        deliveryTime.split("-")[0]?.trim();
+
+      if (startTime) {
+        const parsed = new Date(
+          `${deliveryDate} ${startTime}`
+        );
+
+        isTimePassed = now > parsed;
+      }
+    } catch (e) {
+      console.log("Time parse error", e);
+    }
+  }
+
+  /* =========================
+     BUTTON STATES
+  ========================= */
+
+  const isDisabled =
+    !isTodayDelivery || isTimePassed;
+
+  const subtitleMessage = !isTodayDelivery
+    ? `Scheduled for ${deliveryDate}. Available only on delivery day.`
+    : isTimePassed
+    ? "Delivery preparation time has passed."
+    : "Ready to prepare for pickup.";
+
+  const buttonTitle = !isTodayDelivery
+    ? "Scheduled Order"
+    : isTimePassed
+    ? "Time Passed"
+    : loading
+    ? "Updating..."
+    : "Mark Order Ready";
+
+  /* =========================
+     UPDATE
+  ========================= */
 
   const handleDecision = async () => {
     try {
@@ -35,8 +101,11 @@ const isTodayDelivery =
 
       await updateOrderStatus({
         order_id: Number(orderId),
+
         branch_id: Number(branchId),
+
         status: "ready",
+
         event_id: eventId,
       });
     } catch (e) {
@@ -48,76 +117,41 @@ const isTodayDelivery =
 
   return (
     <View style={styles.container}>
-<View style={styles.header}>
-  <Text style={styles.subtitle}>
-    {isTodayDelivery
-      ? "Ready to prepare for pickup."
-      : `Scheduled for ${deliveryDate}. Available on delivery day only.`}
-  </Text>
-</View>
+      <View style={styles.header}>
+        <Text style={styles.subtitle}>
+          {subtitleMessage}
+        </Text>
+      </View>
 
       <PrimaryButton
         fullWidth
-        title={!isTodayDelivery
-  ? "Scheduled Order"
-  : loading
-  ? "Updating..."
-  : "Mark Order Ready"}
+        title={buttonTitle}
         onPress={handleDecision}
-        disabled={loading || !isTodayDelivery}
+        disabled={loading || isDisabled}
       />
     </View>
   );
 };
+
 export default MarkOrderReady;
+
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     marginTop: Spacing.md,
     padding: Spacing.lg,
-    borderRadius: 12,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
   },
 
-  /* ================= HEADER ================= */
   header: {
-    marginBottom: Spacing.lg,
-    textAlign: "center",
+    marginBottom: Spacing.md,
   },
 
   subtitle: {
     fontSize: Typography.small,
+
     fontFamily: fontStyle.regular,
+
     color: Colors.gray600,
-  },
 
-  /* ================= ACTIONS ================= */
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-  },
-
-  rejectBtn: {
-    flex: 1,
-    paddingVertical: Spacing.sm,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.brandRed,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#ffecec",
-  },
-
-  rejectText: {
-    fontSize: Typography.body,
-    fontFamily: fontStyle.medium,
-    color: Colors.brandRed,
-  },
-
-  pressed: {
-    opacity: 0.6,
+    lineHeight: 20,
   },
 });

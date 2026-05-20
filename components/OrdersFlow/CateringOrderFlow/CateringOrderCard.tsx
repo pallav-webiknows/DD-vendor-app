@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable, Modal } from "react-native";
+import { View, Text, StyleSheet, Pressable, Modal, TouchableOpacity, Linking } from "react-native";
 import VegIcon from "@/assets/svg/veg.svg";
 import NonVegIcon from "@/assets/svg/non-veg.svg";
 import CateringOrderStatusFooter from "./CateringOrderFooter";
@@ -15,6 +15,17 @@ const STATUS_STYLES = {
 };
 const CateringOrderCard = ({ order, branchDetails }) => {
   const [selectedDish, setSelectedDish] = useState(null);
+  console.log(order)
+  const customerNumber = order.contactNo || "+91 9876543210"; // fallback number
+
+  const deliveryAddress =
+    // event?.delivery_address ||
+    "No address available";
+
+
+
+  const sampleAmount = 0;
+
   return (
     <View style={styles.card}>
       {/* HEADER */}
@@ -76,8 +87,37 @@ const CateringOrderCard = ({ order, branchDetails }) => {
           <Pressable onPress={() => setSelectedDish(dish)}>
             <Text style={styles.viewMenu}>View menu</Text>
           </Pressable>
+
+
+          {dish.wantSample && (
+            <View style={styles.sampleRow}>
+              <Text style={styles.sampleText}>
+                Food Sample Requested
+              </Text>
+
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`tel:${customerNumber}`)}
+              >
+                <Text style={styles.callNow}>
+                  Call Now
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={styles.sampleAmount}>
+                ₹{dish?.pricePerPlate}
+              </Text>
+            </View>
+          )}
+
         </View>
+
+
       ))}
+
+
+
+      {/* Food Instruction */}
+
 
       <View style={styles.deliveryBox}>
         <View style={styles.deliveryRow}>
@@ -88,6 +128,10 @@ const CateringOrderCard = ({ order, branchDetails }) => {
         <View style={styles.deliveryRow}>
           <Text style={styles.deliveryLabel}>Delivery Time</Text>
           <Text style={styles.deliveryValue}>{order.deliveryTime}</Text>
+        </View>
+        <View >
+          <Text style={styles.deliveryLabel}>Delivery Address:</Text>
+          <Text style={styles.deliveryValue}>{order.eventFullAddress}</Text>
         </View>
       </View>
 
@@ -122,7 +166,7 @@ const CateringOrderCard = ({ order, branchDetails }) => {
             </View>
 
             <View style={styles.paymentRow}>
-              <Text style={styles.label}>Remaining</Text>
+              <Text style={styles.label}>After Delivery</Text>
               <Text style={styles.remainingAmount}>₹{order.afterDelivery}</Text>
             </View>
           </>
@@ -556,5 +600,42 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#f97316",
+  },
+  sampleRow: {
+    marginTop: 14,
+    paddingVertical: 10,
+    borderBottomWidth:0.5,
+    borderColor:Colors.gray200,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  sampleText: {
+    fontSize: 13,
+    color: "#4B5563",
+    fontWeight: "500",
+  },
+
+  callNow: {
+    marginLeft: 8,
+    fontSize: 13,
+    color: "#65A30D",
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
+
+  sampleAmount: {
+    marginLeft: "auto",
+    fontSize: 14,
+    color:Colors.textDark,
+    textDecorationLine:"underline"
+  },
+
+
+  value: {
+    fontSize: 15,
+    color: "#111827",
+    fontWeight: "500",
+    lineHeight: 22,
   },
 });

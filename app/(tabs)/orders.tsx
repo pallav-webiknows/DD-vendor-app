@@ -10,18 +10,7 @@ import CateringOrderScreen from "../(cateringOrders)/catering-order-screen";
 import TiffinOrdersScreen from "../(tiffinOrders)/tiffin-orders-screen";
 import HomeChefOrdersScreen from "../(homeChefOrders)/home-chef-order-screen";
 
-const menuItems = [
-  {
-    label: "Order History",
-    icon: "receipt-outline",
-    onPress: () => router.push("/(orders)/order-history"),
-  },
-  {
-    label: "Help & Support",
-    icon: "help-circle-outline",
-    onPress: () => router.push("/(profile)/help-support"),
-  },
-];
+
 
 const vendorOrderScreens = {
   1: RestaurantOrderScreen,
@@ -37,9 +26,30 @@ export default function Orders() {
     getSelectedWorkingMode();
   }, []);
 
-  const vendorTypeId = selectedWorkingMode?.[0]?.mode_id;
+const vendorTypeId = selectedWorkingMode?.[0]?.mode_id;
+ const SelectedScreen = vendorOrderScreens[vendorTypeId];
+  const menuItems = [
+  {
+    label: "Order History",
+    icon: "receipt-outline",
+          onPress: () =>
+        router.push({
+          pathname: "/(orders)/order-history",
 
-  const SelectedScreen = vendorOrderScreens[vendorTypeId];
+          params: {
+            vendorType: vendorTypeId,
+          },
+        }),
+  },
+  {
+    label: "Help & Support",
+    icon: "help-circle-outline",
+    onPress: () => router.push("/(profile)/help-support"),
+  },
+];
+  
+
+ 
 
   return (
     <GradientScreen>
