@@ -1,222 +1,373 @@
 import React, {
   forwardRef,
-  useMemo,
-  useState,
   useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
 } from "react";
+
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Pressable,
-  Dimensions,
+  TouchableOpacity,
 } from "react-native";
-import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+
+import BottomSheet, {
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
+
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, Shadows, Spacing } from "@/theme";
 
-const { height } = Dimensions.get("window");
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-/* ---------------- types ---------------- */
+/* ===================================================== */
+/* ======================= TYPES ======================= */
+/* ===================================================== */
 
-export type FilterValues = {
-  onTime: boolean;
-  late: boolean;
-  canceled: boolean;
-  rejected: boolean;
+export type FilterBottomSheetRef = {
+  open: () => void;
+  close: () => void;
 };
 
-interface Props {
-  onApply?: (values: FilterValues) => void;
+export interface FilterOption {
+  label: string;
+  value: string;
 }
 
-/* ---------------- component ---------------- */
+interface Props {
+  title?: string;
 
-const FilterBottomSheet = forwardRef<BottomSheet, Props>(({ onApply }, ref) => {
-  const sheetRef = React.useRef<BottomSheet>(null);
+  options: FilterOption[];
 
-  useImperativeHandle(ref, () => sheetRef.current!);
+  type?: "single" | "multiple";
 
-  // ⭐ bottom slide height
-  const snapPoints = useMemo(() => [height * 0.56], []);
+  selected?:
+    | string
+    | string[];
 
-  const [selected, setSelected] = useState<FilterValues>({
-    onTime: false,
-    late: false,
-    canceled: false,
-    rejected: false,
-  });
+  onSelect?: (
+    value: string
+  ) => void;
 
-  /* ---------------- actions ---------------- */
+  onApply?: (
+    values: string[]
+  ) => void;
 
-  const toggle = (key: keyof FilterValues) =>
-    setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
+  snapPoints?: (
+    | string
+    | number
+  )[];
 
-  const clearAll = () =>
-    setSelected({
-      onTime: false,
-      late: false,
-      canceled: false,
-      rejected: false,
-    });
+  enableDynamicSizing?: boolean;
 
-  const apply = () => {
-    onApply?.(selected);
-    sheetRef.current?.close();
-  };
+  closeOnSelect?: boolean;
+}
 
-  /* ---------------- UI ---------------- */
+/* ===================================================== */
+/* ==================== COMPONENT ====================== */
+/* ===================================================== */
 
-  return (
-    <BottomSheet
-      ref={sheetRef}
-      index={-1} // hidden initially
-      snapPoints={snapPoints}
-      enablePanDownToClose
-      handleIndicatorStyle={{ backgroundColor: "#d1d1d1" }}
-      backgroundStyle={[styles.sheet]}
-    >
-      <BottomSheetView style={styles.container}>
-        <Text style={styles.title}>Filter</Text>
+const FilterBottomSheet = forwardRef<
+  FilterBottomSheetRef,
+  Props
+>(
+  (
+    {
+      title = "Filter",
+      options,
+      type = "single",
 
-        <CheckRow
-          label="Delivered On Time"
-          value={selected.onTime}
-          onPress={() => toggle("onTime")}
-        />
+      selected,
 
-        <CheckRow
-          label="Delivered Late"
-          value={selected.late}
-          onPress={() => toggle("late")}
-        />
+      onSelect,
+      onApply,
 
-        <CheckRow
-          label="Canceled"
-          value={selected.canceled}
-          onPress={() => toggle("canceled")}
-        />
+      snapPoints = ["50%"],
 
-        <CheckRow
-          label="Rejected"
-          value={selected.rejected}
-          onPress={() => toggle("rejected")}
-        />
+      enableDynamicSizing = true,
 
-        <View style={styles.footer}>
-          <TouchableOpacity style={styles.clearBtn} onPress={clearAll}>
-            <Text>Clear All</Text>
-          </TouchableOpacity>
+      closeOnSelect = true,
+    },
+    ref
+  ) => {
+    const insets =
+      useSafeAreaInsets();
 
-          <TouchableOpacity style={styles.doneBtn} onPress={apply}>
-            <Text style={styles.doneText}>Done</Text>
-          </TouchableOpacity>
-        </View>
-      </BottomSheetView>
-    </BottomSheet>
-  );
-});
+    const sheetRef =
+      useRef<BottomSheet>(null);
 
-FilterBottomSheet.displayName = "FilterBottomSheet";
+    /* ===================================================== */
+    /* ==================== LOCAL STATE ==================== */
+    /* ===================================================== */
+
+    const [selectedValues, setSelectedValues] =
+      useState<string[]>(
+        Array.isArray(selected)
+          ? selected
+          : selected
+          ? [selected]
+          : []
+      );
+
+    useEffect(() => {
+      if (Array.isArray(selected)) {
+        setSelectedValues(selected);
+      } else if (selected) {
+        setSelectedValues([selected]);
+      }
+    }, [selected]);
+
+    /* ===================================================== */
+
+    const memoSnapPoints =
+      useMemo(
+        () => snapPoints,
+        [snapPoints]
+      );
+
+    /* ===================================================== */
+    /* ================= EXPOSE METHODS ==================== */
+    /* ===================================================== */
+
+    useImperativeHandle(ref, () => ({
+      open: () => {
+        sheetRef.current?.snapToIndex(
+          0
+        );
+      },
+
+      close: () => {
+        sheetRef.current?.close();
+      },
+    }));
+
+    /* ===================================================== */
+    /* ====================== ACTIONS ====================== */
+    /* ===================================================== */
+
+    const handleSelect = (
+      value: string
+    ) => {
+      /* ---------------- SINGLE ---------------- */
+
+      if (type === "single") {
+        onSelect?.(value);
+
+        setSelectedValues([value]);
+
+        if (closeOnSelect) {
+          sheetRef.current?.close();
+        }
+
+        return;
+      }
+
+      /* ---------------- MULTIPLE ---------------- */
+
+      setSelectedValues((prev) => {
+        if (prev.includes(value)) {
+          return prev.filter(
+            (item) => item !== value
+          );
+        }
+
+        return [...prev, value];
+      });
+    };
+
+    const applyFilters = () => {
+      onApply?.(selectedValues);
+
+      sheetRef.current?.close();
+    };
+
+    /* ===================================================== */
+    /* ======================== UI ========================= */
+    /* ===================================================== */
+
+    return (
+      <BottomSheet
+        ref={sheetRef}
+        index={-1}
+        snapPoints={memoSnapPoints}
+        enablePanDownToClose
+        enableDynamicSizing={
+          enableDynamicSizing
+        }
+        handleIndicatorStyle={{
+          backgroundColor: "#ccc",
+        }}
+        backgroundStyle={
+          styles.sheetBg
+        }
+      >
+        <BottomSheetView
+          style={[
+            styles.container,
+            {
+              paddingBottom:
+                insets.bottom + 20,
+            },
+          ]}
+        >
+          {/* TITLE */}
+
+          <Text style={styles.title}>
+            {title}
+          </Text>
+
+          {/* OPTIONS */}
+
+          {options.map((item) => {
+            const active =
+              selectedValues.includes(
+                item.value
+              );
+
+            return (
+              <Pressable
+                key={item.value}
+                style={styles.row}
+                onPress={() =>
+                  handleSelect(
+                    item.value
+                  )
+                }
+              >
+                <Text
+                  style={[
+                    styles.rowText,
+
+                    active &&
+                      styles.activeText,
+                  ]}
+                >
+                  {item.label}
+                </Text>
+
+                {active && (
+                  <Ionicons
+                    name={
+                      type ===
+                      "single"
+                        ? "radio-button-on"
+                        : "checkbox"
+                    }
+                    size={22}
+                    color="#2F80ED"
+                  />
+                )}
+
+                {!active &&
+                  type ===
+                    "single" && (
+                    <Ionicons
+                      name="radio-button-off"
+                      size={22}
+                      color="#999"
+                    />
+                  )}
+
+                {!active &&
+                  type ===
+                    "multiple" && (
+                    <View
+                      style={
+                        styles.emptyBox
+                      }
+                    />
+                  )}
+              </Pressable>
+            );
+          })}
+
+          {/* MULTIPLE BUTTON */}
+
+          {type === "multiple" && (
+            <TouchableOpacity
+              style={styles.applyBtn}
+              onPress={applyFilters}
+            >
+              <Text
+                style={
+                  styles.applyText
+                }
+              >
+                Apply Filters
+              </Text>
+            </TouchableOpacity>
+          )}
+        </BottomSheetView>
+      </BottomSheet>
+    );
+  }
+);
+
+FilterBottomSheet.displayName =
+  "FilterBottomSheet";
 
 export default FilterBottomSheet;
 
 /* ===================================================== */
-/* ================ CHECK ROW (✓ icon) ================= */
-/* ===================================================== */
-
-function CheckRow({
-  label,
-  value,
-  onPress,
-}: {
-  label: string;
-  value: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable style={styles.row} onPress={onPress}>
-      <Text style={styles.rowText}>{label}</Text>
-
-      <View style={styles.checkbox}>
-        {value && (
-          <Ionicons name="checkmark" size={16} color={Colors.green500} />
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-/* ===================================================== */
-/* ===================== styles ======================== */
+/* ======================= STYLES ====================== */
 /* ===================================================== */
 
 const styles = StyleSheet.create({
-  sheet: {
+  sheetBg: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
 
   container: {
-    flex: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
   },
 
   title: {
     fontSize: 18,
     fontWeight: "600",
+    marginBottom: 20,
     textAlign: "center",
-    marginBottom: 22,
   },
 
   row: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent:
+      "space-between",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
 
   rowText: {
-    fontSize: 15,
+    fontSize: 16,
   },
 
-  // ⭐ outline checkbox + tick
-  checkbox: {
+  activeText: {
+    fontWeight: "600",
+  },
+
+  emptyBox: {
     height: 22,
     width: 22,
-    borderWidth: 2,
-    borderColor: Colors.green500,
+    borderWidth: 1.5,
+    borderColor: "#bbb",
     borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#fff",
   },
 
-  footer: {
-    flexDirection: "row",
-    marginTop: 30,
-    gap: Spacing.xl,
-  },
-
-  clearBtn: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: "#e8e8e8",
+  applyBtn: {
+    marginTop: 24,
+    backgroundColor: "#2F80ED",
+    paddingVertical: 14,
+    borderRadius: 12,
     alignItems: "center",
   },
 
-  doneBtn: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: Colors.green500,
-    alignItems: "center",
-  },
-
-  doneText: {
+  applyText: {
     color: "#fff",
+    fontSize: 15,
     fontWeight: "600",
   },
 });

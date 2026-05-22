@@ -16,7 +16,6 @@ import {
   RefreshControl,
 } from "react-native";
 
-import BottomSheet from "@gorhom/bottom-sheet";
 
 import {
   useLocalSearchParams,
@@ -27,14 +26,14 @@ import CommonHeader from "@/components/common/stackHeader";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonDropdown from "@/components/common/TimeDropDown";
 import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
-
+import type {
+  FilterBottomSheetRef,
+} from "@/components/OrdersFlow/FilterBottomSheet";
 import FilterIcon from "@/assets/svg/setting_chart.svg";
 
 import {
   Colors,
   fontStyle,
-  Radius,
-  Spacing,
   Typography,
 } from "@/theme";
 
@@ -44,8 +43,12 @@ import { getBranch } from "@/utils/storage";
 
 import RestaurantHistoryCard from "@/components/OrdersFlow/ItemsCardHistory";
 import CateringHistoryCard from "@/components/OrdersFlow/CateringOrderFlow/OrderHistoryCard";
+import TiffinHistoryCard from "@/components/OrdersFlow/TiffinOrderFlow/TiffinHistoryCard"
+import HomeOrderHistoryCard from "@/components/OrdersFlow/HomeChefOrderFlow/HomeOrderHistoryCard"
 import { vendorOrderApi } from "@/api/orderFlow";
 import { cateringApi } from "@/api/catering.api";
+import { tiffinApi } from "@/api/tiffin.api";
+import { homeChefApi } from "@/api/homeChef.api";
 
 /* ================= API ================= */
 
@@ -57,31 +60,38 @@ type Option = {
   label: string;
   value: string;
 };
-
+const FILTERS =[
+    {
+      label: "Delivered",
+      value: "delivered",
+    },
+    {
+      label: "Rejected",
+      value: "rejected",
+    },
+    {
+      label: "Canceled",
+      value: "canceled",
+    },
+  ]
 /* ================= TIMELINES ================= */
 
 const TIME_RANGES: Option[] = [
   { label: "Daily", value: "daily" },
-
   { label: "Weekly", value: "weekly" },
-
   {
     label: "Fortnight",
     value: "fortnight",
   },
-
   { label: "Monthly", value: "monthly" },
-
   {
     label: "Quarterly",
     value: "quarterly",
   },
-
   {
     label: "6 Months",
     value: "6months",
   },
-
   { label: "Yearly", value: "yearly" },
 ];
 
@@ -90,25 +100,31 @@ const TIME_RANGES: Option[] = [
 const ORDER_HISTORY_CONFIG = {
   1: {
     title: "Restaurant Orders History",
-
     card: RestaurantHistoryCard,
-
     api:
       vendorOrderApi.getVendorOrderHistory,
   },
-
+  2: {
+    title: "Tiffin Orders History",
+    card: TiffinHistoryCard,
+    api:
+      tiffinApi.getTiffinOrderHistory,
+  },
   3: {
     title: "Catering Orders History",
-
     card: CateringHistoryCard,
-
     api:
       cateringApi.getCateringOrderHistory,
+  },
+    4: {
+    title: "Home Chef Orders History",
+    card: HomeOrderHistoryCard,
+    api:
+      homeChefApi.getOrderHistory,
   },
 };
 
 const OrdersHistory = () => {
-  /* ================= ROUTE ================= */
 
   const { vendorType } =
     useLocalSearchParams();
@@ -143,18 +159,13 @@ const OrdersHistory = () => {
   const [refreshing, setRefreshing] =
     useState(false);
 
-  const [isSheetOpen, setIsSheetOpen] =
-    useState(false);
+
 
   /* ================= BOTTOM SHEET ================= */
 
   const sheetRef =
-    useRef<BottomSheet>(null);
+  useRef<FilterBottomSheetRef>(null);
 
-  const snapPoints = useMemo(
-    () => ["55%"],
-    []
-  );
 
   /* ================= INITIALIZE ================= */
 
@@ -260,10 +271,10 @@ const OrdersHistory = () => {
 
         const response =
           await config.api(params);
-console.log(
-  "History API DATA:",
-  response?.data?.data
-);
+        console.log(
+          "History API DATA:",
+          response?.data?.data
+        );
         /* ================= SUCCESS ================= */
 
         if (response?.data?.success) {
@@ -302,9 +313,11 @@ console.log(
 
   /* ================= BOTTOM SHEET ================= */
 
-  const openFilterSheet = () => {
-    sheetRef.current?.expand();
-  };
+const openFilterSheet = () => {
+  console.log("OPENING");
+
+  sheetRef.current?.open();
+};
 
   const closeFilterSheet = () => {
     sheetRef.current?.close();
@@ -312,8 +325,7 @@ console.log(
 
   return (
     <GradientScreen>
-      {/* ================= HEADER ================= */}
-
+  
       <CommonHeader
         title={
           config?.title || "Orders History"
@@ -326,8 +338,6 @@ console.log(
       {/* ================= CONTROLS ================= */}
 
       <View style={styles.topControlsRow}>
-        {/* TIMELINE */}
-
         <View style={{ flex: 1 }}>
           <CommonDropdown
             label="Timeline"
@@ -335,7 +345,6 @@ console.log(
             options={TIME_RANGES}
             onSelect={(item) => {
               setTimeline(item);
-
               fetchOrderHistory(
                 item,
                 filters
@@ -411,38 +420,32 @@ console.log(
       )}
 
       {/* ================= FILTER SHEET ================= */}
-
-      <BottomSheet
-        ref={sheetRef}
-        index={-1}
-        snapPoints={snapPoints}
-        enablePanDownToClose
-        backgroundStyle={
-          styles.bottomSheetBackground
-        }
-        handleIndicatorStyle={
-          styles.bottomSheetIndicator
-        }
-        onClose={() =>
-          setIsSheetOpen(false)
-        }
-        onChange={(index) =>
-          setIsSheetOpen(index >= 0)
-        }
-      >
-        <FilterBottomSheet
+        {/* <FilterBottomSheet
+         ref={sheetRef}
+         
           onApply={(values) => {
             setFilters(values);
-
             fetchOrderHistory(
               timeline,
               values
             );
-
             closeFilterSheet();
           }}
-        />
-      </BottomSheet>
+        /> */}
+  <FilterBottomSheet
+  ref={sheetRef}
+  title="Order Filters"
+  type="multiple"
+  options={FILTERS}
+  selected={filters}
+  onApply={(values) => {
+    setFilters(values);
+       fetchOrderHistory(
+              timeline,
+              values
+            );
+  }}
+/>
     </GradientScreen>
   );
 };
@@ -535,9 +538,7 @@ const styles = StyleSheet.create({
 
   bottomSheetBackground: {
     backgroundColor: "#fff",
-
     borderTopLeftRadius: 24,
-
     borderTopRightRadius: 24,
   },
 

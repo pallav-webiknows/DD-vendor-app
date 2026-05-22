@@ -6,8 +6,8 @@ interface ComplianceState {
   termsAccepted: 0 | 1 | null;
   loading: boolean;
 
-  fetchTermStatus: () => Promise<void>;
-  acceptTermCondition: () => Promise<void>;
+  fetchTermStatus: () => Promise<boolean>;
+acceptTermCondition: () => Promise<boolean>;
   reset: () => void;
 }
 
@@ -15,46 +15,64 @@ export const useComplianceStore = create<ComplianceState>((set) => ({
   termsAccepted: null,
   loading: false,
 
-  fetchTermStatus: async () => {
-    const user = useAuthStore.getState().user;
-    if (!user?.id) return;
-    try {
-      set({ loading: true });
+fetchTermStatus: async (): Promise<boolean> => {
+  const user = useAuthStore.getState().user;
 
-      const res = await authApi.get_term_status(user.id);
-      const accepted = res.data?.termsAccepted === 1 ? 1 : 0;
+  if (!user?.id) return false;
 
-      set({
-        termsAccepted: accepted,
-        loading: false,
-      });
-    } catch (e) {
-      set({ loading: false });
-    }
-  },
+  try {
+    set({ loading: true });
 
-  acceptTermCondition: async () => {
-    const user = useAuthStore.getState().user;
-    if (!user?.id) return;
+    const res = await authApi.get_term_status(user.id);
 
-    try {
-      set({ loading: true });
+    console.log("Fetch Term Status Response:", res.data);
 
-      await authApi.accept_term_condition({
-        vendor_id: user.id,
-        terms_accepted: true,
-      });
+    const accepted = res.data?.termsAccepted === 1 ? 1 : 0;
 
-      // 🔥 Optimistic + authoritative
-      set({
-        termsAccepted: 1,
-        loading: false,
-      });
-    } catch (e) {
-      set({ loading: false });
-    }
-  },
+    set({
+      termsAccepted: accepted,
+      loading: false,
+    });
 
+    return accepted === 1;
+  } catch (error: any) {
+    console.log("Error fetching term status:", error?.message);
+
+    set({ loading: false });
+
+    return false;
+  }
+},
+
+acceptTermCondition: async (): Promise<boolean> => {
+  const user = useAuthStore.getState().user;
+
+  if (!user?.id) return false;
+
+  try {
+    set({ loading: true });
+
+    const res = await authApi.accept_term_condition({
+      vendor_id: user.id,
+      terms_accepted: true,
+    });
+
+    console.log("Accept Term Condition Response:", res.data);
+
+    set({
+      termsAccepted: 1,
+      loading: false,
+    });
+
+    return res.data?.success === true;
+  } catch (error: any) {
+    console.log("Error accepting term condition:", error?.message);
+
+    set({ loading: false });
+
+    return false;
+  }
+},
   reset: () =>
     set({
       termsAccepted: null,

@@ -1,19 +1,22 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Modal,
-  Pressable,
+
 } from "react-native";
 
-import { Ionicons } from "@expo/vector-icons";
+import { FontAwesome6, Ionicons } from "@expo/vector-icons";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
+import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
+import type {
+  FilterBottomSheetRef,
+} from "@/components/OrdersFlow/FilterBottomSheet";
 import { BarChart, LineChart } from "react-native-chart-kit";
-import { Colors } from "@/theme";
+import { Colors, fontStyle, Typography } from "@/theme";
 
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -22,7 +25,20 @@ import * as FileSystem from "expo-file-system";
 
 /* ------------------ CONSTANTS ------------------ */
 
-const FILTERS = ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly"];
+const FILTERS = [
+    {
+      label: "Daily",
+      value: "daily",
+    },
+    {
+      label: "Weekly",
+      value: "weekly",
+    },
+    {
+      label: "Monthly",
+      value: "monthly",
+    },
+  ];
 
 const METRICS = [
   "Sale Overview",
@@ -36,11 +52,12 @@ const METRICS = [
 export default function InsightsScreen() {
   const [activeMetric, setActiveMetric] = useState(METRICS[0]);
   const [activeFilter, setActiveFilter] = useState("Weekly");
-  const [showFilter, setShowFilter] = useState(false);
   const [cardWidth, setCardWidth] = useState(0);
 
   const [startDate] = useState(new Date());
   const [endDate] = useState(new Date());
+ const filterSheetRef =
+  useRef<FilterBottomSheetRef>(null);
 
   /* ------------------ LABELS ------------------ */
 
@@ -134,11 +151,10 @@ export default function InsightsScreen() {
             <table border="1" cellpadding="6">
               <tr>
                 <th>Label</th>
-                ${
-                  Array.isArray(chartData)
-                    ? "<th>Value</th>"
-                    : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
-                }
+                ${Array.isArray(chartData)
+          ? "<th>Value</th>"
+          : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
+        }
               </tr>
               ${rows}
             </table>
@@ -202,7 +218,13 @@ export default function InsightsScreen() {
     <GradientScreen>
       <CommonHeader title="Insights" />
 
-      <ScrollView style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{
+          paddingBottom: 80,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
         {/* METRICS */}
         <View style={styles.metricGrid}>
           {METRICS.map((metric) => (
@@ -237,7 +259,9 @@ export default function InsightsScreen() {
               <Text style={styles.cardSubtitle}>Filter: {activeFilter}</Text>
             </View>
 
-            <TouchableOpacity onPress={() => setShowFilter(true)}>
+            <TouchableOpacity onPress={() =>
+  filterSheetRef.current?.open()
+}>
               <Ionicons name="options-outline" size={22} />
             </TouchableOpacity>
           </View>
@@ -281,56 +305,36 @@ export default function InsightsScreen() {
         </View>
 
         {/* DOWNLOAD */}
-        <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
-          <TouchableOpacity style={styles.downloadBtn} onPress={generatePDF}>
-            <Text style={styles.downloadText}>Download PDF</Text>
-          </TouchableOpacity>
+        <View style={{ flexDirection: "row", gap: 18, marginTop: 40 }}>
+
 
           <TouchableOpacity
-            style={[styles.downloadBtn, { backgroundColor: "#2F80ED" }]}
+            style={[styles.downloadBtn, { backgroundColor: "#378dff" }]}
             onPress={generateExcel}
           >
-            <Text style={styles.downloadText}>Download Excel</Text>
+            <Text style={styles.downloadText}>Excel  <FontAwesome6 name="file-arrow-down" size={20} color={Colors.textLight} /></Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.downloadBtn} onPress={generatePDF}>
+            <Text style={styles.downloadText}>
+              PDF <FontAwesome6 name="file-arrow-down" size={20} color={Colors.textLight} />
+            </Text>
           </TouchableOpacity>
         </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {/* FILTER MODAL */}
-      <Modal visible={showFilter} transparent animationType="fade">
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setShowFilter(false)}
-        >
-          <View style={styles.filterSheet}>
-            <Text style={styles.filterTitle}>Select Time Range</Text>
-
-            {FILTERS.map((item) => (
-              <TouchableOpacity
-                key={item}
-                style={[
-                  styles.filterItem,
-                  activeFilter === item && styles.filterItemActive,
-                ]}
-                onPress={() => {
-                  setActiveFilter(item);
-                  setShowFilter(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    activeFilter === item && styles.filterTextActive,
-                  ]}
-                >
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </Pressable>
-      </Modal>
+<FilterBottomSheet
+  ref={filterSheetRef}
+  title="Analytics Filter"
+  type="single"
+  snapPoints={["60"]}
+  options={FILTERS}
+  selected={activeFilter}
+  onSelect={(value) => {
+    setActiveFilter(value);
+  }}
+/>
     </GradientScreen>
   );
 }
@@ -445,17 +449,16 @@ const styles = StyleSheet.create({
 
   downloadBtn: {
     flex: 1,
-    marginTop: 12,
     backgroundColor: "#63BE3B",
-    paddingVertical: 14,
-    borderRadius: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
     alignItems: "center",
   },
 
   downloadText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 16,
+    fontFamily: fontStyle.regular,
+    fontSize: Typography.body,
+    color: Colors.textLight,
   },
 
   modalOverlay: {
@@ -476,16 +479,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: 12,
   },
-
   filterItem: { paddingVertical: 14 },
-
   filterItemActive: {
     backgroundColor: "#EAF6DB",
     borderRadius: 8,
   },
-
   filterText: { fontSize: 14 },
-
   filterTextActive: {
     fontWeight: "700",
     color: "#2E7D32",

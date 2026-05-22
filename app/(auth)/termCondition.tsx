@@ -6,7 +6,7 @@ import { useComplianceStore } from "@/store/compliance.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ScrollView,
@@ -15,29 +15,80 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 const TermCondition = () => {
   const [accepted, setAccepted] = useState(false);
-  const { fetchTermStatus } = useComplianceStore();
-  const auth = useComplianceStore();
+  const {
+  fetchTermStatus,
+  acceptTermCondition,
+  loading,
+  termsAccepted,
+} = useComplianceStore();
+  const { token, user,logout } =useAuthStore();
   const { t } = useTranslation();
-  const acceptTermCondition = (auth as any).acceptTermCondition;
-  const { loading } = auth;
-  const handleProceed = async () => {
-    if (!accepted) return;
-    try {
-      await acceptTermCondition();
-      await fetchTermStatus();
 
-      router.replace("/(onboarding)/onboardStep1");
-    } catch (e) {
-      console.log(e);
-      alert("Failed to accept terms. Please try again.");
+ const handleProceed = async () => {
+  if (!accepted) return;
+
+  try {
+    // STEP 1: accept terms
+    const acceptedSuccess = await acceptTermCondition();
+
+    if (!acceptedSuccess) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to accept terms",
+        text2: "Please Login or Sign up again to Accept The Terms.",
+      });
+      return;
     }
-  };
+
+    // STEP 2: verify from GET API
+    const latestStatus = await fetchTermStatus();
+
+    console.log("Verified Terms Status:", latestStatus);
+
+    // STEP 3: move only if backend confirms
+    if (latestStatus) {
+      router.replace("/(onboarding)/onboardStep1");
+    } else {
+      Toast.show({
+        type: "error",
+        text1: "Terms verification failed",
+        text2: "Please try again.",
+      });
+    }
+  } catch (e) {
+    console.log(e);
+
+    Toast.show({
+      type: "error",
+      text1: "Failed to accept terms",
+      text2: "Please try again.",
+    } );
+  }
+};
+console.log(token, user, termsAccepted);
+
+useEffect(() => {
+  if (termsAccepted) {
+    router.replace("/(onboarding)/onboardStep1");
+  } else {
+    // fetch latest status from backend to ensure sync
+    fetchTermStatus();
+  } 
+}, []);
+const BackPressHandler = async () => {
+  if(token || user) {
+    await  logout();
+    router.replace("/(auth)");
+  }
+};
+
   return (
     <GradientScreen>
-      <CommonHeader title={t("terms_conditions")} />
+      <CommonHeader title={t("terms_conditions")} onBackPress={()=>BackPressHandler()} />
       <View style={styles.container}>
         {/* Content */}
         <ScrollView

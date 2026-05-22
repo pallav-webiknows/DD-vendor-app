@@ -4,7 +4,6 @@ import VegIcon from "@/assets/svg/veg.svg";
 import NonVegIcon from "@/assets/svg/non-veg.svg";
 import CateringOrderStatusFooter from "./CateringOrderFooter";
 import { Colors, fontStyle, Typography } from "@/theme";
-import { Ionicons } from "@expo/vector-icons";
 
 const STATUS_STYLES = {
   pending: { bg: "#fff7ed", text: "#f97316" },
@@ -15,16 +14,7 @@ const STATUS_STYLES = {
 };
 const CateringOrderCard = ({ order, branchDetails }) => {
   const [selectedDish, setSelectedDish] = useState(null);
-  console.log(order)
-  const customerNumber = order.contactNo || "+91 9876543210"; // fallback number
-
-  const deliveryAddress =
-    // event?.delivery_address ||
-    "No address available";
-
-
-
-  const sampleAmount = 0;
+  const customerNumber = order.contactNo || "+91 9876543210";
 
   return (
     <View style={styles.card}>
@@ -32,7 +22,6 @@ const CateringOrderCard = ({ order, branchDetails }) => {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.time}>{order.time}</Text>
-
           <Text style={styles.customer}>
             By <Text style={styles.highlight}>{order.customer}</Text> for{" "}
             <Text style={styles.highlight}>{order.eventName}</Text>
@@ -117,8 +106,6 @@ const CateringOrderCard = ({ order, branchDetails }) => {
 
 
       {/* Food Instruction */}
-
-
       <View style={styles.deliveryBox}>
         <View style={styles.deliveryRow}>
           <Text style={styles.deliveryLabel}>Delivery Date</Text>

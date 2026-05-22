@@ -7,6 +7,7 @@ import {
 } from "react-native";
 
 import moment from "moment";
+import { Colors, fontStyle, Typography } from "@/theme";
 
 const STATUS_CONFIG = {
   delivered: {
@@ -262,66 +263,48 @@ const styles = StyleSheet.create({
   },
 
   customerName: {
-    marginTop: 14,
-
-    fontSize: 15,
-
-    color: "#374151",
-
-    fontWeight: "600",
+   marginTop:10,
+   color:Colors.textDark,
+   textTransform:"capitalize",
+   fontSize:Typography.body,
+   fontFamily:fontStyle.medium,
   },
 
   dishBox: {
-    marginTop: 18,
-
     flexDirection: "row",
-
     justifyContent: "space-between",
-
     alignItems: "center",
   },
 
   dishName: {
     flex: 1,
-
-    fontSize: 17,
-
-    fontWeight: "700",
-
-    color: "#111827",
-
-    paddingRight: 10,
+   marginTop:6,
+    fontSize: Typography.small,
+    fontFamily:fontStyle.medium,
+    color:Colors.textDark
   },
 
   amount: {
-    fontSize: 22,
-
-    fontWeight: "800",
-
-    color: "#111827",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.gray700
   },
 
   infoSection: {
-    marginTop: 20,
-
+    marginTop: 14,
     borderTopWidth: 1,
-
     borderTopColor: "#F3F4F6",
-
     paddingTop: 16,
   },
 
   infoRow: {
     flexDirection: "row",
-
     justifyContent: "space-between",
-
-    marginBottom: 12,
+    marginBottom:4,
   },
 
   label: {
     fontSize: 14,
-
     color: "#6B7280",
   },
 
@@ -335,11 +318,8 @@ const styles = StyleSheet.create({
 
   paymentContainer: {
     marginTop: 8,
-
     flexDirection: "row",
-
     justifyContent: "space-between",
-
     alignItems: "center",
   },
 
@@ -357,17 +337,12 @@ const styles = StyleSheet.create({
 
   totalRow: {
     marginTop: 20,
-
+   borderStyle: "dashed",
     borderTopWidth: 1,
-
-    borderTopColor: "#E5E7EB",
-
+    borderColor: Colors.gray200,
     paddingTop: 16,
-
     flexDirection: "row",
-
     justifyContent: "space-between",
-
     alignItems: "center",
   },
 
@@ -380,10 +355,8 @@ const styles = StyleSheet.create({
   },
 
   totalValue: {
-    fontSize: 24,
-
-    fontWeight: "800",
-
-    color: "#111827",
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.gray700
   },
 });

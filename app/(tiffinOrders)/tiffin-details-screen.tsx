@@ -11,7 +11,7 @@ import {
 import React, { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { tiffinApi } from "@/api/tiffin.api";
@@ -135,7 +135,7 @@ const TiffinDetailsScreen = () => {
   if (loading) {
     return (
       <GradientScreen>
-        <CommonHeader title="Subscription Details" />
+        <CommonHeader title="Subscription Details" onBackPress={()=>router.push("/(tiffinOrders)/tiffin-orders-screen")} />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
