@@ -42,55 +42,53 @@ export default function Counter({
           pressed && styles.pressed,
         ]}
       >
-        <Ionicons name="add" size={24}  color={Colors.textDark} />
+        <Ionicons name="add" size={24} color={Colors.textDark} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-wrapper: {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: Spacing.sm,
-  width: "100%", 
-  justifyContent:"space-between",
-},
-
+  wrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
 
   btn: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
+    width: 48,
+    height: 48,
+    borderRadius: 12,
     backgroundColor: Colors.gray50,
     justifyContent: "center",
     alignItems: "center",
-    elevation: 2,
-    borderColor:Colors.gray400,
-    borderWidth:1,
+    borderWidth: 1,
+    borderColor: Colors.gray300,
   },
 
   pressed: {
-    transform: [{ scale: 0.94 }],
+    transform: [{ scale: 0.95 }],
   },
 
   disabled: {
-    opacity: 0.3,
+    opacity: 0.4,
   },
 
   valueBox: {
-    minWidth: 200,
-    height: 52,
-    borderRadius: 8,
+    flex: 1,
+    marginHorizontal: 10,
+    height: 48,
+    borderRadius: 12,
     backgroundColor: Colors.gray50,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.gray300,
   },
 
   valueText: {
-    fontFamily: fontStyle.medium,
-    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    fontSize: 16,
     color: Colors.textPrimary,
   },
 });

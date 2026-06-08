@@ -24,7 +24,7 @@ const SelectionItem = ({
       activeOpacity={0.7}
       style={{
         flexDirection: "row",
-        alignItems: "center",
+        alignItems: "flex-start",
         marginBottom: 14,
       }}
     >
@@ -35,6 +35,7 @@ const SelectionItem = ({
           height: size,
           borderRadius: type === "radio" ? size / 2 : 4,
           borderWidth: 1.5,
+          marginTop: 2,
           borderColor: selected ? Colors.primary : Colors.primary,
           alignItems: "center",
           justifyContent: "center",
@@ -67,7 +68,8 @@ const SelectionItem = ({
           fontSize: Typography.body,
           fontFamily: fontStyle.regular,
           color: Colors.textDark,
-          lineHeight: Typography.body * 1.3, // ✅ helps vertical balance
+          lineHeight: Typography.body * 1.4, // ✅ helps vertical balance
+          flexShrink: 1, // ✅ allows text to wrap and prevents overflow
         }}
       >
         {label}

@@ -15,6 +15,7 @@ import OrdersBottomSheet from "@/components/OrdersFlow/OrdersBottomSheet";
 import OrderAlertBar from "@/components/OrdersFlow/OrderAlertBar";
 import { useTranslation } from "react-i18next";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import { useOrderStore } from "@/store/orderStore";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -60,17 +61,16 @@ export default function TabsLayout() {
   const { width } = useWindowDimensions();
   const tabWidth = width / 5;
   const { t } = useTranslation();
+  const pendingOrders = useOrderStore(
+    (s) => s.orders.filter((o) => o.status === "pending").length,
+  );
 
-  const { selectedWorkingMode, getSelectedWorkingMode } =
-  useOnboardingStore();
+  const { activeModeId, getSelectedWorkingMode } = useOnboardingStore();
+  useEffect(() => {
+    getSelectedWorkingMode();
+  }, []);
 
-useEffect(() => {
-  getSelectedWorkingMode();
-}, []);
-
-const vendorTypeId = selectedWorkingMode?.[0]?.mode_id;
-
-const isRestaurantVendor = vendorTypeId === 1;
+  const isRestaurantVendor = activeModeId === 1;
 
   return (
     <View style={{ flex: 1 }}>
@@ -117,12 +117,9 @@ const isRestaurantVendor = vendorTypeId === 1;
           tabWidth,
         )}
       </Tabs>
-      {isRestaurantVendor && (
-  <>
-    <OrderAlertBar />
-    <OrdersBottomSheet />
-  </>
-)}
+      {isRestaurantVendor && <OrdersBottomSheet />}
+
+      {isRestaurantVendor && <OrderAlertBar />}
     </View>
   );
 }

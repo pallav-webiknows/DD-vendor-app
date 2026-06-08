@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { onboardApi } from "@/api";
-
+import { persist, createJSONStorage } from "zustand/middleware";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 /* ---------------- TYPES ---------------- */
 
 export interface OnboardingStep {
@@ -45,7 +46,7 @@ interface OnboardingState {
   workingModes: WorkingMode[];
   selectedWorkingMode: any[];
   menuSetupCompleted: boolean;
-
+  activeModeId: number | null;
   // loaders (VERY IMPORTANT)
   statusLoading: boolean;
   workingModeLoading: boolean;
@@ -87,6 +88,7 @@ interface OnboardingState {
 
   addVendorMenuSetup: (payload: FormData) => Promise<void>;
   getVendorMenuSetupStatus: () => Promise<void>;
+  setActiveModeId: (id: number | null) => void;
   reset: () => void;
 }
 
@@ -124,433 +126,444 @@ const appendMultipleFiles = (
   });
 };
 
-export const useOnboardingStore = create<OnboardingState>((set) => ({
-  /* -------- DATA -------- */
-  steps: [],
-  branches: [],
-  onboardingCompleted: false,
-  mpinSet: null,
-  workingModes: [],
-  selectedWorkingMode: [],
-  brandingLogo: null,
-  brandingCompleted: false,
-  legalDocsCompleted: false,
-  menuSetupCompleted: false,
-  /* -------- LOADERS -------- */
-  statusLoading: false,
-  workingModeLoading: false,
-  actionLoading: false,
-  selectedWorkingModeLoading: false,
-  /* -------- API CALLS -------- */
-
-  fetchOnboardStatus: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.getOnboardStatus();
-
-      set({
-        steps: res.data.steps ?? [],
-        onboardingCompleted: !!res.data.onboardingCompleted,
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({ statusLoading: false });
-      throw e;
-    }
-  },
-
-  fetchAllWorkingModes: async () => {
-    try {
-      set({ workingModeLoading: true });
-
-      const res = await onboardApi.getAllWorkingModes();
-
-      set({
-        workingModes: res.data ?? [],
-        workingModeLoading: false,
-      });
-    } catch (e) {
-      set({ workingModeLoading: false });
-      throw e;
-    }
-  },
-
-  getSelectedWorkingMode: async () => {
-    try {
-      set({ selectedWorkingModeLoading: true });
-
-      const res = await onboardApi.getSelectedWorkingMode();
-
-      set({
-        selectedWorkingMode: Array.isArray(res.data?.data) ? res.data.data : [],
-        selectedWorkingModeLoading: false,
-      });
-    } catch (e) {
-      set({
-        selectedWorkingMode: [],
-        selectedWorkingModeLoading: false,
-      });
-      throw e;
-    }
-  },
-
-  addVendorWorking: async ({ mode_id, option_id }) => {
-    try {
-      set({ actionLoading: true });
-
-      await onboardApi.add_vendor_working_mode({
-        mode_id,
-        option_id,
-      });
-
-      set({ actionLoading: false });
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-  getVendorMpinStatus: async () => {
-    try {
-      set({ statusLoading: true });
-      const res = await onboardApi.get_vendor_mpin_satus();
-
-      set({
-        mpinSet: !!res.data?.is_mpin_set,
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({ mpinSet: false, statusLoading: false });
-      throw e;
-    }
-  },
-
-  addVendorMpin: async (mpin: number) => {
-    try {
-      set({ actionLoading: true });
-
-      const res = await onboardApi.add_vendor_MPIN({ mpin });
-
-      set({
-        mpinSet: true,
-        actionLoading: false,
-      });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-  /* -------- RESET -------- */
-  addVendorPayment: async (payload: {
-    payment_type: "bank";
-    payment_details: {
-      account_holder_name: string;
-      account_number: string;
-      ifsc_code: string;
-      bank_name: string;
-    };
-    payout_period: string;
-  }) => {
-    try {
-      set({ actionLoading: true });
-
-      const res = await onboardApi.add_vendor_payment(payload);
-
-      set({
-        actionLoading: false,
-      });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-
-  getVendorPaymentStatus: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.get_payment_status();
-      set({
-        statusLoading: false,
-        // optional if backend sends something like `is_payment_done`
-        // paymentDone: !!res.data?.is_payment_done
-      });
-    } catch (e) {
-      set({ statusLoading: false });
-      throw e;
-    }
-  },
-
-  addVendorBranding: async (file: any) => {
-    try {
-      set({ actionLoading: true });
-
-      // Normalize asset - handle both single asset and assets[0]
-      const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
-
-      if (!asset?.uri) {
-        throw new Error("Invalid image selected");
-      }
-
-      const formData = new FormData();
-
-      // Critical: Ensure all three properties for Multer compatibility
-      formData.append("brand_logo", {
-        uri: asset.uri,
-        name: asset.fileName || asset.name || `brand-logo-${Date.now()}.jpg`,
-        type: asset.mimeType || asset.type || "image/jpeg",
-      } as any);
-
-      // Use uploadApi for proper handling
-      const res = await onboardApi.add_vendor_branding(formData);
-
-      set({
-        brandingLogo: res.data?.logoUrl ?? asset.uri,
-        brandingCompleted: true,
-        actionLoading: false,
-      });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-
-  getVendorBrandingStatus: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.get_branding_status();
-
-      set({
-        brandingLogo: res.data?.brand_logo ?? null,
-        brandingCompleted: !!res.data?.is_completed,
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({
-        brandingLogo: null,
-        brandingCompleted: false,
-        statusLoading: false,
-      });
-    }
-  },
-
-  addVendorLegalDocs: async ({
-    pan,
-    gstin,
-    noGstin,
-    noFssai,
-    needFssaiHelp,
-    fssaiFile,
-    hygieneFile,
-    tradeFile,
-    aadhaarFile,
-  }) => {
-    try {
-      set({ actionLoading: true });
-
-      const formData = new FormData();
-
-      formData.append("pan_number", pan);
-      formData.append("no_gstin", noGstin ? "1" : "0");
-      formData.append("no_fssai", noFssai ? "1" : "0");
-      formData.append("need_help", needFssaiHelp ? "1" : "0");
-
-      if (!noGstin && gstin) {
-        formData.append("gstin", gstin);
-      }
-
-      if (!noFssai) {
-        appendFileIfExists(formData, "food_safety_license", fssaiFile);
-      }
-
-      appendFileIfExists(formData, "trade_license", tradeFile);
-      appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
-      appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
-
-      const res = await onboardApi.add_vendor_legal_docs(formData);
-
-      set({ legalDocsCompleted: true, actionLoading: false });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-
-  addVendorBusinessInfo: async (formData: FormData) => {
-    try {
-      set({ actionLoading: true });
-      const res = await onboardApi.add_vendor_BusinessInfo(formData);
-
-      set({ actionLoading: false });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-  getVendorBusinessInfo: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.get_vendor_BusinessInfo();
-
-      set({ statusLoading: false });
-
-      return res.data; // 👈 return data to form
-    } catch (e) {
-      set({ statusLoading: false });
-      throw e;
-    }
-  },
-
-  // --------------------------------
-  // ADD MULTIPLE BRANCHES (looped)
-  // --------------------------------
-  addVendorBranches: async (branches) => {
-    set({ actionLoading: true });
-
-    try {
-      const res = await Promise.allSettled(
-        branches
-          .filter((b) => b.branch_name?.trim() && b.address?.trim())
-          .map((branch) =>
-            onboardApi.add_vendor_Branches({
-              branch_name: branch.branch_name.trim(),
-              address: branch.address.trim(),
-              latitude: Number(branch.latitude),
-              longitude: Number(branch.longitude),
-            }),
-          ),
-      );
-      return res.data;
-    } finally {
-      set({ actionLoading: false });
-    }
-  },
-
-  // --------------------------------
-  // GET BRANCHES
-  // --------------------------------
-  getVendorBranches: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.get_vendor_Branches();
-
-      set({
-        branches: res.data?.data ?? [],
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({ statusLoading: false });
-      throw e;
-    }
-  },
-
-  addVendorMenuSetup: async (formData: FormData) => {
-    try {
-      set({ actionLoading: true });
-      const res = await onboardApi.add_vendor_MenuSetup(formData);
-
-      set({
-        menuSetupCompleted: true,
-        actionLoading: false,
-      });
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-
-  getVendorMenuSetupStatus: async () => {
-    try {
-      set({ statusLoading: true });
-
-      const res = await onboardApi.get_vendor_MenuSetup();
-
-      set({
-        menuSetupCompleted: !!res.data?.is_completed,
-        statusLoading: false,
-      });
-    } catch (e) {
-      set({
-        menuSetupCompleted: false,
-        statusLoading: false,
-      });
-    }
-  },
-  deleteVendorWorkingMode: async (id: number) => {
-    try {
-      set({ actionLoading: true });
-
-      await onboardApi.delete_vendor_workingMode(id);
-
-      // 🔥 RESET ONLY WORKING-MODE RELATED STATE
-      set({
-        selectedWorkingMode: [],
-        onboardingCompleted: false,
-        steps: [],
-        actionLoading: false,
-      });
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-  uploadBranchCsv: async (file: any, branchCount: number) => {
-    try {
-      set({ actionLoading: true });
-
-      const asset = file?.assets?.[0] || file;
-
-      if (!asset?.uri) {
-        throw new Error("Invalid CSV file");
-      }
-
-      const formData = new FormData();
-
-      formData.append("branch_file", {
-        uri: asset.uri,
-        name: asset.name || asset.fileName || "branches.csv",
-        type: "text/csv",
-      } as any);
-
-      // formData.append("branch_count", String(branchCount));
-
-      const res = await onboardApi.add_csv_Branch(formData);
-
-      set({ actionLoading: false });
-
-      return res.data;
-    } catch (e) {
-      set({ actionLoading: false });
-      throw e;
-    }
-  },
-  reset: () =>
-    set({
+export const useOnboardingStore = create<OnboardingState>()(
+  persist(
+    (set) => ({
+      /* -------- DATA -------- */
       steps: [],
       branches: [],
       onboardingCompleted: false,
       mpinSet: null,
-
       workingModes: [],
       selectedWorkingMode: [],
-      selectedWorkingModeLoading: false,
-
       brandingLogo: null,
       brandingCompleted: false,
       legalDocsCompleted: false,
       menuSetupCompleted: false,
-
+      activeModeId: null,
+      setActiveModeId: (id) => set({ activeModeId: id }),
+      /* -------- LOADERS -------- */
       statusLoading: false,
       workingModeLoading: false,
       actionLoading: false,
+      selectedWorkingModeLoading: false,
+      /* -------- API CALLS -------- */
+
+      fetchOnboardStatus: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.getOnboardStatus();
+
+          set({
+            steps: res.data.steps ?? [],
+            onboardingCompleted: !!res.data.onboardingCompleted,
+            statusLoading: false,
+          });
+        } catch (e) {
+          set({ statusLoading: false });
+          throw e;
+        }
+      },
+
+      fetchAllWorkingModes: async () => {
+        try {
+          set({ workingModeLoading: true });
+
+          const res = await onboardApi.getAllWorkingModes();
+
+          set({
+            workingModes: res.data ?? [],
+            workingModeLoading: false,
+          });
+        } catch (e) {
+          set({ workingModeLoading: false });
+          throw e;
+        }
+      },
+
+      getSelectedWorkingMode: async () => {
+        try {
+          set({ selectedWorkingModeLoading: true });
+
+          const res = await onboardApi.getSelectedWorkingMode();
+
+          set({
+            selectedWorkingMode: Array.isArray(res.data?.data)
+              ? res.data.data
+              : [],
+            selectedWorkingModeLoading: false,
+          });
+        } catch (e) {
+          set({
+            selectedWorkingMode: [],
+            selectedWorkingModeLoading: false,
+          });
+          throw e;
+        }
+      },
+
+      addVendorWorking: async ({ mode_id, option_id }) => {
+        try {
+          set({ actionLoading: true });
+
+          await onboardApi.add_vendor_working_mode({
+            mode_id,
+            option_id,
+          });
+
+          set({ actionLoading: false });
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      getVendorMpinStatus: async () => {
+        try {
+          set({ statusLoading: true });
+          const res = await onboardApi.get_vendor_mpin_satus();
+
+          set({
+            mpinSet: !!res.data?.is_mpin_set,
+            statusLoading: false,
+          });
+        } catch (e) {
+          set({ mpinSet: false, statusLoading: false });
+          throw e;
+        }
+      },
+
+      addVendorMpin: async (mpin: number) => {
+        try {
+          set({ actionLoading: true });
+
+          const res = await onboardApi.add_vendor_MPIN({ mpin });
+
+          set({
+            mpinSet: true,
+            actionLoading: false,
+          });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      /* -------- RESET -------- */
+      addVendorPayment: async (payload: {
+        payment_type: "bank";
+        payment_details: {
+          account_holder_name: string;
+          account_number: string;
+          ifsc_code: string;
+          bank_name: string;
+        };
+        payout_period: string;
+      }) => {
+        try {
+          set({ actionLoading: true });
+
+          const res = await onboardApi.add_vendor_payment(payload);
+
+          set({
+            actionLoading: false,
+          });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+
+      getVendorPaymentStatus: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.get_payment_status();
+          set({
+            statusLoading: false,
+            // optional if backend sends something like `is_payment_done`
+            // paymentDone: !!res.data?.is_payment_done
+          });
+        } catch (e) {
+          set({ statusLoading: false });
+          throw e;
+        }
+      },
+
+      addVendorBranding: async (file: any) => {
+        try {
+          set({ actionLoading: true });
+
+          // Normalize asset - handle both single asset and assets[0]
+          const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+          if (!asset?.uri) {
+            throw new Error("Invalid image selected");
+          }
+
+          const formData = new FormData();
+
+          // Critical: Ensure all three properties for Multer compatibility
+          formData.append("brand_logo", {
+            uri: asset.uri,
+            name:
+              asset.fileName || asset.name || `brand-logo-${Date.now()}.jpg`,
+            type: asset.mimeType || asset.type || "image/jpeg",
+          } as any);
+
+          // Use uploadApi for proper handling
+          const res = await onboardApi.add_vendor_branding(formData);
+
+          set({
+            brandingLogo: res.data?.logoUrl ?? asset.uri,
+            brandingCompleted: true,
+            actionLoading: false,
+          });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+
+      getVendorBrandingStatus: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.get_branding_status();
+
+          set({
+            brandingLogo: res.data?.brand_logo ?? null,
+            brandingCompleted: !!res.data?.is_completed,
+            statusLoading: false,
+          });
+        } catch (e) {
+          set({
+            brandingLogo: null,
+            brandingCompleted: false,
+            statusLoading: false,
+          });
+        }
+      },
+
+      addVendorLegalDocs: async ({
+        pan,
+        gstin,
+        noGstin,
+        noFssai,
+        needFssaiHelp,
+        fssaiFile,
+        hygieneFile,
+        tradeFile,
+        aadhaarFile,
+      }) => {
+        try {
+          set({ actionLoading: true });
+
+          const formData = new FormData();
+
+          formData.append("pan_number", pan);
+          formData.append("no_gstin", noGstin ? "1" : "0");
+          formData.append("no_fssai", noFssai ? "1" : "0");
+          formData.append("need_help", needFssaiHelp ? "1" : "0");
+
+          if (!noGstin && gstin) {
+            formData.append("gstin", gstin);
+          }
+
+          if (!noFssai) {
+            appendFileIfExists(formData, "food_safety_license", fssaiFile);
+          }
+
+          appendFileIfExists(formData, "trade_license", tradeFile);
+          appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
+          appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
+
+          const res = await onboardApi.add_vendor_legal_docs(formData);
+
+          set({ legalDocsCompleted: true, actionLoading: false });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+
+      addVendorBusinessInfo: async (formData: FormData) => {
+        try {
+          set({ actionLoading: true });
+          const res = await onboardApi.add_vendor_BusinessInfo(formData);
+
+          set({ actionLoading: false });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      getVendorBusinessInfo: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.get_vendor_BusinessInfo();
+
+          set({ statusLoading: false });
+
+          return res.data; // 👈 return data to form
+        } catch (e) {
+          set({ statusLoading: false });
+          throw e;
+        }
+      },
+
+      // --------------------------------
+      // ADD MULTIPLE BRANCHES (looped)
+      // --------------------------------
+      addVendorBranches: async (branches) => {
+        set({ actionLoading: true });
+
+        try {
+          const res = await Promise.allSettled(
+            branches
+              .filter((b) => b.branch_name?.trim() && b.address?.trim())
+              .map((branch) =>
+                onboardApi.add_vendor_Branches({
+                  branch_name: branch.branch_name.trim(),
+                  address: branch.address.trim(),
+                  latitude: Number(branch.latitude),
+                  longitude: Number(branch.longitude),
+                }),
+              ),
+          );
+          return res.data;
+        } finally {
+          set({ actionLoading: false });
+        }
+      },
+
+      // --------------------------------
+      // GET BRANCHES
+      // --------------------------------
+      getVendorBranches: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.get_vendor_Branches();
+
+          set({
+            branches: res.data?.data ?? [],
+            statusLoading: false,
+          });
+        } catch (e) {
+          set({ statusLoading: false });
+          throw e;
+        }
+      },
+
+      addVendorMenuSetup: async (formData: FormData) => {
+        try {
+          set({ actionLoading: true });
+          const res = await onboardApi.add_vendor_MenuSetup(formData);
+
+          set({
+            menuSetupCompleted: true,
+            actionLoading: false,
+          });
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+
+      getVendorMenuSetupStatus: async () => {
+        try {
+          set({ statusLoading: true });
+
+          const res = await onboardApi.get_vendor_MenuSetup();
+
+          set({
+            menuSetupCompleted: !!res.data?.is_completed,
+            statusLoading: false,
+          });
+        } catch (e) {
+          set({
+            menuSetupCompleted: false,
+            statusLoading: false,
+          });
+        }
+      },
+      deleteVendorWorkingMode: async (id: number) => {
+        try {
+          set({ actionLoading: true });
+
+          await onboardApi.delete_vendor_workingMode(id);
+
+          // 🔥 RESET ONLY WORKING-MODE RELATED STATE
+          set({
+            selectedWorkingMode: [],
+            onboardingCompleted: false,
+            steps: [],
+            actionLoading: false,
+          });
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      uploadBranchCsv: async (file: any, branchCount: number) => {
+        try {
+          set({ actionLoading: true });
+
+          const asset = file?.assets?.[0] || file;
+
+          if (!asset?.uri) {
+            throw new Error("Invalid CSV file");
+          }
+
+          const formData = new FormData();
+
+          formData.append("branch_file", {
+            uri: asset.uri,
+            name: asset.name || asset.fileName || "branches.csv",
+            type: "text/csv",
+          } as any);
+
+          // formData.append("branch_count", String(branchCount));
+
+          const res = await onboardApi.add_csv_Branch(formData);
+
+          set({ actionLoading: false });
+
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      reset: () =>
+        set({
+          steps: [],
+          branches: [],
+          onboardingCompleted: false,
+          mpinSet: null,
+          workingModes: [],
+          selectedWorkingMode: [],
+          brandingLogo: null,
+          brandingCompleted: false,
+          legalDocsCompleted: false,
+          menuSetupCompleted: false,
+          activeModeId: null,
+        }),
     }),
-}));
+    {
+      name: "onboarding-store",
+      storage: createJSONStorage(() => AsyncStorage),
+
+      partialize: (state) => ({
+        activeModeId: state.activeModeId,
+      }),
+    },
+  ),
+);

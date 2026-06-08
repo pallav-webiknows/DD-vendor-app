@@ -23,6 +23,7 @@ import { useProfileManagementStore } from "@/store/profile.store";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 /* ---------------- CONFIG ---------------- */
 
@@ -37,7 +38,10 @@ const daysList = [
 ];
 
 const categories = ["Restaurant", "Cafe", "Cloud Kitchen"];
-
+const MODE_CONFIG = {
+  1: "Restaurant",
+  3: "Catering",
+};
 /* ---------------- SCREEN ---------------- */
 
 const AppSetting = () => {
@@ -49,6 +53,8 @@ const AppSetting = () => {
   const { updateWorkingDays } = useProfileManagementStore();
   const [category, setCategory] = useState("Restaurant");
   const { t } = useTranslation();
+  const { selectedWorkingMode, activeModeId, setActiveModeId } =
+    useOnboardingStore();
 
   const [language, setLanguage] = useState("en");
 
@@ -123,6 +129,19 @@ const AppSetting = () => {
     } else {
       setSelectedDays([...selectedDays, day]);
     }
+  };
+
+  const handleModeChange = (modeId: number) => {
+    if (activeModeId === modeId) return;
+
+    setActiveModeId(modeId);
+
+    Toast.show({
+      type: "success",
+      text1: "Business mode updated",
+    });
+
+    router.replace("/(tabs)/home");
   };
 
   const selectAll = () => {
@@ -205,6 +224,25 @@ const AppSetting = () => {
                 />
               ))}
             </View>
+          )}
+
+          {selectedWorkingMode?.[0]?.mode_id?.length > 1 && (
+            <>
+              <TouchableOpacity style={styles.dropdown}>
+                <Text style={styles.dropdownTitle}>Business Mode</Text>
+              </TouchableOpacity>
+
+              <View style={styles.dropdownContent}>
+                {selectedWorkingMode[0].mode_id.map((modeId: number) => (
+                  <SelectionItem
+                    key={modeId}
+                    label={MODE_CONFIG[modeId as keyof typeof MODE_CONFIG]}
+                    selected={activeModeId === modeId}
+                    onPress={() => handleModeChange(modeId)}
+                  />
+                ))}
+              </View>
+            </>
           )}
 
           {/* WORKING DAYS */}

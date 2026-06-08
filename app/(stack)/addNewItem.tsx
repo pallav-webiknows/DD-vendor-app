@@ -24,6 +24,9 @@ import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import Toast from "react-native-toast-message";
+import { FontAwesome6, Ionicons } from "@expo/vector-icons";
+import ExcelUploadModal from "@/components/common/ExcelUploadModal";
+import { menuApi } from "@/api/menu.api";
 
 type Option = {
   label: string;
@@ -95,7 +98,7 @@ const AddNewItem = () => {
   const [dishType, setDishType] = useState<Option | null>(null);
   const [dietaryType, setDietaryType] = useState<Option | null>(null);
   const [image, setImage] = useState<any>(null);
-
+  const [showUpload, setShowUpload] = useState(false);
   // Validation state
   const [errors, setErrors] = useState<ValidationErrors>({});
 
@@ -395,7 +398,42 @@ const AddNewItem = () => {
           keyboardShouldPersistTaps="handled"
         >
           {/* BASIC DETAILS */}
-          <SectionHeader title="Basic Details" />
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <SectionHeader title="New Item Details" />
+            <TouchableOpacity
+              onPress={() => setShowUpload(true)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                backgroundColor: Colors.lightBackground,
+                padding: 8,
+                borderRadius: 8,
+              }}
+            >
+              <FontAwesome6
+                name="file-arrow-up"
+                size={18}
+                color={Colors.primary}
+              />
+              <Text
+                style={{
+                  fontFamily: fontStyle.semiBold,
+                  fontSize: Typography.small,
+                  color: Colors.primary,
+                  lineHeight: 18,
+                }}
+              >
+                Excel
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           <FloatingInput
             label="Dish Name"
@@ -621,6 +659,18 @@ const AddNewItem = () => {
           />
         </ScrollView>
       </BottomDrawer>
+      <ExcelUploadModal
+        visible={showUpload}
+        onClose={() => setShowUpload(false)}
+        title="Upload Menu Excel"
+        onUpload={(formData) => menuApi.uploadMenu(formData)}
+        onSuccess={() => {
+          Toast.show({
+            type: "success",
+            text1: "Menu uploaded successfully",
+          });
+        }}
+      />
     </GradientScreen>
   );
 };

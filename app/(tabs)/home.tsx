@@ -28,7 +28,7 @@ const GAP = 14;
 
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
-  const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
+  const { activeModeId, getSelectedWorkingMode } = useOnboardingStore();
   const { t } = useTranslation();
   const isSmallScreen = width < 360;
   const menuItems = [
@@ -43,9 +43,9 @@ export default function MenuInsightsScreen() {
       onPress: () => router.push("/(stack)/price"),
     },
   ];
-  const vendorTypeId = selectedWorkingMode[0]?.mode_id;
+  const vendorTypeId = activeModeId;
 
-  console.log(selectedWorkingMode);
+  console.log(activeModeId, "activeModeId");
   useEffect(() => {
     getSelectedWorkingMode();
   }, []);

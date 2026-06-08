@@ -35,4 +35,11 @@ export const menuApi = {
     api.delete(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.CLEAR_ITEM_HIGHLIGHT(id)),
   createItemsDiscount: (payload: any) =>
     api.post(ENDPOINTS.MENU_MANAGEMENT.CREATE_DISCOUNT_ITEMS, payload),
+
+  uploadMenu: (formData: FormData) =>
+    api.post(ENDPOINTS.MENU_MANAGEMENT.UPLOAD_MENU, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 };

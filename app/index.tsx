@@ -30,6 +30,8 @@ export default function Index() {
     getSelectedWorkingMode,
     workingModeLoading,
     selectedWorkingModeLoading,
+    activeModeId,
+    setActiveModeId,
   } = useOnboardingStore();
   const { updateFcmToken } = useNotificationStore();
   /* ---------------- LANGUAGE ---------------- */
@@ -47,11 +49,7 @@ export default function Index() {
 
   /* ---------------- PREFETCH ONBOARDING DATA ---------------- */
   useEffect(() => {
-    if (
-      token &&
-      user?.onboarding_completed === 0 &&
-      selectedWorkingMode.length === 0
-    ) {
+    if (token && selectedWorkingMode.length === 0) {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
@@ -63,18 +61,29 @@ export default function Index() {
 
       if (saved?.id) {
         setBranchId(saved.id);
-        router.replace("/(tabs)/home");
       }
     };
 
     loadBranch();
   }, []);
-
+  console.log(selectedWorkingMode);
   /* connect socket ONLY when both exist */
   useEffect(() => {
     if (!vendorId || !branchId) return;
     connectVendorSocket(String(vendorId), String(branchId));
   }, [vendorId, branchId]);
+
+  useEffect(() => {
+    const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
+
+    if (
+      user?.onboarding_completed === 1 &&
+      modeIds.length === 1 &&
+      activeModeId !== modeIds[0]
+    ) {
+      setActiveModeId(modeIds[0]);
+    }
+  }, [user?.onboarding_completed, selectedWorkingMode, activeModeId]);
 
   useEffect(() => {
     if (!token) return;
@@ -118,6 +127,9 @@ export default function Index() {
     return <AppLoader label="Loading preferences..." />;
   }
 
+  if (token && selectedWorkingMode.length === 0 && selectedWorkingModeLoading) {
+    return <AppLoader label="Loading workspace..." />;
+  }
   if (!isAuthReady()) {
     return (
       <AppLoader
@@ -148,7 +160,22 @@ export default function Index() {
     if (user.isAdminVerified === 0) {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
-    return <Redirect href="/(branch)" />;
+    const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
+    if (!modeIds.length) {
+      return <AppLoader label="Loading workspace..." />;
+    }
+    if (modeIds.length === 1) {
+      return <Redirect href="/(branch)" />;
+    }
+    console.log("modeIds", modeIds);
+    console.log("activeModeId", activeModeId);
+    if (modeIds.length > 1) {
+      if (!activeModeId || !modeIds.includes(activeModeId)) {
+        return <Redirect href="/(working-mode)" />;
+      }
+
+      return <Redirect href="/(branch)" />;
+    }
   }
 
   /* ---------------- ONBOARDING IN PROGRESS ---------------- */

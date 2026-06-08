@@ -1,0 +1,172 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import GradientScreen from "@/components/layout/ScreenLayout";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useOnboardingStore } from "@/store/onboarding.store";
+import { router } from "expo-router";
+import { Colors } from "@/theme";
+
+const MODE_CONFIG = {
+  1: {
+    title: "Restaurant",
+    description: "Manage dine-in, takeaway, delivery orders and menus.",
+    icon: "silverware-fork-knife",
+  },
+
+  3: {
+    title: "Catering",
+    description: "Manage event bookings, packages and catering requests.",
+    icon: "food-turkey",
+  },
+};
+
+export default function SelectWorkingModeScreen() {
+  const { selectedWorkingMode, setActiveModeId, activeModeId } =
+    useOnboardingStore();
+
+  const [selectedModeId, setSelectedModeId] = useState<number | null>(
+    activeModeId,
+  );
+
+  const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
+
+  useEffect(() => {
+    // Safety guard
+    if (modeIds.length <= 1) {
+      router.replace("/(branch)");
+    }
+  }, [modeIds]);
+
+  const handleContinue = () => {
+    if (!selectedModeId) return;
+
+    setActiveModeId(selectedModeId);
+
+    router.replace("/(branch)");
+  };
+
+  return (
+    <GradientScreen>
+      <View style={styles.container}>
+        <Text style={styles.title}>Choose Business Mode</Text>
+
+        <Text style={styles.subtitle}>
+          Select the business you want to manage. You can change it later from
+          settings.
+        </Text>
+
+        {modeIds.map((modeId: number) => {
+          const mode = MODE_CONFIG[modeId as keyof typeof MODE_CONFIG];
+
+          if (!mode) return null;
+
+          return (
+            <TouchableOpacity
+              key={modeId}
+              style={[
+                styles.card,
+                selectedModeId === modeId && styles.selectedCard,
+              ]}
+              onPress={() => setSelectedModeId(modeId)}
+            >
+              <MaterialCommunityIcons
+                name={mode.icon as any}
+                size={34}
+                color={Colors.primary}
+              />
+
+              <View style={styles.cardContent}>
+                <Text style={styles.cardTitle}>{mode.title}</Text>
+
+                <Text style={styles.cardDescription}>{mode.description}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+
+        <TouchableOpacity
+          disabled={!selectedModeId}
+          style={[styles.button, !selectedModeId && styles.disabledButton]}
+          onPress={handleContinue}
+        >
+          <Text style={styles.buttonText}>Continue</Text>
+        </TouchableOpacity>
+      </View>
+    </GradientScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 60,
+  },
+
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: Colors.darkGreen,
+    marginBottom: 12,
+  },
+
+  subtitle: {
+    fontSize: 15,
+    color: Colors.textLight,
+    lineHeight: 22,
+    marginBottom: 35,
+  },
+
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    padding: 18,
+    borderRadius: 18,
+    marginBottom: 16,
+    borderWidth: 2,
+    borderColor: "transparent",
+  },
+
+  selectedCard: {
+    borderColor: Colors.green400,
+    backgroundColor: Colors.green100,
+    color: Colors.darkGreen,
+  },
+
+  cardContent: {
+    flex: 1,
+    marginLeft: 16,
+  },
+
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: Colors.darkGreen,
+    marginBottom: 6,
+  },
+
+  cardDescription: {
+    fontSize: 14,
+    color: Colors.darkGreen,
+    lineHeight: 20,
+  },
+
+  button: {
+    marginTop: 20,
+    backgroundColor: Colors.primary,
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+
+  disabledButton: {
+    opacity: 0.4,
+  },
+
+  buttonText: {
+    color: Colors.textDark,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+});

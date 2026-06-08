@@ -31,8 +31,8 @@ const ALL_DAYS = [
   "Saturday",
   "Sunday",
 ];
-const PERCENTAGE_OPTIONS = Array.from({ length: 15 }, (_, i) => {
-  const value = (i + 1).toString(); // 1 → 15
+const PERCENTAGE_OPTIONS = Array.from({ length: 30 }, (_, i) => {
+  const value = (i + 1).toString(); // 1 → 30
   return { label: `${value}%`, value };
 });
 

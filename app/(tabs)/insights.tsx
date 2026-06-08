@@ -5,113 +5,130 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-
+  Modal,
+  Dimensions,
 } from "react-native";
 
 import { FontAwesome6, Ionicons } from "@expo/vector-icons";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
-import FilterBottomSheet from "@/components/OrdersFlow/FilterBottomSheet";
-import type {
-  FilterBottomSheetRef,
-} from "@/components/OrdersFlow/FilterBottomSheet";
 import { BarChart, LineChart } from "react-native-chart-kit";
 import { Colors, fontStyle, Typography } from "@/theme";
-
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import * as XLSX from "xlsx";
 import * as FileSystem from "expo-file-system";
+import dayjs from "dayjs";
+import DateRangePicker from "@/components/common/DateRangePicker";
 
 /* ------------------ CONSTANTS ------------------ */
-
-const FILTERS = [
-    {
-      label: "Daily",
-      value: "daily",
-    },
-    {
-      label: "Weekly",
-      value: "weekly",
-    },
-    {
-      label: "Monthly",
-      value: "monthly",
-    },
-  ];
-
 const METRICS = [
-  "Sale Overview",
-  "No. of Orders",
-  "Revenue / Order Value",
-  "Bad Orders",
+  {
+    key: "sales",
+    title: "Sales",
+    icon: "📊",
+  },
+
+  {
+    key: "orders",
+    title: "Orders",
+    icon: "📦",
+  },
+
+  {
+    key: "revenue",
+    title: "Revenue",
+    icon: "💰",
+  },
+
+  {
+    key: "issues",
+    title: "Issues",
+    icon: "⚠️",
+  },
 ];
 
+const screenWidth = Dimensions.get("window").width;
+
+const random = (min: number, max: number) =>
+  Math.floor(Math.random() * (max - min + 1) + min);
+
+const createDataset = (type: string, size: number) => {
+  switch (type) {
+    case "sales":
+      return Array.from({ length: size }, () => random(300, 1200));
+
+    case "orders":
+      return Array.from({ length: size }, () => random(40, 300));
+
+    case "revenue":
+      return Array.from({ length: size }, () => random(5000, 25000));
+
+    default:
+      return [];
+  }
+};
 /* ------------------ SCREEN ------------------ */
 
 export default function InsightsScreen() {
-  const [activeMetric, setActiveMetric] = useState(METRICS[0]);
-  const [activeFilter, setActiveFilter] = useState("Weekly");
-  const [cardWidth, setCardWidth] = useState(0);
+  const [cardWidth, setCardWidth] = useState(screenWidth - 60);
 
-  const [startDate] = useState(new Date());
-  const [endDate] = useState(new Date());
- const filterSheetRef =
-  useRef<FilterBottomSheetRef>(null);
+  const [activeMetric, setActiveMetric] = useState("sales");
 
-  /* ------------------ LABELS ------------------ */
+  const [activeFilter, setActiveFilter] = useState("Last 7 Days");
+
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const [startDate, setStartDate] = useState(
+    dayjs().subtract(6, "day").toDate(),
+  );
+
+  const [endDate, setEndDate] = useState(new Date());
 
   const labels = useMemo(() => {
-    switch (activeFilter) {
-      case "Daily":
-        return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-      case "Weekly":
-        return ["Wk1", "Wk2", "Wk3", "Wk4", "Wk5", "Wk6"];
-      case "Monthly":
-        return ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-      case "Quarterly":
-        return ["Q1", "Q2", "Q3", "Q4"];
-      case "Yearly":
-        return ["2020", "2021", "2022", "2023", "2024"];
-      default:
-        return [];
-    }
-  }, [activeFilter]);
+    const days = dayjs(endDate).diff(startDate, "day") + 1;
 
+    if (days <= 7) {
+      return Array.from({ length: days }, (_, i) =>
+        dayjs(startDate).add(i, "day").format("DD"),
+      );
+    }
+
+    if (days <= 30) {
+      return ["W1", "W2", "W3", "W4"];
+    }
+
+    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+  }, [startDate, endDate]);
   /* ------------------ DATA ------------------ */
 
-  const generateData = (metric: string) => {
-    if (metric === "Sale Overview")
-      return [220, 260, 300, 340, 380, 420].slice(0, labels.length);
-
-    if (metric === "No. of Orders")
-      return [120, 150, 180, 200, 220, 240].slice(0, labels.length);
-
-    if (metric === "Revenue / Order Value")
-      return [320, 410, 390, 520, 610, 720].slice(0, labels.length);
-
-    return [];
-  };
+  const random = (min: number, max: number) =>
+    Math.floor(Math.random() * (max - min + 1) + min);
 
   const chartData = useMemo(() => {
-    if (activeMetric === "Bad Orders") {
+    if (activeMetric === "issues") {
       return {
-        bad: [4, 6, 3, 7, 2, 5].slice(0, labels.length),
-        delayed: [3, 2, 5, 4, 3, 4].slice(0, labels.length),
-        poor: [1, 2, 1, 3, 2, 2].slice(0, labels.length),
-        rejected: [2, 1, 3, 2, 1, 2].slice(0, labels.length),
+        bad: [4, 6, 5, 7, 4, 5],
+        delayed: [2, 4, 3, 4, 2, 3],
+        poor: [1, 2, 1, 3, 2, 2],
+        rejected: [2, 1, 2, 1, 1, 1],
       };
     }
 
-    return generateData(activeMetric);
-  }, [activeMetric, labels]);
-
+    return createDataset(activeMetric, labels.length);
+  }, [activeMetric, labels.length]);
   /* ------------------ KPI SAFE ------------------ */
 
   const safeArray = Array.isArray(chartData) ? chartData : [];
+
   const total = safeArray.reduce((a, b) => a + b, 0);
-  const highest = safeArray.length ? Math.max(...safeArray) : 0;
-  const lowest = safeArray.length ? Math.min(...safeArray) : 0;
+
+  const highest = safeArray.length > 0 ? Math.max(...safeArray) : 0;
+
+  const lowest = safeArray.length > 0 ? Math.min(...safeArray) : 0;
+
+  const average =
+    safeArray.length > 0 ? Math.round(total / safeArray.length) : 0;
 
   /* ------------------ EXPORT PDF ------------------ */
 
@@ -151,10 +168,11 @@ export default function InsightsScreen() {
             <table border="1" cellpadding="6">
               <tr>
                 <th>Label</th>
-                ${Array.isArray(chartData)
-          ? "<th>Value</th>"
-          : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
-        }
+                ${
+                  Array.isArray(chartData)
+                    ? "<th>Value</th>"
+                    : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
+                }
               </tr>
               ${rows}
             </table>
@@ -227,28 +245,51 @@ export default function InsightsScreen() {
       >
         {/* METRICS */}
         <View style={styles.metricGrid}>
-          {METRICS.map((metric) => (
-            <MetricChip
-              key={metric}
-              title={metric}
-              active={activeMetric === metric}
-              onPress={() => setActiveMetric(metric)}
+          {METRICS.map((item) => (
+            <MetricCard
+              key={item.key}
+              title={item.title}
+              active={activeMetric === item.key}
+              onPress={() => setActiveMetric(item.key)}
             />
           ))}
         </View>
 
-        <Text style={styles.helperText}>
-          Comparison based on {activeFilter.toLowerCase()} data
-        </Text>
+        <TouchableOpacity
+          style={styles.filterCard}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <View>
+            <Text
+              style={{
+                color: "#888",
+                fontSize: 12,
+              }}
+            >
+              Date Range
+            </Text>
 
-        {/* DATE */}
-        <View style={styles.dateRow}>
-          <Text>{startDate.toDateString()}</Text>
-          <Text style={{ marginHorizontal: 8 }}>→</Text>
-          <Text>{endDate.toDateString()}</Text>
-        </View>
+            <Text
+              style={{
+                fontWeight: "700",
+                marginTop: 4,
+              }}
+            >
+              {activeFilter}
+            </Text>
+          </View>
 
-        {/* CARD */}
+          <Text
+            style={{
+              color: Colors.darkGreen,
+              fontWeight: "600",
+            }}
+          >
+            {dayjs(startDate).format("DD MMM")}
+            {" → "}
+            {dayjs(endDate).format("DD MMM")}
+          </Text>
+        </TouchableOpacity>
         <View
           style={styles.card}
           onLayout={(e) => setCardWidth(e.nativeEvent.layout.width - 30)}
@@ -259,27 +300,41 @@ export default function InsightsScreen() {
               <Text style={styles.cardSubtitle}>Filter: {activeFilter}</Text>
             </View>
 
-            <TouchableOpacity onPress={() =>
-  filterSheetRef.current?.open()
-}>
-              <Ionicons name="options-outline" size={22} />
+            <TouchableOpacity onPress={() => setShowDatePicker(true)}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <Ionicons name="options-outline" size={18} />
+
+                <Text>
+                  {activeFilter === "custom" ? "Custom" : activeFilter}
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
 
           {/* KPI */}
-          {activeMetric !== "Bad Orders" && (
-            <View style={styles.kpiRow}>
-              <KPI title="Total" value={total} />
-              <KPI title="Highest" value={highest} />
-              <KPI title="Lowest" value={lowest} />
+          {activeMetric !== "issues" && (
+            <View style={styles.statsGrid}>
+              <StatCard title="Total" value={total} />
+
+              <StatCard title="Highest" value={highest} />
+
+              <StatCard title="Average" value={average} />
+
+              <StatCard title="Lowest" value={lowest} />
             </View>
           )}
 
           {/* CHART */}
-          {activeMetric !== "Bad Orders" ? (
+          {activeMetric !== "issues" ? (
             <BarChart
               data={{ labels, datasets: [{ data: safeArray }] }}
-              width={cardWidth}
+              width={Math.max(cardWidth, screenWidth - 50)}
               height={260}
               fromZero
               chartConfig={chartConfig}
@@ -296,7 +351,7 @@ export default function InsightsScreen() {
                 ],
                 legend: ["Bad", "Delayed", "Poor", "Rejected"],
               }}
-              width={cardWidth}
+              width={Math.max(cardWidth, screenWidth - 50)}
               height={280}
               chartConfig={chartConfig}
               bezier
@@ -306,56 +361,90 @@ export default function InsightsScreen() {
 
         {/* DOWNLOAD */}
         <View style={{ flexDirection: "row", gap: 18, marginTop: 40 }}>
-
-
           <TouchableOpacity
             style={[styles.downloadBtn, { backgroundColor: "#378dff" }]}
             onPress={generateExcel}
           >
-            <Text style={styles.downloadText}>Excel  <FontAwesome6 name="file-arrow-down" size={20} color={Colors.textLight} /></Text>
+            <Text style={styles.downloadText}>
+              Excel{" "}
+              <FontAwesome6
+                name="file-arrow-down"
+                size={20}
+                color={Colors.textLight}
+              />
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.downloadBtn} onPress={generatePDF}>
             <Text style={styles.downloadText}>
-              PDF <FontAwesome6 name="file-arrow-down" size={20} color={Colors.textLight} />
+              PDF{" "}
+              <FontAwesome6
+                name="file-arrow-down"
+                size={20}
+                color={Colors.textLight}
+              />
             </Text>
           </TouchableOpacity>
         </View>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+        <Modal
+          visible={showDatePicker}
+          transparent
+          animationType="slide"
+          statusBarTranslucent
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              activeOpacity={1}
+              onPress={() => setShowDatePicker(false)}
+            />
 
-<FilterBottomSheet
-  ref={filterSheetRef}
-  title="Analytics Filter"
-  type="single"
-  snapPoints={["60"]}
-  options={FILTERS}
-  selected={activeFilter}
-  onSelect={(value) => {
-    setActiveFilter(value);
-  }}
-/>
+            <View style={styles.bottomSheet}>
+              <View style={styles.sheetHandle} />
+
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>Select Date Range</Text>
+
+                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                  <Ionicons name="close" size={24} />
+                </TouchableOpacity>
+              </View>
+
+              <DateRangePicker
+                onApply={({ startDate, endDate, preset }) => {
+                  setStartDate(new Date(startDate));
+
+                  setEndDate(new Date(endDate));
+
+                  setActiveFilter(preset || "Custom");
+
+                  setShowDatePicker(false);
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
+      </ScrollView>
     </GradientScreen>
   );
 }
 
 /* ---------------- COMPONENTS ---------------- */
 
-const MetricChip = ({ title, active, onPress }: any) => (
+const MetricCard = ({ title, active, onPress }: any) => (
   <TouchableOpacity
     onPress={onPress}
-    style={[styles.metricChip, active && styles.metricChipActive]}
+    style={[styles.metricCard, active && styles.metricCardActive]}
   >
-    <Text style={[styles.metricText, active && styles.metricTextActive]}>
-      {title}
-    </Text>
+    <Text style={[styles.metricTitle, active]}>{title}</Text>
   </TouchableOpacity>
 );
 
-const KPI = ({ title, value }: any) => (
-  <View style={styles.kpiCard}>
-    <Text style={styles.kpiValue}>{value}</Text>
-    <Text style={styles.kpiTitle}>{title}</Text>
+const StatCard = ({ title, value }: any) => (
+  <View style={styles.statCard}>
+    <Text style={styles.statTitle}>{title}</Text>
+    <Text style={styles.statValue}>{value}</Text>
   </View>
 );
 
@@ -365,11 +454,27 @@ const chartConfig = {
   backgroundColor: "#fff",
   backgroundGradientFrom: "#fff",
   backgroundGradientTo: "#fff",
-  decimalPlaces: 0,
-  color: () => "#2e7d32",
-  labelColor: () => "#666",
-};
 
+  decimalPlaces: 0,
+
+  color: (opacity = 1) => `rgba(46,125,50,${opacity})`,
+
+  labelColor: () => "#666",
+
+  fillShadowGradient: "#9cef78",
+
+  fillShadowGradientOpacity: 0.5,
+
+  propsForBackgroundLines: {
+    stroke: "#ffffff",
+  },
+
+  propsForLabels: {
+    fontSize: 12,
+  },
+
+  barPercentage: 0.6,
+};
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
@@ -386,42 +491,25 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 16,
   },
-
-  metricChip: {
-    flexBasis: "48%",
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#3c7d20",
-  },
-
-  metricChipActive: {
-    backgroundColor: "#f2ffd5",
-  },
-
-  metricText: {
-    textAlign: "center",
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#1d5200",
-  },
-
-  metricTextActive: { color: "#102A00" },
-
-  helperText: {
-    fontSize: 12,
-    color: Colors.darkGreen,
-    marginTop: 12,
-  },
-
   card: {
     backgroundColor: "#fff",
-    marginTop: 20,
-    borderRadius: 18,
-    padding: 14,
-    elevation: 3,
-  },
 
+    marginTop: 20,
+
+    borderRadius: 24,
+
+    paddingVertical: 20,
+
+    paddingHorizontal: 10,
+
+    shadowColor: "#000",
+
+    shadowOpacity: 0.08,
+
+    shadowRadius: 12,
+
+    elevation: 4,
+  },
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -461,12 +549,6 @@ const styles = StyleSheet.create({
     color: Colors.textLight,
   },
 
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    justifyContent: "flex-end",
-  },
-
   filterSheet: {
     backgroundColor: "#fff",
     padding: 20,
@@ -488,5 +570,134 @@ const styles = StyleSheet.create({
   filterTextActive: {
     fontWeight: "700",
     color: "#2E7D32",
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "flex-end",
+  },
+
+  bottomSheet: {
+    backgroundColor: "#fff",
+
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+
+    maxHeight: "92%",
+
+    paddingTop: 10,
+  },
+
+  sheetHandle: {
+    width: 50,
+    height: 5,
+
+    backgroundColor: "#DDD",
+
+    borderRadius: 50,
+
+    alignSelf: "center",
+
+    marginBottom: 14,
+  },
+
+  sheetHeader: {
+    flexDirection: "row",
+
+    justifyContent: "space-between",
+
+    alignItems: "center",
+
+    paddingHorizontal: 18,
+
+    paddingBottom: 14,
+
+    borderBottomWidth: 1,
+
+    borderBottomColor: "#EEE",
+  },
+
+  sheetTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+
+  summaryCard: {
+    backgroundColor: "#1B5E20",
+    borderRadius: 22,
+    padding: 20,
+    marginTop: 18,
+  },
+
+  summaryLabel: {
+    color: "#C8E6C9",
+    fontSize: 13,
+  },
+
+  summaryValue: {
+    color: "#fff",
+    fontSize: 32,
+    fontWeight: "700",
+    marginVertical: 6,
+  },
+
+  summaryGrowth: {
+    color: "#E8F5E9",
+    fontWeight: "600",
+  },
+  metricCard: {
+    width: "48%",
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    paddingVertical: 8,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+
+  metricCardActive: {
+    backgroundColor: Colors.green300,
+    borderWidth: 1.2,
+    borderColor: Colors.darkGreen,
+  },
+
+  metricTitle: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+  },
+
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    marginVertical: 10,
+  },
+
+  statCard: {
+    width: "48%",
+    backgroundColor: "#F7F8FA",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.gray100,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  statTitle: {
+    fontFamily: fontStyle.semiBold,
+    color: Colors.darkGreen,
+  },
+  filterCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 16,
   },
 });

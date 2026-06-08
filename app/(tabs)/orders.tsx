@@ -10,8 +10,6 @@ import CateringOrderScreen from "../(cateringOrders)/catering-order-screen";
 import TiffinOrdersScreen from "../(tiffinOrders)/tiffin-orders-screen";
 import HomeChefOrdersScreen from "../(homeChefOrders)/home-chef-order-screen";
 
-
-
 const vendorOrderScreens = {
   1: RestaurantOrderScreen,
   2: TiffinOrdersScreen,
@@ -20,36 +18,32 @@ const vendorOrderScreens = {
 };
 
 export default function Orders() {
-  const { selectedWorkingMode, getSelectedWorkingMode } = useOnboardingStore();
+  const { activeModeId, getSelectedWorkingMode } = useOnboardingStore();
 
   useEffect(() => {
     getSelectedWorkingMode();
   }, []);
 
-const vendorTypeId = selectedWorkingMode?.[0]?.mode_id;
- const SelectedScreen = vendorOrderScreens[vendorTypeId];
+  const SelectedScreen = vendorOrderScreens[activeModeId];
   const menuItems = [
-  {
-    label: "Order History",
-    icon: "receipt-outline",
-          onPress: () =>
+    {
+      label: "Order History",
+      icon: "receipt-outline",
+      onPress: () =>
         router.push({
           pathname: "/(orders)/order-history",
 
           params: {
-            vendorType: vendorTypeId,
+            vendorType: activeModeId,
           },
         }),
-  },
-  {
-    label: "Help & Support",
-    icon: "help-circle-outline",
-    onPress: () => router.push("/(profile)/help-support"),
-  },
-];
-  
-
- 
+    },
+    {
+      label: "Help & Support",
+      icon: "help-circle-outline",
+      onPress: () => router.push("/(profile)/help-support"),
+    },
+  ];
 
   return (
     <GradientScreen>

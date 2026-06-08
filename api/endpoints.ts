@@ -63,6 +63,7 @@ export const ENDPOINTS = {
     UPDATE_MENU_ITEM: (id: number) => `/menu/item/update/${id}`,
     DELETE_MENU_ITEM: (id: number) => `/menu/item/delete/${id}`,
     CREATE_DISCOUNT_ITEMS: `/vendor/menu/discount`,
+    UPLOAD_MENU: `${vendorApi}/import-menu-excel`,
   },
   ITEM_HIGHLIGHT_FLOW: {
     ADD_ITEM_HIGHLIGHT: `/menu/item/heighlight`,

@@ -30,12 +30,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { moderateScale, scale } from "react-native-size-matters";
 import { useTranslation } from "react-i18next";
 import { useNotificationStore } from "@/store/notificationStore";
+import { useOnboardingStore } from "@/store/onboarding.store";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
   const { deleteFCMToken } = useNotificationStore();
   const logout = useAuthStore((state) => state.logout);
+  const { setActiveModeId } = useOnboardingStore();
 
   const { getBusinessInfo, businessData } = useProfileManagementStore();
   const { t } = useTranslation();
@@ -113,6 +115,14 @@ const ProfileScreen = () => {
     setShowLogout(false);
     try {
       await deleteFCMToken();
+      console.log("Before logout:", useOnboardingStore.getState().activeModeId);
+
+      setActiveModeId(null);
+
+      console.log(
+        "After set null:",
+        useOnboardingStore.getState().activeModeId,
+      );
     } catch (e) {
       console.log("FCM delete failed, continuing logout...");
     }
