@@ -8,19 +8,14 @@ export default function OrdersBottomSheet() {
   const ref = useRef<BottomSheet>(null);
 
   const orders = useOrderStore((s) => s.orders);
-
+  const sheetOpen = useOrderStore((s) => s.sheetOpen);
+  const closeSheet = useOrderStore((s) => s.closeSheet);
   const pendingOrders = React.useMemo(
     () => orders.filter((o) => o.status === "pending"),
     [orders],
   );
-  if (pendingOrders.length === 0) {
-    return null;
-  }
-
-  const sheetOpen = useOrderStore((s) => s.sheetOpen);
-  const closeSheet = useOrderStore((s) => s.closeSheet);
-
   const snapPoints = useMemo(() => ["30%", "85%"], []);
+
   useEffect(() => {
     if (sheetOpen) {
       ref.current?.expand();
@@ -32,7 +27,11 @@ export default function OrdersBottomSheet() {
     if (pendingOrders.length === 0) {
       closeSheet();
     }
-  }, [pendingOrders.length]);
+  }, [pendingOrders.length, closeSheet]);
+
+  if (pendingOrders.length === 0) {
+    return null;
+  }
   return (
     <BottomSheet
       ref={ref}

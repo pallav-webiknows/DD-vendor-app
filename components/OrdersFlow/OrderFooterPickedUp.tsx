@@ -81,9 +81,9 @@ export default function OrderFooterPickedUp({
 
             <View style={styles.bottomRow}>
               <View>
-                <Pressable onPress={onTrack}>
+                {/* <Pressable onPress={onTrack}>
                   <Text style={styles.link}>Track his location</Text>
-                </Pressable>
+                </Pressable> */}
 
                 {/* <Text style={styles.otp}>OTP: {otp}</Text> */}
               </View>
