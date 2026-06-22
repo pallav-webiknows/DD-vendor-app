@@ -14,7 +14,7 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useTranslation } from "react-i18next";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
-import i18n from "@/i18n";
+import i18n, { LANGUAGE_KEY } from "@/i18n";
 import { LANGUAGES } from "@/app/select-language-screen"; // or wherever you exported it
 import { SelectionItem } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
@@ -107,7 +107,7 @@ const AppSetting = () => {
   /* ---------- HANDLERS ---------- */
   const changeLanguage = async (lang: string) => {
     try {
-      await SecureStore.setItemAsync("LANGUAGE", lang);
+      await SecureStore.setItemAsync(LANGUAGE_KEY, lang);
 
       await i18n.changeLanguage(lang);
 
@@ -115,8 +115,8 @@ const AppSetting = () => {
 
       Toast.show({
         type: "success",
-        text1: t("language_updated"),
-        text2: t("language_changed_success"),
+        text1: i18n.t("language_updated"),
+        text2: i18n.t("language_changed_success"),
       });
     } catch (e) {
       console.log("Language change error", e);

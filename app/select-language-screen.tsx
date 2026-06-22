@@ -1,12 +1,14 @@
 import { View, StyleSheet, Image } from "react-native";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ms } from "react-native-size-matters";
-import i18n from "@/i18n";
+import i18n, { LANGUAGE_KEY } from "@/i18n";
+import { useTranslation } from "react-i18next";
+import Toast from "react-native-toast-message";
 
 type Option = {
   label: string;
@@ -28,43 +30,38 @@ export const LANGUAGES: Option[] = [
   // { label: "తెలుగు (Telugu)", value: "te" },
 ];
 const SelectLanguageScreen = () => {
+  const { t } = useTranslation();
   const [language, setLanguage] = useState<Option | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // const handleProceed = async () => {
-  //   if (!language) return;
-
-  //   try {
-  //     // ✅ Save language
-  //     await SecureStore.setItemAsync("LANGUAGE", language.value);
-
-  //     // ✅ Always go through index.tsx
-  //     router.replace("/");
-  //   } catch (e) {
-  //     console.error("Failed to save language", e);
-  //   }
-  // };
-
+  useEffect(() => {
+    const currentLang = i18n.language;
+    const selected =
+      LANGUAGES.find((item) => item.value === currentLang) || null;
+    setLanguage(selected);
+  }, []);
 
   const handleProceed = async () => {
-  if (!language) return;
-
-  try {
-    await SecureStore.setItemAsync("LANGUAGE", language.value);
-
-    // change app language
-    await i18n.changeLanguage(language.value);
-
-    router.replace("/");
-  } catch (e) {
-    console.error("Failed to save language", e);
-  }
-};
+    if (!language) return;
+    setLoading(true);
+    try {
+      await SecureStore.setItemAsync(LANGUAGE_KEY, language.value);
+      await i18n.changeLanguage(language.value);
+      Toast.show({
+        type: "success",
+        text1: i18n.t("language_updated"),
+      });
+      router.replace("/");
+    } catch (e) {
+      console.error("Failed to save language", e);
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <GradientScreen>
       <View style={styles.container}>
-        {/* Top Content Group */}
         <View style={styles.topContent}>
-          {/* Logo */}
           <View style={styles.logoContainer}>
             <Image
               source={require("@/assets/png/logo.webp")}
@@ -76,7 +73,7 @@ const SelectLanguageScreen = () => {
           {/* Language Dropdown */}
           <View style={styles.dropdownContainer}>
             <CommonDropdown
-              label="Select Language"
+              label={t("select_language")}
               value={language}
               options={LANGUAGES}
               onSelect={setLanguage}
@@ -87,9 +84,10 @@ const SelectLanguageScreen = () => {
         {/* Bottom Button */}
         <View style={styles.bottomButton}>
           <PrimaryButton
-            title="Continue"
-            disabled={!language}
+            title={t("continue")}
+            disabled={!language || loading}
             fullWidth
+            loading={loading}
             onPress={handleProceed}
           />
         </View>
