@@ -32,18 +32,18 @@ export default function OrderFooterReady({
     return () => clearInterval(interval);
   }, []);
 
-  // ✅ Use decisionAt first, fallback to createdAt
-  const startSource = decisionAt || createdAt;
+  useEffect(() => {
+    setNow(Date.now());
+  }, [orderId, decisionAt, createdAt]);
+  const startTime = useMemo(() => {
+    const source = decisionAt || createdAt;
 
-  if (!startSource) {
-    return null; // No valid start time
-  }
+    if (!source) return null;
 
-  const startTime = new Date(startSource).getTime();
+    return new Date(source).getTime();
+  }, [decisionAt, createdAt]);
 
-  if (isNaN(startTime)) {
-    return null; // Invalid date safety
-  }
+  if (!startTime) return null;
 
   const secondsPassed = Math.floor((now - startTime) / 1000);
   const secondsLeft = totalSeconds - secondsPassed;

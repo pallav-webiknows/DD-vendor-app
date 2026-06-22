@@ -5,17 +5,14 @@ npx expo run:android
 
 npx expo run:ios
 npx expo start --clear
- 
+
 expo app start
 npx expo start
 
-make release build  apk 
+make release build apk
 ./gradlew assembleRelease
-
 
 make release prod build aab
 ./gradlew bundleRelease
-
-
 
 keytool -list -v -keystore android/app/upload-key.keystoren

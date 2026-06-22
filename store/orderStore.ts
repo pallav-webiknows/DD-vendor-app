@@ -20,6 +20,7 @@ export type OrderItem = {
 };
 
 export type Order = {
+  createdAt: string | null | undefined;
   orderId: string;
   branchId: number;
   status: string;
@@ -49,7 +50,7 @@ type OrderStore = {
 
   hydrateOrders: (orders: Order[]) => void;
   upsertOrder: (order: Order) => void;
-  updateStatus: (id: string, status: string) => void;
+  updateStatus: (id: string, status: string, extra?: Partial<Order>) => void;
   removeOrder: (id: string) => void;
   clearAll: () => void;
 
@@ -101,10 +102,16 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
     }),
 
   /* ================= STATUS UPDATE ================= */
-  updateStatus: (id, status) =>
+  updateStatus: (id, status, extra = {}) =>
     set((state) => ({
       orders: state.orders.map((o) =>
-        o.orderId === id ? { ...o, status } : o,
+        o.orderId === id
+          ? {
+              ...o,
+              status,
+              ...extra,
+            }
+          : o,
       ),
     })),
   updateOrderDelivery: (id, delivery) =>

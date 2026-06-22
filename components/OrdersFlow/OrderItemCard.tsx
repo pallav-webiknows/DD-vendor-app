@@ -39,6 +39,7 @@ type Props = {
   total?: number;
   preparationTime?: number;
   decisionAt?: string | null;
+  createdAt?: string | null;
   delivery?: {
     id: number;
     name: string;
@@ -62,6 +63,7 @@ const OrderItemCard = ({
   preparationTime,
   decisionAt,
   delivery,
+  createdAt,
   total = 0,
 }: Props) => {
   const statusColor = ORDER_STATUS_COLORS[status] || "#9ca3af";
@@ -143,6 +145,7 @@ const OrderItemCard = ({
         preparationTime={preparationTime || 0}
         decisionAt={decisionAt}
         delivery={delivery}
+        createdAt={createdAt}
       />
     </View>
   );

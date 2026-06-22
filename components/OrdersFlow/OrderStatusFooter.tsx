@@ -28,8 +28,8 @@ export default function OrderStatusFooter({
   preparationTime,
   decisionAt,
   delivery,
+  createdAt,
 }: Props) {
-  const createdAt = Date.now();
   switch (status) {
     case "pending":
     case "upcoming":
@@ -38,6 +38,7 @@ export default function OrderStatusFooter({
     case "preparing":
       return (
         <Ready
+          key={`${orderId}-${decisionAt}-${createdAt}`}
           orderId={orderId}
           branchId={branchId}
           preparationTime={preparationTime}

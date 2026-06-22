@@ -22,7 +22,6 @@ import { useOrderStore } from "@/store/orderStore";
 import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 
-
 const banners = [
   { id: "1", image: require("@/assets/png/order_banner.png") },
   { id: "2", image: require("@/assets/png/order_banner.png") },
@@ -353,6 +352,7 @@ export default function RestaurantOrderScreen() {
                 paid={order.payment?.paid}
                 total={order.payment?.total}
                 preparationTime={order.preparationTime}
+                createdAt={order.createdAt}
                 decisionAt={order.decisionAt}
                 delivery={order.deliveryAgentDetails}
               />

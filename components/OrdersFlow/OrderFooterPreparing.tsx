@@ -12,7 +12,10 @@ export default function OrderFooterPreparing({ orderId, branchId }) {
   const handleDecision = async (decision: "accepted" | "rejected") => {
     try {
       if (decision === "accepted") {
-        useOrderStore.getState().updateStatus(orderId, "preparing");
+        useOrderStore.getState().updateStatus(orderId, "preparing", {
+          preparationTime: prepTime,
+          decisionAt: new Date().toISOString(),
+        });
       }
 
       if (decision === "rejected") {
