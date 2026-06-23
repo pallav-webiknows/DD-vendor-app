@@ -27,6 +27,7 @@ export default function OrderFooterPickedUp({
       console.warn("No phone number available for delivery agent.");
     }
   };
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>
@@ -85,7 +86,7 @@ export default function OrderFooterPickedUp({
                   <Text style={styles.link}>Track his location</Text>
                 </Pressable> */}
 
-                {/* <Text style={styles.otp}>OTP: {otp}</Text> */}
+                <Text style={styles.otp}>OTP: {otp}</Text> */}
               </View>
               <TouchableOpacity
                 onPress={() => callDelivery({ phone: delivery?.phone })}

@@ -88,8 +88,6 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
 
   socket.off("DELIVERY_ASSIGNED");
   socket.on("DELIVERY_ASSIGNED", (data) => {
-    console.log("🛵 Delivery assigned:", data);
-
     useOrderStore.getState().updateOrderDelivery(data.orderId, data.delivery);
   });
 
