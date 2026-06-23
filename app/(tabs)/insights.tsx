@@ -14,12 +14,10 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { BarChart, LineChart } from "react-native-chart-kit";
 import { Colors, fontStyle, Typography } from "@/theme";
-import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
-import * as XLSX from "xlsx";
-import * as FileSystem from "expo-file-system";
 import dayjs from "dayjs";
 import DateRangePicker from "@/components/common/DateRangePicker";
+import { exportExcel } from "@/service/export/excelExport";
+import { exportPdf } from "@/service/export/pdfExport";
 
 /* ------------------ CONSTANTS ------------------ */
 const METRICS = [
@@ -72,19 +70,13 @@ const createDataset = (type: string, size: number) => {
 
 export default function InsightsScreen() {
   const [cardWidth, setCardWidth] = useState(screenWidth - 60);
-
   const [activeMetric, setActiveMetric] = useState("sales");
-
   const [activeFilter, setActiveFilter] = useState("Last 7 Days");
-
   const [showDatePicker, setShowDatePicker] = useState(false);
-
   const [startDate, setStartDate] = useState(
     dayjs().subtract(6, "day").toDate(),
   );
-
   const [endDate, setEndDate] = useState(new Date());
-
   const labels = useMemo(() => {
     const days = dayjs(endDate).diff(startDate, "day") + 1;
 
@@ -120,118 +112,34 @@ export default function InsightsScreen() {
   /* ------------------ KPI SAFE ------------------ */
 
   const safeArray = Array.isArray(chartData) ? chartData : [];
-
   const total = safeArray.reduce((a, b) => a + b, 0);
-
   const highest = safeArray.length > 0 ? Math.max(...safeArray) : 0;
-
   const lowest = safeArray.length > 0 ? Math.min(...safeArray) : 0;
-
   const average =
     safeArray.length > 0 ? Math.round(total / safeArray.length) : 0;
 
-  /* ------------------ EXPORT PDF ------------------ */
+  const handleExcelExport = async () => {
+    const data = labels.map((label, i) => ({
+      Date: label,
+      Value: safeArray[i],
+    }));
 
-  const generatePDF = async () => {
-    try {
-      let rows = "";
-
-      if (Array.isArray(chartData)) {
-        rows = labels
-          .map(
-            (label, i) => `
-          <tr><td>${label}</td><td>${chartData[i]}</td></tr>`,
-          )
-          .join("");
-      } else {
-        rows = labels
-          .map(
-            (label, i) => `
-          <tr>
-            <td>${label}</td>
-            <td>${chartData.bad[i]}</td>
-            <td>${chartData.delayed[i]}</td>
-            <td>${chartData.poor[i]}</td>
-            <td>${chartData.rejected[i]}</td>
-          </tr>`,
-          )
-          .join("");
-      }
-
-      const html = `
-        <html>
-          <body>
-            <h2>${activeMetric} Report</h2>
-            <p>Filter: ${activeFilter}</p>
-            <p>Date: ${startDate.toDateString()} - ${endDate.toDateString()}</p>
-
-            <table border="1" cellpadding="6">
-              <tr>
-                <th>Label</th>
-                ${
-                  Array.isArray(chartData)
-                    ? "<th>Value</th>"
-                    : "<th>Bad</th><th>Delayed</th><th>Poor</th><th>Rejected</th>"
-                }
-              </tr>
-              ${rows}
-            </table>
-          </body>
-        </html>
-      `;
-
-      const file = await Print.printToFileAsync({ html });
-      await Sharing.shareAsync(file.uri);
-    } catch (e) {
-      console.log("PDF error:", e);
-    }
+    await exportExcel({
+      fileName: `Sales-${dayjs().format("DD-MM-YYYY")}`,
+      sheetName: "Sales",
+      title: "Sales Report",
+      data,
+    });
   };
-
-  /* ------------------ EXPORT EXCEL ------------------ */
-
-  const generateExcel = async () => {
-    try {
-      let data: any[] = [];
-
-      if (Array.isArray(chartData)) {
-        data = labels.map((label, i) => ({
-          Label: label,
-          Value: chartData[i],
-        }));
-      } else {
-        data = labels.map((label, i) => ({
-          Label: label,
-          Bad: chartData.bad[i],
-          Delayed: chartData.delayed[i],
-          Poor: chartData.poor[i],
-          Rejected: chartData.rejected[i],
-        }));
-      }
-
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-
-      XLSX.utils.book_append_sheet(wb, ws, "Insights");
-
-      const wbout = XLSX.write(wb, {
-        type: "base64",
-        bookType: "xlsx",
-      });
-
-      const uri = FileSystem.documentDirectory + `insights-${Date.now()}.xlsx`;
-
-      await FileSystem.writeAsStringAsync(uri, wbout, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-
-      await Sharing.shareAsync(uri);
-    } catch (e) {
-      console.log("Excel error:", e);
-    }
-  };
-
   /* ------------------ UI ------------------ */
 
+  const handlePdfExport = async () => {
+    await exportPdf({
+      title: "Sales Report",
+      headers: ["Date", "Value"],
+      rows: labels.map((label, i) => [label, safeArray[i]]),
+    });
+  };
   return (
     <GradientScreen>
       <CommonHeader title="Insights" />
@@ -295,11 +203,10 @@ export default function InsightsScreen() {
           onLayout={(e) => setCardWidth(e.nativeEvent.layout.width - 30)}
         >
           <View style={styles.cardHeader}>
-            <View>
+            <View style={{ paddingHorizontal: 10, marginBottom: 10 }}>
               <Text style={styles.cardTitle}>{activeMetric}</Text>
               <Text style={styles.cardSubtitle}>Filter: {activeFilter}</Text>
             </View>
-
             <TouchableOpacity onPress={() => setShowDatePicker(true)}>
               <View
                 style={{
@@ -363,7 +270,7 @@ export default function InsightsScreen() {
         <View style={{ flexDirection: "row", gap: 18, marginTop: 40 }}>
           <TouchableOpacity
             style={[styles.downloadBtn, { backgroundColor: "#378dff" }]}
-            onPress={generateExcel}
+            onPress={handleExcelExport}
           >
             <Text style={styles.downloadText}>
               Excel{" "}
@@ -374,7 +281,10 @@ export default function InsightsScreen() {
               />
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.downloadBtn} onPress={generatePDF}>
+          <TouchableOpacity
+            style={styles.downloadBtn}
+            onPress={handlePdfExport}
+          >
             <Text style={styles.downloadText}>
               PDF{" "}
               <FontAwesome6

@@ -263,9 +263,7 @@ export default function HomeChefScreen() {
             style={styles.image}
             resizeMode="contain"
           />
-
           <Text style={styles.statusTitle}>You are Offline</Text>
-
           <Text style={styles.statusSub}>Go online to receive orders</Text>
         </View>
       )}
@@ -278,17 +276,30 @@ export default function HomeChefScreen() {
           <Text style={{ marginTop: 10 }}>Loading orders...</Text>
         </View>
       )}
-
-      {/* ORDERS */}
-      {isOnline && !loading && filteredOrders.length > 0 && (
+      {isOnline && !loading && (
         <FlatList
           data={filteredOrders}
           keyExtractor={(item) => String(item.order_id)}
           renderItem={({ item }) => (
             <HomeChefOrderCard order={item} branchId={branch?.id} />
           )}
+          ListEmptyComponent={
+            <View style={styles.content}>
+              <Image
+                source={require("@/assets/png/order_store.png")}
+                style={styles.image}
+                resizeMode="contain"
+              />
+              <Text style={styles.statusTitle}>
+                No {tabs.find((t) => t.key === activeTab)?.label}
+              </Text>
+
+              <Text style={styles.statusSub}>Pull down to refresh</Text>
+            </View>
+          }
           contentContainerStyle={{
-            padding: 16,
+            flexGrow: 1,
+            padding: filteredOrders.length ? 16 : 0,
             paddingBottom: 100,
           }}
           showsVerticalScrollIndicator={false}
@@ -301,23 +312,6 @@ export default function HomeChefScreen() {
             />
           }
         />
-      )}
-
-      {/* EMPTY */}
-      {isOnline && !loading && filteredOrders.length === 0 && (
-        <View style={styles.content}>
-          <Image
-            source={require("@/assets/png/order_store.png")}
-            style={styles.image}
-            resizeMode="contain"
-          />
-
-          <Text style={styles.statusTitle}>
-            No {tabs.find((t) => t.key === activeTab)?.label} orders
-          </Text>
-
-          <Text style={styles.statusSub}>Waiting for new orders</Text>
-        </View>
       )}
     </>
   );

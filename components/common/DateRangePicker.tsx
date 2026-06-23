@@ -34,23 +34,16 @@ type Props = {
 
 const DateRangePicker = ({ onApply }: Props) => {
   const today = dayjs();
-
   const [preset, setPreset] = useState("Last 7 Days");
-
   const [startDate, setStartDate] = useState(
     today.subtract(6, "day").format("YYYY-MM-DD"),
   );
-
   const [endDate, setEndDate] = useState(today.format("YYYY-MM-DD"));
-
   const [showCalendar, setShowCalendar] = useState(false);
-
   const [selectingField, setSelectingField] = useState<"start" | "end">(
     "start",
   );
-
   const maxDate = today.format("YYYY-MM-DD");
-
   const minDate = today.subtract(1, "year").format("YYYY-MM-DD");
 
   const getPresetRange = (selectedPreset: string) => {
@@ -378,6 +371,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     padding: 16,
+    paddingBottom: 80,
   },
 
   clearBtn: {
@@ -428,6 +422,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
+    marginBottom: 40,
   },
 
   closeText: {

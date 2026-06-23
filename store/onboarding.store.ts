@@ -128,7 +128,7 @@ const appendMultipleFiles = (
 
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       /* -------- DATA -------- */
       steps: [],
       branches: [],
@@ -186,19 +186,29 @@ export const useOnboardingStore = create<OnboardingState>()(
         try {
           set({ selectedWorkingModeLoading: true });
 
-          const res = await onboardApi.getSelectedWorkingMode();
+          const modes =
+            (await onboardApi.getSelectedWorkingMode()).data?.data ?? [];
+
+          const availableModeIds = modes?.[0]?.mode_id ?? [];
+
+          let nextActiveMode = null;
+
+          if (availableModeIds.length === 1) {
+            nextActiveMode = availableModeIds[0];
+          }
 
           set({
-            selectedWorkingMode: Array.isArray(res.data?.data)
-              ? res.data.data
-              : [],
+            selectedWorkingMode: modes,
+            activeModeId: nextActiveMode,
             selectedWorkingModeLoading: false,
           });
         } catch (e) {
           set({
             selectedWorkingMode: [],
+            activeModeId: null,
             selectedWorkingModeLoading: false,
           });
+
           throw e;
         }
       },
@@ -560,10 +570,6 @@ export const useOnboardingStore = create<OnboardingState>()(
     {
       name: "onboarding-store",
       storage: createJSONStorage(() => AsyncStorage),
-
-      partialize: (state) => ({
-        activeModeId: state.activeModeId,
-      }),
     },
   ),
 );

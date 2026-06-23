@@ -78,7 +78,7 @@ export default function RestaurantOrderScreen() {
       });
 
       const pending = response?.data?.data || [];
-
+      console.log("pending orders", pending);
       // 🔥 IMPORTANT: map status to "upcoming"
       const formattedPending = pending.map((o: any) => ({
         ...o,
@@ -283,63 +283,26 @@ export default function RestaurantOrderScreen() {
           <Text style={{ marginTop: 10 }}>Loading orders...</Text>
         </View>
       )}
-
-      {/* ONLINE + ORDERS */}
-      {isOnline && !loading && filteredOrders.length > 0 && (
-        <>
-          {/* {showBanner && (
-            <View style={styles.carouselWrapper}>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => setShowBanner(false)}
-              >
-                <Text style={styles.closeText}>✕</Text>
-              </TouchableOpacity>
-
-              <Carousel
-                width={width - 32}
-                height={120}
-                autoPlay
-                autoPlayInterval={3000}
-                pagingEnabled
-                data={banners}
-                onSnapToItem={setActiveIndex}
-                renderItem={({ item }) => (
-                  <Image source={item.image} style={styles.bannerImage} />
-                )}
-              />
-              <View style={styles.pagination}>
-                {banners.map((_, index) => (
-                  <View
-                    key={index}
-                    style={[
-                      styles.dot,
-                      activeIndex === index && styles.activeDot,
-                    ]}
-                  />
-                ))}
-              </View>
-            </View>
-          )} */}
-
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              padding: 16,
-              paddingBottom: 80,
-              flexGrow: 1,
-            }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[Colors.darkGreen]}
-                tintColor={Colors.darkGreen}
-              />
-            }
-          >
-            {filteredOrders.map((order) => (
+      {isOnline && !loading && (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: filteredOrders.length ? 16 : 0,
+            paddingBottom: 80,
+            flexGrow: 1,
+          }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.darkGreen]}
+              tintColor={Colors.darkGreen}
+            />
+          }
+        >
+          {filteredOrders.length > 0 ? (
+            filteredOrders.map((order) => (
               <OrderItemCard
                 key={order.orderId}
                 orderId={order.orderId}
@@ -356,24 +319,23 @@ export default function RestaurantOrderScreen() {
                 decisionAt={order.decisionAt}
                 delivery={order.deliveryAgentDetails}
               />
-            ))}
-          </ScrollView>
-        </>
-      )}
+            ))
+          ) : (
+            <View style={styles.content}>
+              <Image
+                source={require("@/assets/png/order_store.png")}
+                style={styles.image}
+                resizeMode="contain"
+              />
 
-      {/* ONLINE + EMPTY */}
-      {isOnline && !loading && filteredOrders.length === 0 && (
-        <View style={styles.content}>
-          <Image
-            source={require("@/assets/png/order_store.png")}
-            style={styles.image}
-            resizeMode="contain"
-          />
-          <Text style={styles.statusTitle}>
-            No {activeTab.replace("_", " ")} orders
-          </Text>
-          <Text style={styles.statusSub}>Waiting for new orders</Text>
-        </View>
+              <Text style={styles.statusTitle}>
+                No {activeTab.replace("_", " ")} orders
+              </Text>
+
+              <Text style={styles.statusSub}>Pull down to refresh</Text>
+            </View>
+          )}
+        </ScrollView>
       )}
     </>
   );

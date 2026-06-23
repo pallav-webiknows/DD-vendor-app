@@ -31,6 +31,7 @@ import { moderateScale, scale } from "react-native-size-matters";
 import { useTranslation } from "react-i18next";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
@@ -114,20 +115,15 @@ const ProfileScreen = () => {
   const handleLogout = async () => {
     setShowLogout(false);
     try {
-      await deleteFCMToken();
-      console.log("Before logout:", useOnboardingStore.getState().activeModeId);
-
-      setActiveModeId(null);
-
-      console.log(
-        "After set null:",
-        useOnboardingStore.getState().activeModeId,
-      );
+      try {
+        await deleteFCMToken();
+      } catch {}
+      useOnboardingStore.getState().reset();
+      await AsyncStorage.removeItem("onboarding-store");
     } catch (e) {
       console.log("FCM delete failed, continuing logout...");
     }
     useProfileManagementStore.getState().reset();
-
     await logout();
     router.replace("/(auth)");
   };

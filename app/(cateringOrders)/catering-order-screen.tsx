@@ -39,7 +39,7 @@ const mapOrders = (orders) => {
       paymentStatus: order.payment_status,
       time: new Date(order.ordered_at).toLocaleString(),
       customer: order.order_by,
-      contactNo:order?.mobile_number,
+      contactNo: order?.mobile_number,
 
       /* ================= EVENT ================= */
       eventId: event?.event_id,
@@ -47,7 +47,7 @@ const mapOrders = (orders) => {
       eventName: event?.event_name,
       deliveryDate: event?.delivery_date,
       deliveryTime: event?.delivery_time,
-      eventFullAddress:event?.event_address_detail?.full_address,
+      eventFullAddress: event?.event_address_detail?.full_address,
       totalAmount: event?.total_amount || 0,
 
       note: event?.note,
@@ -267,49 +267,48 @@ export default function CateringOrderScreen() {
           <Text style={{ marginTop: 10 }}>Loading orders...</Text>
         </View>
       )}
-      {/* ONLINE + ORDERS */}
-      {isOnline && !loading && filteredOrders.length > 0 && (
-        
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              padding: 16,
-              paddingBottom: 80,
-              flexGrow: 1,
-            }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[Colors.darkGreen]}
-                tintColor={Colors.darkGreen}
-              />
-            }
-          >
-            {filteredOrders.map((order) => (
+      {isOnline && !loading && (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: filteredOrders.length ? 16 : 0,
+            paddingBottom: 80,
+            flexGrow: 1,
+          }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.darkGreen]}
+              tintColor={Colors.darkGreen}
+            />
+          }
+        >
+          {filteredOrders.length > 0 ? (
+            filteredOrders.map((order) => (
               <CateringOrderCard
                 key={order.orderId}
                 order={order}
                 branchDetails={branch}
               />
-            ))}
-          </ScrollView>
-        
-      )}
-      {/* ONLINE + EMPTY */}
-      {isOnline && !loading && filteredOrders.length === 0 && (
-        <View style={styles.content}>
-          <Image
-            source={require("@/assets/png/order_store.png")}
-            style={styles.image}
-            resizeMode="contain"
-          />
-          <Text style={styles.statusTitle}>
-            No {activeTab.replace("_", " ")} orders
-          </Text>
-          <Text style={styles.statusSub}>Waiting for new orders</Text>
-        </View>
+            ))
+          ) : (
+            <View style={styles.content}>
+              <Image
+                source={require("@/assets/png/order_store.png")}
+                style={styles.image}
+                resizeMode="contain"
+              />
+
+              <Text style={styles.statusTitle}>
+                No {activeTab.replace("_", " ")} orders
+              </Text>
+
+              <Text style={styles.statusSub}>Pull down to refresh</Text>
+            </View>
+          )}
+        </ScrollView>
       )}
     </>
   );

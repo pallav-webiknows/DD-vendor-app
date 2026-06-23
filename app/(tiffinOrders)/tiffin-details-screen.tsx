@@ -109,6 +109,20 @@ const TiffinDetailsScreen = () => {
     (d) => !moment(d.delivery_date).isSame(moment(), "day"),
   );
 
+  const deliveredCount = deliveries.filter(
+    (d) => d.status === "delivered",
+  ).length;
+
+  const pendingCount = deliveries.filter(
+    (d) => d.status === "pending" || d.status === "not_assigned",
+  ).length;
+
+  const assignedCount = deliveries.filter(
+    (d) => d.status === "assigned" || d.status === "picked_up",
+  ).length;
+
+  const progress = totalDays > 0 ? (deliveredCount / totalDays) * 100 : 0;
+
   const getStatusUI = (status) => {
     switch (status) {
       case "delivered":
@@ -135,7 +149,12 @@ const TiffinDetailsScreen = () => {
   if (loading) {
     return (
       <GradientScreen>
-        <CommonHeader title="Subscription Details" onBackPress={()=>router.push("/(tiffinOrders)/tiffin-orders-screen")} />
+        <CommonHeader
+          title="Subscription Details"
+          onBackPress={() =>
+            router.push("/(tiffinOrders)/tiffin-orders-screen")
+          }
+        />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -193,7 +212,15 @@ const TiffinDetailsScreen = () => {
           </View>
         </View>
 
-        {todayItem.delivery_agent && (
+        {!todayItem.delivery_agent ? (
+          <View style={styles.pendingBox}>
+            <Ionicons name="time-outline" size={18} color="#F59E0B" />
+
+            <Text style={styles.pendingText}>
+              Delivery partner not assigned yet
+            </Text>
+          </View>
+        ) : (
           <View style={styles.agentBox}>
             <View>
               <Text style={styles.agentName}>
@@ -222,43 +249,99 @@ const TiffinDetailsScreen = () => {
     const isNext = item.id === nextPendingId;
 
     return (
-      <AnimatedCard style={[styles.card, isNext && styles.highlight]}>
-        <View>
-          <Text style={styles.date}>
-            {moment(item.delivery_date).format("DD MMM")}
-          </Text>
-          <Text style={styles.sub}>
-            {moment(item.delivery_date).format("dddd")}
-          </Text>
+      <View style={styles.timelineRow}>
+        <View style={styles.timelineLeft}>
+          <View
+            style={[
+              styles.timelineDot,
+              {
+                backgroundColor: status.color,
+              },
+            ]}
+          />
+
+          <View style={styles.timelineLine} />
         </View>
 
-        <View style={styles.statusRow}>
-          <Ionicons name={status.icon} size={16} color={status.color} />
-          <Text style={{ color: status.color, marginLeft: 6 }}>
-            {status.label}
-          </Text>
-        </View>
-      </AnimatedCard>
+        <AnimatedCard style={[styles.card, isNext && styles.highlight]}>
+          <View>
+            <Text style={styles.date}>
+              {moment(item.delivery_date).format("DD MMM")}
+            </Text>
+            <Text style={styles.sub}>
+              {moment(item.delivery_date).format("dddd")}
+            </Text>
+          </View>
+
+          <View style={styles.statusRow}>
+            <Ionicons name={status.icon} size={16} color={status.color} />
+            <Text style={{ color: status.color, marginLeft: 6 }}>
+              {status.label}
+            </Text>
+          </View>
+        </AnimatedCard>
+      </View>
     );
   };
-
+  console.log(deliveries);
   return (
     <GradientScreen>
       <CommonHeader title="Subscription Details" />
 
       <View style={styles.container}>
         {order && (
-          <View style={styles.header}>
-            <Text style={styles.title}>Subscription</Text>
-            <Text style={styles.sub}>
-              {moment(order.from_date).format("DD MMM")} -{" "}
-              {moment(order.to_date).format("DD MMM")}
+          <View style={styles.subscriptionCard}>
+            <View style={styles.rowBetween}>
+              <View>
+                <Text style={styles.subscriptionTitle}>
+                  Active Subscription
+                </Text>
+
+                <Text style={styles.subscriptionDate}>
+                  {moment(order.from_date).format("DD MMM")} -{" "}
+                  {moment(order.to_date).format("DD MMM")}
+                </Text>
+              </View>
+
+              <View style={styles.dayBadge}>
+                <Text style={styles.dayBadgeText}>{totalDays} Days</Text>
+              </View>
+            </View>
+
+            <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${progress}%`,
+                  },
+                ]}
+              />
+            </View>
+
+            <Text style={styles.progressText}>
+              {deliveredCount} of {totalDays} deliveries completed
             </Text>
-            <Text style={styles.days}>{totalDays} Days</Text>
           </View>
         )}
 
         {renderToday()}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{deliveredCount}</Text>
+            <Text style={styles.statLabel}>Delivered</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{assignedCount}</Text>
+            <Text style={styles.statLabel}>In Progress</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{pendingCount}</Text>
+            <Text style={styles.statLabel}>Pending</Text>
+          </View>
+        </View>
 
         <Text style={styles.section}>Upcoming Deliveries</Text>
 
@@ -317,7 +400,20 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     elevation: 4,
   },
+  pendingBox: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FEF3C7",
+    padding: 12,
+    borderRadius: 12,
+  },
 
+  pendingText: {
+    marginLeft: 8,
+    color: "#92400E",
+    fontFamily: fontStyle.medium,
+  },
   todayTitle: {
     fontWeight: "700",
     fontSize: 15,
@@ -360,18 +456,22 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: COLORS.card,
-    padding: 14,
-    borderRadius: 14,
-    marginBottom: 10,
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    marginBottom: 14,
     flexDirection: "row",
     justifyContent: "space-between",
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
   },
 
   highlight: {
-    borderColor: "#BBF7D0",
-    borderWidth: 1,
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    backgroundColor: "#F0FDF4",
   },
 
   date: {
@@ -381,16 +481,132 @@ const styles = StyleSheet.create({
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#ebebeb91",
     paddingHorizontal: 12,
-    paddingVertical: 2,
-    borderRadius: Radius.round,
-    borderColor: "#dedede",
+    paddingVertical: 6,
+    borderRadius: 50,
+    backgroundColor: "#F8FAFC",
     borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
 
   rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
+  },
+
+  subscriptionCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E8F5E9",
+  },
+  subscriptionTitle: {
+    fontSize: 18,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.darkGreen,
+  },
+
+  subscriptionDate: {
+    marginTop: 4,
+    color: Colors.gray600,
+  },
+
+  dayBadge: {
+    backgroundColor: "#F0FDF4",
+    borderWidth: 1,
+    borderColor: "#BBF7D0",
+
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 20,
+
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  dayBadgeText: {
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.semiBold,
+    fontSize: 13,
+  },
+
+  progressTrack: {
+    height: 8,
+    backgroundColor: "#E5E7EB",
+    borderRadius: 10,
+    marginTop: 16,
+  },
+
+  progressFill: {
+    height: 8,
+    backgroundColor: Colors.primary,
+    borderRadius: 10,
+  },
+
+  progressText: {
+    marginTop: 8,
+    color: Colors.gray600,
+  },
+
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    paddingVertical: 16,
+    borderRadius: 18,
+    marginHorizontal: 4,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+  },
+
+  statNumber: {
+    fontSize: 24,
+    fontFamily: fontStyle.bold,
+    color: Colors.darkGreen,
+  },
+
+  statLabel: {
+    marginTop: 4,
+    fontSize: 12,
+    color: "#64748B",
+    fontFamily: fontStyle.medium,
+  },
+
+  timelineRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+
+  timelineLeft: {
+    alignItems: "center",
+    marginRight: 12,
+  },
+
+  timelineDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+  },
+
+  timelineLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: "#D1FAE5",
+    minHeight: 80,
+    marginTop: 2,
+  },
+
+  todaySubtitle: {
+    marginTop: 8,
+    color: Colors.gray600,
   },
 });

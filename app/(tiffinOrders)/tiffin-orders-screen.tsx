@@ -277,48 +277,47 @@ export default function TiffinOrdersScreen() {
           <Text style={{ marginTop: 10 }}>Loading orders...</Text>
         </View>
       )}
-      {/* ONLINE + ORDERS */}
-      {isOnline && !loading && filteredOrders.length > 0 && (
-        <>
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{
-              padding: 16,
-              paddingBottom: 80,
-              flexGrow: 1,
-            }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[Colors.darkGreen]}
-                tintColor={Colors.darkGreen}
-              />
-            }
-          >
-            {formattedOrders.map((order) => (
+      {isOnline && !loading && (
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: filteredOrders.length ? 16 : 0,
+            paddingBottom: 80,
+            flexGrow: 1,
+          }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[Colors.darkGreen]}
+              tintColor={Colors.darkGreen}
+            />
+          }
+        >
+          {filteredOrders.length > 0 ? (
+            formattedOrders.map((order) => (
               <TiffinOrderCard
                 key={`${order.id}-${order.orderId}`}
                 order={order}
               />
-            ))}
-          </ScrollView>
-        </>
-      )}
-      {/* ONLINE + EMPTY */}
-      {isOnline && !loading && filteredOrders.length === 0 && (
-        <View style={styles.content}>
-          <Image
-            source={require("@/assets/png/order_store.png")}
-            style={styles.image}
-            resizeMode="contain"
-          />
-          <Text style={styles.statusTitle}>
-            No {activeTab.replace("_", " ")} orders
-          </Text>
-          <Text style={styles.statusSub}>Waiting for new orders</Text>
-        </View>
+            ))
+          ) : (
+            <View style={styles.content}>
+              <Image
+                source={require("@/assets/png/order_store.png")}
+                style={styles.image}
+                resizeMode="contain"
+              />
+
+              <Text style={styles.statusTitle}>
+                No {activeTab.replace("_", " ")} orders
+              </Text>
+
+              <Text style={styles.statusSub}>Pull down to refresh</Text>
+            </View>
+          )}
+        </ScrollView>
       )}
     </>
   );
