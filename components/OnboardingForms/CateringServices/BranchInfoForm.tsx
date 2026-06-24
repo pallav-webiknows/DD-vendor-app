@@ -72,7 +72,7 @@ const BranchSetupContainer = ({ onSuccess }: { onSuccess: () => void }) => {
         <>
           <BranchManagementForm onSuccess={onSuccess} />
           <TouchableOpacity onPress={() => setMode("csv")}>
-            <Text style={styles.switchText}>Upload via CSV</Text>
+            <Text style={styles.switchText}>Upload via Excel File</Text>
           </TouchableOpacity>
         </>
       )}
@@ -209,7 +209,6 @@ const BranchManagementForm = ({ onSuccess }: { onSuccess: () => void }) => {
 };
 
 /* ================= CSV UPLOAD ================= */
-
 const BranchCSVUpload = ({
   branchCount,
   onSuccess,
@@ -217,13 +216,12 @@ const BranchCSVUpload = ({
   branchCount: number;
   onSuccess: () => void;
 }) => {
-  const { uploadBranchCsv, actionLoading } = useOnboardingStore();
+  const { uploadBranchCsv, actionLoading, uploadBranchExcel } =
+    useOnboardingStore();
 
-  const [csvFile, setCsvFile] = useState<NormalizedFile | null>(null);
+  const [excelFile, setExcelFile] = useState<NormalizedFile | null>(null);
 
-  /* ---------------- FILE NORMALIZATION ---------------- */
-
-  const normalizeCsv = (file: any): NormalizedFile | null => {
+  const normalizeExcel = (file: any): NormalizedFile | null => {
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
 
     if (!asset?.uri) return null;
@@ -238,11 +236,12 @@ const BranchCSVUpload = ({
         asset.fileName ||
         asset.name ||
         uri.split("/").pop() ||
-        `branches-${Date.now()}.csv`,
-      type: "text/csv",
+        `branches-${Date.now()}.xlsx`,
+      type:
+        asset.mimeType ||
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     };
   };
-
   /* ---------------- FILE SIZE VALIDATION ---------------- */
 
   const validateFileSize = (file: any, maxMB = 5) => {
@@ -262,27 +261,31 @@ const BranchCSVUpload = ({
 
   /* ---------------- CSV PICK ---------------- */
 
-  const handleCsvPick = (file: any) => {
+  const handleExcelPick = (file: any) => {
     if (!validateFileSize(file)) return;
 
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
 
     const name = asset?.fileName || asset?.name || "";
 
-    if (!name.toLowerCase().endsWith(".csv")) {
+    const isExcel =
+      name.toLowerCase().endsWith(".xls") ||
+      name.toLowerCase().endsWith(".xlsx");
+
+    if (!isExcel) {
       Toast.show({
         type: "error",
         text1: "Invalid file",
-        text2: "Only CSV files allowed",
+        text2: "Only Excel files (.xls, .xlsx) are allowed",
       });
       return;
     }
 
-    const normalized = normalizeCsv(file);
+    const normalized = normalizeExcel(file);
 
     if (!normalized) return;
 
-    setCsvFile(normalized);
+    setExcelFile(normalized);
   };
 
   /* ---------------- SUBMIT ---------------- */
@@ -293,15 +296,15 @@ const BranchCSVUpload = ({
       return;
     }
 
-    if (!csvFile) {
-      Alert.alert("Upload CSV file first");
+    if (!excelFile) {
+      Alert.alert("Upload Excel file first");
       return;
     }
 
     try {
-      await uploadBranchCsv(csvFile, branchCount);
+      await uploadBranchExcel(excelFile, branchCount);
 
-      setCsvFile(null);
+      setExcelFile(null);
 
       Toast.show({
         type: "success",
@@ -310,7 +313,7 @@ const BranchCSVUpload = ({
 
       onSuccess();
     } catch (error) {
-      Alert.alert("Upload Failed", "Unable to upload CSV");
+      Alert.alert("Upload Failed", "Unable to upload Excel file");
     }
   };
 
@@ -339,30 +342,39 @@ const BranchCSVUpload = ({
 
   return (
     <View style={{ marginTop: 20 }}>
-      <Text style={styles.label}>Upload branch list via CSV</Text>
+      <Text style={styles.label}>Upload Branch List via Excel File</Text>
+      <Text
+        style={{
+          color: Colors.gray500,
+          fontFamily: fontStyle.regular,
+          marginBottom: 8,
+        }}
+      >
+        * You can upload .xlx or .xlsx format file{" "}
+      </Text>
 
       <TouchableOpacity onPress={downloadCsv}>
-        <Text style={styles.downloadText}>Download sample CSV</Text>
+        <Text style={styles.downloadText}>Download Sample File</Text>
       </TouchableOpacity>
 
       <UploadButton
         label={
-          csvFile
-            ? csvFile.name.length > 22
-              ? csvFile.name.slice(0, 18) + "..."
-              : csvFile.name
-            : "Upload CSV"
+          excelFile
+            ? excelFile.name.length > 22
+              ? excelFile.name.slice(0, 18) + "..."
+              : excelFile.name
+            : "Upload Excel"
         }
         bgColor={Colors.primary}
         iconName="document-outline"
         iconColor={Colors.textLight}
         textColor={Colors.textLight}
-        onPick={handleCsvPick}
+        onPick={handleExcelPick}
       />
 
-      {csvFile && (
-        <TouchableOpacity onPress={() => setCsvFile(null)}>
-          <Text style={styles.removeCsv}>Remove CSV</Text>
+      {excelFile && (
+        <TouchableOpacity onPress={() => setExcelFile(null)}>
+          <Text style={styles.removeCsv}>Remove Excel</Text>
         </TouchableOpacity>
       )}
 
@@ -370,7 +382,7 @@ const BranchCSVUpload = ({
         title={actionLoading ? "Uploading..." : "Proceed"}
         fullWidth
         loading={actionLoading}
-        disabled={!csvFile || !branchCount || actionLoading}
+        disabled={!excelFile || !branchCount || actionLoading}
         onPress={handleSubmit}
       />
     </View>
@@ -437,7 +449,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: Typography.body,
     fontFamily: fontStyle.medium,
-    marginBottom: 12,
   },
 
   downloadText: {

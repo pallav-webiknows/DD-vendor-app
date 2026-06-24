@@ -77,6 +77,14 @@
           "enableFileSharing": true
         }
       ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/png/AppLogo.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#75d843"
+        }
+      ],
       "expo-localization"
     ],
     "experiments": {

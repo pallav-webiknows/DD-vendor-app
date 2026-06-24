@@ -345,28 +345,43 @@ const HighlightCard = ({
         </View>
       )}
 
-      {/* ACTION */}
       <TouchableOpacity
         style={styles.deleteBtn}
-        onPress={async () => {
+        onPress={() => setDeleteId(item.id)}
+      >
+        <Ionicons name="trash-outline" size={15} color="#dc2626" />
+        <Text style={styles.deleteText}>Remove Highlight</Text>
+      </TouchableOpacity>
+      <ConfirmModal
+        visible={deleteId !== null}
+        title="Remove Highlight?"
+        description="This highlighted item will be removed."
+        image={require("@/assets/png/delete_popup.png")}
+        confirmText="Remove"
+        cancelText="Cancel"
+        confirmColor="#dc2626"
+        onCancel={() => setDeleteId(null)}
+        onConfirm={async () => {
+          if (!deleteId) return;
+
           try {
-            await onClear(item.id);
+            await onClear(deleteId);
 
             Toast.show({
               type: "success",
               text1: "Highlight removed successfully",
             });
-          } catch (error) {
+          } catch (error: any) {
             Toast.show({
               type: "error",
               text1: "Failed to remove highlight",
+              text2: error?.message || "Something went wrong",
             });
+          } finally {
+            setDeleteId(null);
           }
         }}
-      >
-        <Ionicons name="trash-outline" size={15} color="#dc2626" />
-        <Text style={styles.deleteText}>Remove Highlight</Text>
-      </TouchableOpacity>
+      />
     </View>
   );
 };

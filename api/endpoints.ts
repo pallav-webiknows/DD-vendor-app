@@ -17,6 +17,7 @@ export const ENDPOINTS = {
     ADD_MENU_INFO: `${vendorApi}/add-menu-setup`,
     ADD_BRANCH_DETAILS: `${vendorApi}/branch/create`,
     ADD_CSV_BASED_BRANCH: `${vendorApi}/branch-management`,
+    ADD_EXCEL_BRANCH: `${vendorApi}/import-branch-management-excel `,
     ADD_LEGAL_DOC: `${vendorApi}/legal-documentation`,
     ADD_PAYMENT_DETAILS: `${vendorApi}/bank-payment-setup`,
     ADD_BRANDING_DETAILS: `${vendorApi}/branding`,

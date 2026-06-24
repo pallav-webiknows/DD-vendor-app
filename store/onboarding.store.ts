@@ -66,6 +66,7 @@ interface OnboardingState {
   addVendorBranding: (file: any) => Promise<void>;
   getVendorBrandingStatus: () => Promise<void>;
   uploadBranchCsv: (file: any, branchCount: number) => Promise<void>;
+  uploadBranchExcel: (file: any, branchCount: number) => Promise<void>;
   addVendorBusinessInfo: (payload: FormData) => Promise<void>;
   getVendorBusinessInfo: () => Promise<any>;
   branches: VendorBranch[];
@@ -543,6 +544,38 @@ export const useOnboardingStore = create<OnboardingState>()(
           // formData.append("branch_count", String(branchCount));
 
           const res = await onboardApi.add_csv_Branch(formData);
+
+          set({ actionLoading: false });
+
+          return res.data;
+        } catch (e) {
+          set({ actionLoading: false });
+          throw e;
+        }
+      },
+      uploadBranchExcel: async (file: any, branchCount: number) => {
+        try {
+          set({ actionLoading: true });
+
+          const asset = file?.assets?.[0] || file;
+
+          if (!asset?.uri) {
+            throw new Error("Invalid Excel file");
+          }
+
+          const formData = new FormData();
+
+          formData.append("branch_file", {
+            uri: asset.uri,
+            name: asset.name || asset.fileName || "branches.xlsx",
+            type:
+              asset.mimeType ||
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          } as any);
+
+          // formData.append("branch_count", String(branchCount));
+
+          const res = await onboardApi.add_excle_Branch(formData);
 
           set({ actionLoading: false });
 

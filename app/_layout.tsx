@@ -37,20 +37,10 @@ export default function RootLayout() {
     "boot",
   );
   const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
+  const [splashHidden, setSplashHidden] = useState(false);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
-
   usePendingOrderSound();
 
-  useEffect(() => {
-    hydrateAuth();
-  }, []);
-  useEffect(() => {
-    if (phase !== "boot") {
-      InteractionManager.runAfterInteractions(() => {
-        SplashScreen.hideAsync().catch(() => {});
-      });
-    }
-  }, [phase]);
   /* ---------------- NETWORK ---------------- */
   useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
@@ -63,25 +53,37 @@ export default function RootLayout() {
   useEffect(() => {
     if (!fontsLoaded) return;
 
-    (async () => {
-      const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
+    const bootstrap = async () => {
+      try {
+        await Promise.all([initI18n(), hydrateAuth()]);
 
-      setShouldPlayVideo(!firstLaunch);
+        const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
 
-      if (!firstLaunch) {
-        await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
+        setShouldPlayVideo(!firstLaunch);
+
+        if (!firstLaunch) {
+          await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
+        }
+
+        setReady(true);
+        setPhase("gradient");
+      } catch (e) {
+        console.log("Bootstrap Error", e);
+        setReady(true);
+        setPhase("gradient");
       }
+    };
 
-      setPhase("gradient");
-    })();
+    bootstrap();
   }, [fontsLoaded]);
 
-  //language translation function call here
-  useEffect(() => {
-    initI18n().then(() => setReady(true));
-  }, []);
-
-  if (!ready) return null;
+  const onGradientLayout = useCallback(async () => {
+    if (splashHidden) return;
+    try {
+      await SplashScreen.hideAsync();
+      setSplashHidden(true);
+    } catch {}
+  }, [splashHidden]);
   /* ---------------- SPLASH FLOW ---------------- */
   const onGradientFinish = useCallback(() => {
     if (shouldPlayVideo) {
@@ -95,20 +97,25 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
-  //  usePushNotifications() ;
-  if (phase === "boot") {
-    // 👇 ALWAYS render something
-    return <GradientSplashScreen />;
+  if (!ready || phase === "boot") {
+    return (
+      <View style={{ flex: 1 }} onLayout={onGradientLayout}>
+        <GradientSplashScreen />
+      </View>
+    );
   }
 
   if (phase === "gradient") {
-    return <GradientSplashScreen onFinish={onGradientFinish} />;
+    return (
+      <View style={{ flex: 1 }} onLayout={onGradientLayout}>
+        <GradientSplashScreen onFinish={onGradientFinish} />
+      </View>
+    );
   }
 
   if (phase === "video") {
     return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {!isConnected && <OfflineScreen />}
