@@ -79,11 +79,12 @@
       ],
       [
         "expo-splash-screen",
-        {
-          "image": "./assets/png/AppLogo.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#75d843"
-        }
+     {
+  "image": "./assets/images/new-temp-logo.png",
+  "imageWidth": 300,
+  "resizeMode": "contain",
+  "backgroundColor": "#75d843"
+}
       ],
       "expo-localization"
     ],
