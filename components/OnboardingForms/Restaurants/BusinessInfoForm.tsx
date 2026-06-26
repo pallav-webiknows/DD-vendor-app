@@ -53,10 +53,8 @@ type StepFormProps = {
 };
 
 const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
-  const router = useRouter();
   const { addressData } = useAddressStore();
   const [open, setOpen] = useState(false);
-
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
@@ -131,7 +129,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         if (!res?.data) return;
 
         const { businessInfo, addressDetails, workingDays } = res.data;
-
+        console.log(addressDetails);
         // ---------- BUSINESS INFO ----------
         setEmail((prev) => prev || businessInfo?.email || "");
         setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
@@ -140,7 +138,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         );
 
         setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
-
+        setIsVeg(businessInfo.is_veg === 1);
         // ---------- CATEGORY (OBJECT MATCH) ----------
         setBusinessCategory(
           CATEGORY_OPTIONS.find(
@@ -149,7 +147,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         );
 
         // ---------- ADDRESS ----------
-        setAddress(addressDetails?.building_complex_name ?? "");
+        setAddress("");
         setLatitude(addressDetails?.latitude ?? null);
         setLongitude(addressDetails?.longitude ?? null);
 
@@ -169,6 +167,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     loadBusinessInfo();
   }, []);
+
   const isRestaurantAndCatering =
     businessCategory?.value === "Restaurant_catering";
 
@@ -393,9 +392,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       });
       onSuccess();
     } catch (e: any) {
+      const errorData = e?.response?.data;
+      const errorMessage =
+        errorData?.message ??
+        errorData?.errors?.[0]?.message ??
+        "Something went wrong";
       Toast.show({
         type: "error",
-        text1: e?.response?.data?.message || "Failed",
+        text1: errorMessage,
       });
     }
   };

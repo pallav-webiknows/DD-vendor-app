@@ -7,7 +7,7 @@ import * as Clipboard from "expo-clipboard";
 import Toast from "react-native-toast-message";
 import { MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 
 import RestaurantsImg from "@/assets/png/restaurant.png";
 import TiffinImg from "@/assets/png/tiffin.png";
@@ -17,16 +17,19 @@ import HomeChefImg from "@/assets/png/home_chef.png";
 import {
   FlatList,
   Image,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
-  ScrollView,
   useWindowDimensions,
 } from "react-native";
 
 import { useAuthStore } from "@/store/auth.store";
+
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 
 const WORKING_MODE_IMAGES: Record<number, any> = {
   1: RestaurantsImg,
@@ -38,19 +41,12 @@ const WORKING_MODE_IMAGES: Record<number, any> = {
 export default function OnboardStep1() {
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
-
-  const { width, height } = useWindowDimensions();
-
-  /* ---------------- responsive logic ---------------- */
-
+  const bottomSheetRef = useRef<BottomSheet>(null);
+  const snapPoints = useMemo(() => ["45%", "60%"], []);
+  const { width } = useWindowDimensions();
   const isTablet = width >= 768;
-
-  // dynamic grid columns
   const columns = isTablet ? 3 : 2;
-
-  // logo responsive
   const logoSize = Math.min(width * (isTablet ? 0.4 : 0.65), 300);
-
   const {
     fetchAllWorkingModes,
     workingModes,
@@ -79,12 +75,11 @@ export default function OnboardStep1() {
 
   const handleSave = async () => {
     if (!selectedVendor || !selectedOptionId) return;
-
     await addVendorWorking({
       mode_id: selectedVendor.id,
       option_id: selectedOptionId,
     });
-
+    closeBottomSheet();
     router.replace("/(onboarding)/onboardStep2");
   };
 
@@ -94,18 +89,32 @@ export default function OnboardStep1() {
     return <AppLoader label="Loading working modes..." />;
   }
 
-  /* ---------------- UI ---------------- */
+  const closeBottomSheet = () => {
+    bottomSheetRef.current?.close();
+    setTimeout(() => {
+      setSelectedVendor(null);
+      setSelectedOptionId(null);
+    }, 200);
+  };
+
   const handleCopy = async () => {
     await Clipboard.setStringAsync(`Vendor ID: ${vendorId}`);
-
     Toast.show({
       type: "success",
       text1: "Copied",
       text2: "Vendor ID copied to clipboard",
-      // position: "bottom",
-      // visibilityTime: 1200,
     });
   };
+
+  useEffect(() => {
+    if (selectedVendor) {
+      const timer = setTimeout(() => {
+        bottomSheetRef.current?.snapToIndex(0);
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedVendor]);
+
   return (
     <GradientScreen>
       <View style={{ flex: 1, justifyContent: "center" }}>
@@ -167,61 +176,79 @@ export default function OnboardStep1() {
       </View>
 
       {/* ---------- MODAL ---------- */}
-      <Modal visible={!!selectedVendor} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalTitle}>{selectedVendor?.name}</Text>
-              <Text style={styles.modalText}>Select your category</Text>
 
-              <View style={styles.categoryGrid}>
-                {selectedVendor?.options
-                  ?.slice()
-                  .sort((a: any, b: any) => a.id - b.id)
-                  .map((opt: any) => {
-                    const active = selectedOptionId === opt.id;
-
-                    return (
-                      <Pressable
-                        key={opt.id}
+      {selectedVendor && (
+        <BottomSheet
+          ref={bottomSheetRef}
+          index={-1}
+          snapPoints={snapPoints}
+          enableDynamicSizing
+          animateOnMount={false}
+          enablePanDownToClose
+          keyboardBehavior="interactive"
+          keyboardBlurBehavior="restore"
+          onClose={() => {
+            setSelectedVendor(null);
+            setSelectedOptionId(null);
+          }}
+          handleIndicatorStyle={{
+            backgroundColor: Colors.primary,
+            width: 40,
+            height: 5,
+          }}
+          backdropComponent={(props) => (
+            <BottomSheetBackdrop
+              {...props}
+              appearsOnIndex={0}
+              disappearsOnIndex={-1}
+              pressBehavior="close"
+            />
+          )}
+        >
+          <BottomSheetView style={styles.sheetContainer}>
+            <Text style={styles.modalTitle}>{selectedVendor?.name}</Text>
+            <Text style={styles.modalText}>Select your category</Text>
+            <View style={styles.categoryGrid}>
+              {selectedVendor?.options
+                ?.slice()
+                .sort((a, b) => a.id - b.id)
+                .map((opt) => {
+                  const active = selectedOptionId === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => setSelectedOptionId(opt.id)}
+                      style={[
+                        styles.categoryChip,
+                        active && styles.categoryChipActive,
+                      ]}
+                    >
+                      <Text
                         style={[
-                          styles.categoryChip,
-                          active && styles.categoryChipActive,
+                          styles.categoryText,
+                          active && styles.categoryTextActive,
                         ]}
-                        onPress={() => setSelectedOptionId(opt.id)}
                       >
-                        <Text
-                          style={[
-                            styles.categoryText,
-                            active && styles.categoryTextActive,
-                          ]}
-                        >
-                          {opt.option}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-              </View>
-              <PrimaryButton
-                title="Save & Continue"
-                fullWidth
-                disabled={!selectedOptionId}
-                loading={workingModeLoading}
-                onPress={handleSave}
-              />
+                        {opt.option}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+            </View>
+            <PrimaryButton
+              title="Save & Continue"
+              fullWidth
+              disabled={!selectedOptionId}
+              loading={workingModeLoading}
+              onPress={handleSave}
+            />
 
-              <Pressable
-                onPress={() => {
-                  setSelectedVendor(null);
-                  setSelectedOptionId(null);
-                }}
-              >
-                <Text style={styles.cancel}>Cancel</Text>
-              </Pressable>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+            <Pressable onPress={closeBottomSheet}>
+              <Text style={styles.cancel}>Cancel</Text>
+            </Pressable>
+          </BottomSheetView>
+        </BottomSheet>
+      )}
     </GradientScreen>
   );
 }
@@ -258,7 +285,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 8,
-    elevation: 4
+    elevation: 4,
   },
 
   cardIcon: {
@@ -284,60 +311,12 @@ const styles = StyleSheet.create({
 
   modalCard: {
     backgroundColor: Colors.textLight,
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.lg,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     maxHeight: "80%",
-  },
-
-  modalTitle: {
-    fontSize: Typography.h2,
-    fontFamily: fontStyle.bold,
-    marginBottom: 6
-  },
-
-  modalText: {
-    color: Colors.gray600,
-    marginBottom: Spacing.lg
-  },
-
-  categoryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-    marginBottom: Spacing.lg
-  },
-
-  categoryChip: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.round,
-    borderWidth: 1,
-    borderColor: Colors.gray200,
-    minWidth: 110,
-    alignItems: "center"
-  },
-  categoryChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-
-  categoryText: {
-    fontSize: Typography.small,
-    fontFamily: fontStyle.regular,
-    color: Colors.darkGreen,
-  },
-
-  categoryTextActive: {
-    color: Colors.textLight,
-  },
-
-  cancel: {
-    textAlign: "center",
-    marginTop: Spacing.lg,
-    color: Colors.gray600,
-    marginBottom: Spacing.xxl,
   },
   vendorIdContainer: {
     flexDirection: "row",
@@ -352,7 +331,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
-    borderRadius: Radius.round
+    borderRadius: Radius.round,
   },
 
   vendorIdText: {
@@ -364,6 +343,64 @@ const styles = StyleSheet.create({
   copyButton: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: Colors.gray100
-  }
+    backgroundColor: Colors.gray100,
+  },
+  sheetContainer: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 30,
+  },
+
+  modalTitle: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  modalText: {
+    color: Colors.gray500,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.regular,
+  },
+
+  categoryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginTop: 14,
+    marginBottom: 20,
+  },
+
+  categoryChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 2,
+    borderRadius: 40,
+    borderWidth: 1.3,
+    borderColor: Colors.gray200,
+    backgroundColor: Colors.textLight,
+    minHeight: 34,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  categoryChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+
+  categoryText: {
+    fontSize: Typography.small,
+    color: Colors.gray800,
+    fontFamily: fontStyle.regular,
+  },
+
+  categoryTextActive: {
+    color: Colors.textLight,
+  },
+  cancel: {
+    textAlign: "center",
+    marginTop: 16,
+    color: Colors.gray500,
+    fontSize: 16,
+    marginBottom: 20,
+  },
 });

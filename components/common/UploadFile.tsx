@@ -37,7 +37,7 @@ type UploadButtonProps = {
   loading?: boolean;
   maxSizeMB?: number; // optional size validation
 };
-
+const DEFAULT_MAX_FILE_SIZE_MB = 5;
 /* ================= COMPONENT ================= */
 
 const UploadButton: React.FC<UploadButtonProps> = ({
@@ -74,17 +74,20 @@ const UploadButton: React.FC<UploadButtonProps> = ({
   /* ================= SIZE VALIDATION ================= */
 
   const validateSize = (size?: number) => {
-    if (!maxSizeMB || !size) return true;
-
-    const maxBytes = maxSizeMB * 1024 * 1024;
+    const limitMB = maxSizeMB ?? DEFAULT_MAX_FILE_SIZE_MB;
+    if (!size) return true;
+    const maxBytes = limitMB * 1024 * 1024;
     if (size > maxBytes) {
       Toast.show({
         type: "error",
         text1: "File too large",
-        text2: `Max size is ${maxSizeMB}MB`,
+        text2: `Please select a file smaller than ${limitMB} MB.`,
+        visibilityTime: 3500,
       });
+
       return false;
     }
+
     return true;
   };
 
@@ -120,10 +123,16 @@ const UploadButton: React.FC<UploadButtonProps> = ({
         });
 
         if (!result.canceled && result.assets?.length) {
-          const file = normalizeFile(result.assets[0]);
+          const asset = result.assets[0];
 
-          if (!validateSize(file.size)) return;
+          const size = asset.fileSize ?? asset.size;
 
+          if (!validateSize(size)) return;
+
+          const file = normalizeFile(asset);
+
+          console.log(file);
+          console.log(size);
           onPick(file);
         }
 
@@ -147,10 +156,9 @@ const UploadButton: React.FC<UploadButtonProps> = ({
       });
 
       if (!result.canceled && result.assets?.length) {
-        const file = normalizeFile(result.assets[0]);
-
-        if (!validateSize(file.size)) return;
-
+        const asset = result.assets[0];
+        if (!validateSize(asset.size)) return;
+        const file = normalizeFile(asset);
         onPick(file);
       }
     } catch (err) {

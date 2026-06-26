@@ -23,11 +23,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { ms } from "react-native-size-matters";
+
 import Toast from "react-native-toast-message";
 
 type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
-type MpinLoginStep = "MPIN" | "TERMS";
+
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
   const phone = useField();

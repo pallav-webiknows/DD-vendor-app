@@ -28,7 +28,11 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
     const confirmValue = confirmMpin.join("");
 
     if (mpinValue !== confirmValue) {
-      setError("MPIN does not match");
+      setError("MPIN Doesn't match");
+      Toast.show({
+        type: "info",
+        text1: "Mpin Doesn't Match",
+      });
       return;
     }
 
@@ -46,10 +50,10 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
     }
   };
 
-  const isButtonDisabled =
-    !isComplete(mpin) ||
-    !isComplete(confirmMpin) ||
-    mpin.join("") !== confirmMpin.join("");
+  // const isButtonDisabled =
+  //   !isComplete(mpin) ||
+  //   !isComplete(confirmMpin) ||
+  //   mpin.join("") !== confirmMpin.join("");
 
   return (
     <View style={styles.container}>
@@ -69,7 +73,7 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
         title="Proceed"
         fullWidth
         loading={actionLoading}
-        disabled={isButtonDisabled}
+        // disabled={isButtonDisabled}
         onPress={handleSubmit}
       />
     </View>
@@ -80,10 +84,10 @@ export default SetupMpinForm;
 
 const styles = StyleSheet.create({
   container: {
-    gap: 16,
+    gap: 14,
   },
   label: {
-    fontSize: Typography.h2,
+    fontSize: Typography.h3,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
