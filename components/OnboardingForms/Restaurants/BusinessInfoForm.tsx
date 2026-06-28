@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
-import { useRouter } from "expo-router";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";

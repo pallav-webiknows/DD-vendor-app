@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useProfileManagementStore } from "@/store/profile.store";
 import Toast from "react-native-toast-message";
+import ConfirmModal from "@/components/ui/ConfirmModel";
 
 /* ---------------- DATA ---------------- */
 
@@ -67,31 +68,25 @@ export default function HelpSupport() {
   const [screen, setScreen] = useState<"menu" | "topics" | "faq" | "feedback">(
     "menu",
   );
-
   const [activeFAQ, setActiveFAQ] = useState<number | null>(0);
-
   const [question, setQuestion] = useState("");
-
   const [email, setEmail] = useState("");
   const [feedback, setFeedback] = useState("");
   const [rating, setRating] = useState(0);
-
   const [errors, setErrors] = useState<any>({});
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const { shareAppFeedback, loading } = useProfileManagementStore();
 
   /* ---------------- VALIDATION ---------------- */
 
   const validateFeedback = () => {
     const newErrors: any = {};
-
     if (!email.trim()) {
       newErrors.email = "Email is required";
     }
-
     if (!feedback.trim()) {
       newErrors.feedback = "Feedback message is required";
     }
-
     if (rating === 0) {
       newErrors.rating = "Please rate your experience";
     }
@@ -117,7 +112,6 @@ export default function HelpSupport() {
         text1: "Feedback Submitted 🎉",
         text2: "Thanks for helping us improve!",
       });
-
       // reset form
       setEmail("");
       setFeedback("");
@@ -150,8 +144,13 @@ export default function HelpSupport() {
           key={index}
           style={styles.card}
           onPress={() => {
-            if (item === "Help Center") setScreen("topics");
-            if (item === "Share feedback") setScreen("feedback");
+            if (item === "Help Center") {
+              setScreen("topics");
+            } else if (item === "Share feedback") {
+              setScreen("feedback");
+            } else if (item === "Check updates") {
+              setShowUpdateModal(true);
+            }
           }}
         >
           <Text style={styles.cardText}>{item}</Text>
@@ -303,6 +302,15 @@ export default function HelpSupport() {
         {screen === "faq" && renderFAQ()}
         {screen === "feedback" && renderFeedback()}
       </ScrollView>
+      <ConfirmModal
+        visible={showUpdateModal}
+        title="You're Up to Date 🎉"
+        description="You're already on the latest version of DearDabba Vendor.
+New features, performance improvements, and bug fixes will be delivered automatically. We'll notify you as soon as an update is available."
+        image={require("@/assets/png/upload.png")} // or success/info image
+        confirmText="Got it"
+        onConfirm={() => setShowUpdateModal(false)}
+      />
     </GradientScreen>
   );
 }

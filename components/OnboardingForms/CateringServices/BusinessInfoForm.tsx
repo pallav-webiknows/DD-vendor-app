@@ -6,12 +6,10 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
-import { useRouter } from "expo-router";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import Divider from "@/components/common/Divider";
-import TimeInput from "@/components/common/TimeInput";
 import { SelectionItem, ToggleButton } from "@/components/common/selections";
 import { useAddressStore } from "@/store/address.store";
 import AddressPickerModal from "@/components/common/AddressMapModel";
@@ -21,6 +19,8 @@ import RestaurantAddressModal from "./RestaurantAddressModal";
 import { Validators } from "@/utils/validator";
 import Toast from "react-native-toast-message";
 import { useAuthStore } from "@/store/auth.store";
+import TimeWheelField from "@/components/common/TimePickerSheet";
+import { convert24To12Hour, convertTimeForApi } from "@/utils/timeConvertor";
 
 const ALL_DAYS = [
   "Monday",
@@ -31,8 +31,8 @@ const ALL_DAYS = [
   "Saturday",
   "Sunday",
 ];
-const PERCENTAGE_OPTIONS = Array.from({ length: 15 }, (_, i) => {
-  const value = (i + 1).toString(); // 1 → 15
+const PERCENTAGE_OPTIONS = Array.from({ length: 30 }, (_, i) => {
+  const value = (i + 1).toString(); // 1 → 30
   return { label: `${value}%`, value };
 });
 
@@ -52,10 +52,8 @@ type StepFormProps = {
 };
 
 const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
-  const router = useRouter();
   const { addressData } = useAddressStore();
   const [open, setOpen] = useState(false);
-
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [address, setAddress] = useState("");
@@ -99,8 +97,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
   // Days & Timing
   const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
-  const [openingTime, setOpeningTime] = useState<Date>(new Date());
-  const [closingTime, setClosingTime] = useState<Date>(new Date());
+  const [openingTime, setOpeningTime] = useState("09:00 AM");
+  const [closingTime, setClosingTime] = useState("10:00 PM");
   const [timeError, setTimeError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{
     ownerName?: string;
@@ -130,7 +128,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         if (!res?.data) return;
 
         const { businessInfo, addressDetails, workingDays } = res.data;
-
+        console.log(addressDetails);
         // ---------- BUSINESS INFO ----------
         setEmail((prev) => prev || businessInfo?.email || "");
         setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
@@ -139,7 +137,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         );
 
         setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
-
+        setIsVeg(businessInfo.is_veg === 1);
         // ---------- CATEGORY (OBJECT MATCH) ----------
         setBusinessCategory(
           CATEGORY_OPTIONS.find(
@@ -148,19 +146,18 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         );
 
         // ---------- ADDRESS ----------
-        setAddress(addressDetails?.building_complex_name ?? "");
+        setAddress("");
         setLatitude(addressDetails?.latitude ?? null);
         setLongitude(addressDetails?.longitude ?? null);
 
         // ---------- WORKING DAYS ----------
         if (Array.isArray(workingDays)) {
-          setWorkingDays(workingDays.map((d) => d.day));
+          setWorkingDays([...new Set(workingDays.map((d) => d.day))]);
         }
 
-        // ---------- TIMINGS ----------
         if (workingDays?.length > 0) {
-          setOpeningTime(new Date(`1970-01-01T${workingDays[0].opening_time}`));
-          setClosingTime(new Date(`1970-01-01T${workingDays[0].closing_time}`));
+          setOpeningTime(convert24To12Hour(workingDays[0].opening_time));
+          setClosingTime(convert24To12Hour(workingDays[0].closing_time));
         }
       } catch (e) {
         console.log("❌ Failed to fetch business info", e);
@@ -169,17 +166,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     loadBusinessInfo();
   }, []);
+
   const isRestaurantAndCatering =
     businessCategory?.value === "Restaurant_catering";
-
-  // when user comes back from /address with params, update local state
-  useEffect(() => {
-    if (addressData) {
-      setAddress(addressData.address);
-      setLatitude(addressData.latitude);
-      setLongitude(addressData.longitude);
-    }
-  }, [addressData]);
 
   useEffect(() => {
     if (!isRestaurantAndCatering) {
@@ -218,11 +207,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </View>
     );
   }
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const isValid12HourTime = (value: string) => {
+    return /^((0[1-9])|(1[0-2])):[0-5][0-9]\s(AM|PM)$/.test(value.trim());
   };
   const appendIfExists = (fd: FormData, key: string, file?: any) => {
     if (!file) return;
@@ -236,25 +222,31 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       type: asset.mimeType || asset.type || "image/jpeg",
     } as any);
   };
-  const validateTimings = (open: Date, close: Date) => {
-    if (!open || !close) {
+  const getMinutesFrom24Hour = (time24: string) => {
+    const [hour, minute] = time24.split(":").map(Number);
+    return hour * 60 + minute;
+  };
+
+  const validateTimings = (open12h: string, close12h: string) => {
+    if (!open12h || !close12h) {
       return "Please select both opening and closing time.";
     }
 
-    const openMinutes = open.getHours() * 60 + open.getMinutes();
-    const closeMinutes = close.getHours() * 60 + close.getMinutes();
+    const open24 = convertTimeForApi(open12h);
+    const close24 = convertTimeForApi(close12h);
 
-    if (closeMinutes === openMinutes) {
+    const openMinutes = getMinutesFrom24Hour(open24);
+    const closeMinutes = getMinutesFrom24Hour(close24);
+
+    if (openMinutes === closeMinutes) {
       return "Opening and closing time cannot be the same.";
     }
 
-    if (closeMinutes < openMinutes) {
+    if (closeMinutes <= openMinutes) {
       return "Closing time must be after opening time.";
     }
 
-    const minDuration = 60;
-
-    if (closeMinutes - openMinutes < minDuration) {
+    if (closeMinutes - openMinutes < 60) {
       return "Business hours must be at least 1 hour.";
     }
 
@@ -342,6 +334,12 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         return;
       }
     }
+    if (!isValid12HourTime(openingTime) || !isValid12HourTime(closingTime)) {
+      setTimeError("Please select valid opening and closing times.");
+      return;
+    }
+    const openingTimeForApi = convertTimeForApi(openingTime);
+    const closingTimeForApi = convertTimeForApi(closingTime);
     const formData = new FormData();
     // ---------- BUSINESS PERCENTAGE ----------
     if (isRestaurantAndCatering) {
@@ -363,18 +361,15 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     formData.append("is_veg", isVeg ? "1" : "0");
     formData.append("address", addressData?.address || "");
     formData.append("building_complex_name", addressData?.building || "");
-
     formData.append("latitude", addressData?.latitude || "");
     formData.append("longitude", addressData?.longitude || "");
-
     formData.append("shop_num", addressData?.shop || "");
     formData.append("floor", addressData?.floor || "");
     formData.append("pincode", addressData?.pincode || "");
     formData.append("landmark", addressData?.landmark || "");
-
     formData.append("working_days", JSON.stringify(workingDays));
-    formData.append("opening_time", formatTime(openingTime));
-    formData.append("closing_time", formatTime(closingTime));
+    formData.append("opening_time", openingTimeForApi);
+    formData.append("closing_time", closingTimeForApi);
 
     // ---------- OPTIONAL MEDIA ----------
     appendIfExists(formData, "front_pic", mediaData?.images?.front);
@@ -382,7 +377,11 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     appendIfExists(formData, "left_angle_pic", mediaData?.images?.left);
     appendIfExists(formData, "kitchen_pic", mediaData?.images?.kitchen);
     appendIfExists(formData, "audio", mediaData?.audio);
+    console.log("===== FormData =====");
 
+    (formData as any)._parts.forEach(([key, value]: any) => {
+      console.log(key, value);
+    });
     try {
       const res = await addVendorBusinessInfo(formData);
       Toast.show({
@@ -392,9 +391,14 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       });
       onSuccess();
     } catch (e: any) {
+      const errorData = e?.response?.data;
+      const errorMessage =
+        errorData?.message ??
+        errorData?.errors?.[0]?.message ??
+        "Something went wrong";
       Toast.show({
         type: "error",
-        text1: e?.response?.data?.message || "Failed",
+        text1: errorMessage,
       });
     }
   };
@@ -418,7 +422,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         }}
       />
       <FloatingInput
-        label="Restaurant Name"
+        label="Catering Service Name"
         required
         value={restaurantName}
         error={errors.restaurantName}
@@ -657,8 +661,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       </Text>
 
       <View style={styles.row}>
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <TimeInput
+        <View style={{ flex: 1, marginRight: 16 }}>
+          <TimeWheelField
             label="Opening Time"
             value={openingTime}
             onChange={(t) => {
@@ -667,8 +671,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
             }}
           />
         </View>
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <TimeInput
+        <View style={{ flex: 1 }}>
+          <TimeWheelField
             label="Closing Time"
             value={closingTime}
             onChange={(t) => {

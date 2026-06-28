@@ -18,9 +18,7 @@ const SetupMpinForm = ({ onSuccess }: StepFormProps) => {
     Array(MPIN_LENGTH).fill(""),
   );
   const [error, setError] = useState("");
-
   const { addVendorMpin, actionLoading } = useOnboardingStore();
-
   const isComplete = (pin: string[]) => pin.every((digit) => digit !== "");
 
   const handleSubmit = async () => {

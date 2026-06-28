@@ -7,17 +7,18 @@ import {
   ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import { Colors, Typography, fontStyle } from "@/theme";
-
 import Toast from "react-native-toast-message";
 import { SelectionItem, SliderInput } from "@/components/common/selections";
 import TimeInput from "@/components/common/TimeInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
+import TimeWheelField from "@/components/common/TimePickerSheet";
+import { router } from "expo-router";
+import { convertTimeForApi } from "@/utils/timeConvertor";
 
 const daysList = [
   "Monday",
@@ -28,6 +29,12 @@ const daysList = [
   "Saturday",
   "Sunday",
 ];
+
+type Slot = {
+  id: string;
+  start: string;
+  end: string;
+};
 
 const PriceDiscountPage = () => {
   const [discount, setDiscount] = useState(30);
@@ -40,13 +47,9 @@ const PriceDiscountPage = () => {
 
   const [allTimeOffer, setAllTimeOffer] = useState(false);
 
-  const [slots, setSlots] = useState([
-    { id: "1", start: new Date(), end: new Date() },
+  const [slots, setSlots] = useState<Slot[]>([
+    { id: "1", start: "11:00 AM", end: "06:00 PM" },
   ]);
-
-  const formatTime = (date: Date) => date.toTimeString().slice(0, 8);
-
-  const getMinutes = (date: Date) => date.getHours() * 60 + date.getMinutes();
 
   const toggleDay = useCallback((day: string) => {
     setSelectedDays((prev) =>
@@ -54,13 +57,29 @@ const PriceDiscountPage = () => {
     );
   }, []);
 
+  const getMinutesFrom24Hour = (time24: string) => {
+    const [hour, minute] = time24.split(":").map(Number);
+    return hour * 60 + minute;
+  };
+
+  const validateSlot = (start: string, end: string) => {
+    const start24 = convertTimeForApi(start);
+    const end24 = convertTimeForApi(end);
+    const startMinutes = getMinutesFrom24Hour(start24);
+    const endMinutes = getMinutesFrom24Hour(end24);
+    if (startMinutes >= endMinutes) {
+      return "End time must be after start time";
+    }
+    return null;
+  };
+
   const addSlot = useCallback(() => {
     setSlots((prev) => [
       ...prev,
       {
         id: Date.now().toString(),
-        start: new Date(),
-        end: new Date(),
+        start: "09:00 AM",
+        end: "05:00 PM",
       },
     ]);
   }, []);
@@ -70,7 +89,7 @@ const PriceDiscountPage = () => {
   }, []);
 
   const updateSlot = useCallback(
-    (id: string, key: "start" | "end", value: Date) => {
+    (id: string, key: "start" | "end", value: string) => {
       setSlots((prev) =>
         prev.map((slot) => (slot.id === id ? { ...slot, [key]: value } : slot)),
       );
@@ -89,11 +108,12 @@ const PriceDiscountPage = () => {
       }
 
       if (!allTimeOffer) {
-        for (const s of slots) {
-          if (getMinutes(s.end) <= getMinutes(s.start)) {
+        for (const slot of slots) {
+          const error = validateSlot(slot.start, slot.end);
+          if (error) {
             Toast.show({
               type: "error",
-              text1: "End time must be after start time",
+              text1: error,
             });
             return;
           }
@@ -107,18 +127,23 @@ const PriceDiscountPage = () => {
         is_specific_time: !allTimeOffer,
         timings: allTimeOffer
           ? []
-          : slots.map((s) => ({
-              start_time: formatTime(s.start),
-              end_time: formatTime(s.end),
+          : slots.map((slot) => ({
+              start_time: convertTimeForApi(slot.start),
+              end_time: convertTimeForApi(slot.end),
             })),
       };
-
-      await createDiscount(payload);
-
+      console.log(payload);
+      const res = await createDiscount(payload);
+      console.log(res);
       Toast.show({
         type: "success",
-        text1: "Discount created successfully 🎉",
+        text1: `${res?.message}🎉`,
+        text2: `Id is: ${res?.discount_id}`,
       });
+
+      setTimeout(() => {
+        router.replace("/(tabs)/home"); // adjust to your route
+      }, 800);
     } catch (e) {
       Toast.show({
         type: "error",
@@ -129,7 +154,7 @@ const PriceDiscountPage = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Pricing & Discounts" />
+      <CommonHeader title="Create Discount's" />
 
       <BottomDrawer
         heightPercent={0.85}
@@ -211,17 +236,19 @@ const PriceDiscountPage = () => {
               {slots.map((slot) => (
                 <View key={slot.id} style={styles.slotRow}>
                   <View style={{ flex: 1 }}>
-                    <TimeInput
-                      label="Start"
+                    <TimeWheelField
+                      label="Start Time"
                       value={slot.start}
-                      onChange={(d) => updateSlot(slot.id, "start", d)}
+                      onChange={(value) => {
+                        updateSlot(slot.id, "start", value);
+                      }}
                     />
                   </View>
 
                   <View style={{ width: 12 }} />
 
                   <View style={{ flex: 1 }}>
-                    <TimeInput
+                    <TimeWheelField
                       label="End"
                       value={slot.end}
                       onChange={(d) => updateSlot(slot.id, "end", d)}

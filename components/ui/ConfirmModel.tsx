@@ -19,7 +19,7 @@ interface Props {
   cancelText?: string;
   confirmColor?: string;
   onConfirm: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
 }
 
 const ConfirmModal = ({
@@ -28,7 +28,7 @@ const ConfirmModal = ({
   description,
   image,
   confirmText = "Yes",
-  cancelText = "No",
+  cancelText,
   confirmColor = Colors.primary,
   onConfirm,
   onCancel,
@@ -52,12 +52,13 @@ const ConfirmModal = ({
 
           {/* Optional description */}
           {description && <Text style={styles.description}>{description}</Text>}
-
           {/* Buttons */}
           <View style={styles.buttonRow}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
-              <Text style={styles.cancelText}>{cancelText}</Text>
-            </TouchableOpacity>
+            {cancelText && (
+              <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
+                <Text style={styles.cancelText}>{cancelText}</Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={[styles.confirmBtn, { backgroundColor: confirmColor }]}
