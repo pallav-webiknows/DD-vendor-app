@@ -8,12 +8,10 @@ import Toast from "react-native-toast-message";
 import { MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState, useMemo, useRef } from "react";
-
 import RestaurantsImg from "@/assets/png/restaurant.png";
 import TiffinImg from "@/assets/png/tiffin.png";
 import CateringImg from "@/assets/png/catering.png";
 import HomeChefImg from "@/assets/png/home_chef.png";
-
 import {
   FlatList,
   Image,
@@ -23,21 +21,17 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-
 import { useAuthStore } from "@/store/auth.store";
-
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
-
 const WORKING_MODE_IMAGES: Record<number, any> = {
   1: RestaurantsImg,
   2: TiffinImg,
   3: CateringImg,
   4: HomeChefImg,
 };
-
 export default function OnboardStep1() {
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
@@ -58,11 +52,11 @@ export default function OnboardStep1() {
   } = useOnboardingStore();
   const { user } = useAuthStore();
   /* ---------------- fetch ---------------- */
-
+  console.log(workingModes, selectedWorkingMode);
   useEffect(() => {
     fetchAllWorkingModes();
     getSelectedWorkingMode();
-  }, []);
+  }, [fetchAllWorkingModes, getSelectedWorkingMode]);
 
   const vendorId = user?.id;
   useEffect(() => {
@@ -73,39 +67,6 @@ export default function OnboardStep1() {
 
   /* ---------------- save ---------------- */
 
-  const handleSave = async () => {
-    if (!selectedVendor || !selectedOptionId) return;
-    await addVendorWorking({
-      mode_id: selectedVendor.id,
-      option_id: selectedOptionId,
-    });
-    closeBottomSheet();
-    router.replace("/(onboarding)/onboardStep2");
-  };
-
-  /* ---------------- loading ---------------- */
-
-  if (workingModeLoading && !workingModes?.data?.length) {
-    return <AppLoader label="Loading working modes..." />;
-  }
-
-  const closeBottomSheet = () => {
-    bottomSheetRef.current?.close();
-    setTimeout(() => {
-      setSelectedVendor(null);
-      setSelectedOptionId(null);
-    }, 200);
-  };
-
-  const handleCopy = async () => {
-    await Clipboard.setStringAsync(`Vendor ID: ${vendorId}`);
-    Toast.show({
-      type: "success",
-      text1: "Copied",
-      text2: "Vendor ID copied to clipboard",
-    });
-  };
-
   useEffect(() => {
     if (selectedVendor) {
       const timer = setTimeout(() => {
@@ -115,6 +76,38 @@ export default function OnboardStep1() {
     }
   }, [selectedVendor]);
 
+  const handleSave = async () => {
+    if (!selectedVendor || !selectedOptionId) return;
+    const res = await addVendorWorking({
+      mode_id: selectedVendor.id,
+      option_id: selectedOptionId,
+    });
+    if (!res) return;
+    closeBottomSheet();
+    router.replace("/(onboarding)/onboardStep2");
+  };
+
+  /* ---------------- loading ---------------- */
+
+  const closeBottomSheet = () => {
+    bottomSheetRef.current?.close();
+    setTimeout(() => {
+      setSelectedVendor(null);
+      setSelectedOptionId(null);
+    }, 200);
+  };
+  const handleCopy = async () => {
+    await Clipboard.setStringAsync(`Vendor ID: ${vendorId}`);
+    Toast.show({
+      type: "success",
+      text1: "Copied",
+      text2: "Vendor ID copied to clipboard",
+    });
+  };
+
+  if (workingModeLoading || selectedWorkingModeLoading) {
+    return <AppLoader label="Loading..." />;
+  }
   return (
     <GradientScreen>
       <View style={{ flex: 1, justifyContent: "center" }}>
