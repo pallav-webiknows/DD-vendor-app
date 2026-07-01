@@ -2,7 +2,7 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
@@ -33,7 +33,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
-      "versionCode": 15,
+      "versionCode": 16,
       "package": "com.ddbba.vendor",
       "permissions": [
         "INTERNET",

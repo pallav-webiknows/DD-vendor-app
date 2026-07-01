@@ -24,6 +24,7 @@ type Item = {
   name: string;
   qty: number;
   price: number;
+  total?: number;
   type: "veg" | "nonveg";
 };
 
@@ -68,6 +69,11 @@ const OrderItemCard = ({
 }: Props) => {
   const statusColor = ORDER_STATUS_COLORS[status] || "#9ca3af";
   const displayStatus = status === "picked_up" ? "Out for Delivery" : status;
+
+  const vendorTotal = items.reduce(
+    (sum, item) => sum + (item.total ?? item.price * item.qty),
+    0,
+  );
   return (
     <View style={styles.card}>
       {status !== "pending" && (
@@ -89,9 +95,8 @@ const OrderItemCard = ({
       <View style={styles.orderDetails}>
         <View>
           <Text style={styles.time}>{time}</Text>
-          <Text style={styles.customer}>By {customer}</Text>
+          <Text style={styles.customer}>Customer: {customer}</Text>
         </View>
-
         <Text style={styles.orderId}>#ID: {orderId}</Text>
       </View>
       <View style={styles.divider} />
@@ -109,7 +114,9 @@ const OrderItemCard = ({
               {item.qty} x {item.name}
             </Text>
           </View>
-          <Text style={styles.price}>₹{item.price}</Text>
+          <Text style={styles.price}>
+            ₹{item.total ?? item.price * item.qty}
+          </Text>
         </View>
       ))}
 
@@ -123,7 +130,7 @@ const OrderItemCard = ({
       {/* ================= FOOTER ================= */}
       <View style={styles.cardBottom}>
         <View style={styles.totalLeft}>
-          <Text style={styles.totalLabel}>Total Item</Text>
+          <Text style={styles.totalLabel}>Item Total</Text>
 
           {paid ? (
             <View style={styles.paidBadge}>
@@ -136,7 +143,7 @@ const OrderItemCard = ({
           )}
         </View>
 
-        <Text style={styles.totalPrice}>₹{total}</Text>
+        <Text style={styles.totalPrice}>₹{vendorTotal}</Text>
       </View>
       <OrderStatusFooter
         branchId={branchId}
@@ -239,6 +246,8 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.regular,
     color: Colors.gray800,
     fontSize: Typography.body,
+    minWidth: 70,
+    textAlign: "right",
   },
 
   instructions: {
