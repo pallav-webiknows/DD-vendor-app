@@ -82,7 +82,8 @@ export default function OnboardStep1() {
       mode_id: selectedVendor.id,
       option_id: selectedOptionId,
     });
-    if (!res) return;
+    console.log("res", res);
+    // if (!res) return;
     closeBottomSheet();
     router.replace("/(onboarding)/onboardStep2");
   };

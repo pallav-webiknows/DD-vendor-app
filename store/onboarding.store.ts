@@ -218,12 +218,12 @@ export const useOnboardingStore = create<OnboardingState>()(
         try {
           set({ actionLoading: true });
 
-          await onboardApi.add_vendor_working_mode({
+          const res = await onboardApi.add_vendor_working_mode({
             mode_id,
             option_id,
           });
-
           set({ actionLoading: false });
+          return res.data;
         } catch (e) {
           set({ actionLoading: false });
           throw e;
