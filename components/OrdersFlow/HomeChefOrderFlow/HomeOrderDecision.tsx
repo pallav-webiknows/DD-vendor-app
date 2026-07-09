@@ -1,17 +1,15 @@
-import React, { useState } from "react";
-
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  useWindowDimensions,
+  Platform,
 } from "react-native";
-
 import { Colors, Spacing, fontStyle } from "@/theme";
-
 import { Ionicons } from "@expo/vector-icons";
-
 import { useHomeChefStore } from "@/store/homeChef.store";
 
 type Props = {
@@ -25,29 +23,65 @@ export default function HomeOrderDecision({
   branchId,
   orderData,
 }: Props) {
+  const { width } = useWindowDimensions();
   const { orderDecision } = useHomeChefStore();
 
   const [actionLoading, setActionLoading] = useState<
     "accepted" | "rejected" | null
   >(null);
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   const TODAY = new Date().toISOString().split("T")[0];
-
   const isToday = orderData?.delivery_date === TODAY;
 
-  /* ================= HANDLE DECISION ================= */
+  const isSmallDevice = width < 360;
+  const isTablet = width >= 768;
+  const isLoading = !!actionLoading;
+
+  const hasValidIds = useMemo(() => {
+    return Number(orderId) > 0 && Number(branchId) > 0;
+  }, [orderId, branchId]);
+
+  const paymentMode = orderData?.payment_mode === "online";
+  const paymentLabel = paymentMode ? "Paid Online" : "Cash on Delivery";
+
+  const deliveryDate = orderData?.delivery_date || "Date not available";
+  const deliveryTime = orderData?.delivery_time || "Time not available";
+  const mealType = orderData?.meal_type || "Meal not available";
+  const grandTotal =
+    orderData?.grand_total !== undefined && orderData?.grand_total !== null
+      ? `₹${orderData?.grand_total}`
+      : "₹0";
+
+  const acceptLabel = isToday ? "Accept" : "Accept Schedule";
 
   const handleDecision = async (decision: "accepted" | "rejected") => {
+    if (isLoading) return;
+
+    if (!hasValidIds) {
+      setErrorMessage(
+        "Unable to process this order right now. Missing order details.",
+      );
+      return;
+    }
+
     try {
+      setErrorMessage("");
       setActionLoading(decision);
-      console.log(orderId, branchId, decision);
+
       await orderDecision({
         order_id: Number(orderId),
         branch_id: Number(branchId),
         preparation_time: "10",
         isAccepted: decision,
       });
-    } catch (e) {
+    } catch (e: any) {
+      const fallbackMessage =
+        decision === "accepted"
+          ? "Failed to accept the order. Please try again."
+          : "Failed to reject the order. Please try again.";
+
+      setErrorMessage(e?.message || fallbackMessage);
       console.log(e);
     } finally {
       setActionLoading(null);
@@ -56,136 +90,178 @@ export default function HomeOrderDecision({
 
   return (
     <View style={styles.container}>
-      {/* ================= HEADER ================= */}
-
+      {/* HEADER */}
       <View style={styles.header}>
         <View style={styles.iconBox}>
           <Ionicons
             name="restaurant-outline"
-            size={18}
+            size={isTablet ? 20 : 18}
             color={Colors.darkGreen}
           />
         </View>
 
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>New Home Chef Order</Text>
+        <View style={styles.headerTextWrap}>
+          <Text
+            style={[
+              styles.title,
+              { fontSize: isTablet ? 16 : isSmallDevice ? 14 : 15 },
+            ]}
+            numberOfLines={1}
+          >
+            New Home Chef Order
+          </Text>
 
-          <Text style={styles.subtitle}>Accept this scheduled meal order</Text>
+          <Text
+            style={[styles.subtitle, { fontSize: isTablet ? 13 : 12 }]}
+            numberOfLines={2}
+          >
+            Accept this scheduled meal order
+          </Text>
         </View>
       </View>
 
-      {/* ================= DELIVERY INFO ================= */}
-
+      {/* META */}
       <View style={styles.metaRow}>
         <View style={styles.metaChip}>
           <Ionicons name="calendar-outline" size={12} color="#374151" />
-
-          <Text style={styles.metaText}>{orderData?.delivery_date}</Text>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {deliveryDate}
+          </Text>
         </View>
 
         <View style={styles.metaChip}>
           <Ionicons name="time-outline" size={12} color="#374151" />
-
-          <Text style={styles.metaText}>{orderData?.delivery_time}</Text>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {deliveryTime}
+          </Text>
         </View>
 
         <View style={styles.metaChip}>
-          <Text style={styles.metaText}>{orderData?.meal_type}</Text>
-        </View>
-      </View>
-
-      {/* ================= PAYMENT ================= */}
-
-      <View style={styles.paymentRow}>
-        <Text style={styles.paymentLabel}>Payment</Text>
-
-        <View
-          style={[
-            styles.paymentBadge,
-
-            {
-              backgroundColor:
-                orderData?.payment_mode === "online" ? "#ECFDF5" : "#FEF3C7",
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.paymentText,
-
-              {
-                color:
-                  orderData?.payment_mode === "online" ? "#15803D" : "#B45309",
-              },
-            ]}
-          >
-            {orderData?.payment_mode === "online"
-              ? "Paid Online"
-              : "Cash on Delivery"}
+          <Ionicons name="fast-food-outline" size={12} color="#374151" />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {mealType}
           </Text>
         </View>
       </View>
 
-      {/* ================= TOTAL ================= */}
+      {/* PAYMENT + TOTAL */}
+      <View style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.paymentLabel}>Payment</Text>
 
-      <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Order Total</Text>
+          <View
+            style={[
+              styles.paymentBadge,
+              {
+                backgroundColor: paymentMode ? "#ECFDF5" : "#FEF3C7",
+                borderColor: paymentMode ? "#BBF7D0" : "#FDE68A",
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.paymentText,
+                {
+                  color: paymentMode ? "#15803D" : "#B45309",
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {paymentLabel}
+            </Text>
+          </View>
+        </View>
 
-        <Text style={styles.totalValue}>₹{orderData?.grand_total}</Text>
+        <View style={[styles.summaryRow, styles.summaryRowLast]}>
+          <Text style={styles.totalLabel}>Order Total</Text>
+          <Text
+            style={[
+              styles.totalValue,
+              { fontSize: isTablet ? 22 : isSmallDevice ? 18 : 20 },
+            ]}
+            numberOfLines={1}
+          >
+            {grandTotal}
+          </Text>
+        </View>
       </View>
 
-      {/* ================= FUTURE ORDER NOTE ================= */}
-
+      {/* SCHEDULE NOTE */}
       {!isToday && (
         <View style={styles.scheduleBox}>
-          <Ionicons
-            name="information-circle-outline"
-            size={16}
-            color="#1D4ED8"
-          />
+          <View style={styles.scheduleIconWrap}>
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color="#1D4ED8"
+            />
+          </View>
 
           <Text style={styles.scheduleText}>
-            Preparation starts on delivery day
+            This is a scheduled order. Preparation starts on the delivery day.
           </Text>
         </View>
       )}
 
-      {/* ================= ACTIONS ================= */}
+      {/* ERROR */}
+      {!!errorMessage && (
+        <View style={styles.errorBox}>
+          <Ionicons name="alert-circle-outline" size={16} color="#B91C1C" />
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        </View>
+      )}
 
-      <View style={styles.actions}>
-        {/* REJECT */}
-
+      {/* ACTIONS */}
+      <View style={[styles.actions, isSmallDevice && styles.actionsStacked]}>
         <Pressable
-          disabled={!!actionLoading}
+          disabled={isLoading}
+          accessibilityRole="button"
+          accessibilityLabel="Reject order"
+          accessibilityState={{
+            disabled: isLoading,
+            busy: actionLoading === "rejected",
+          }}
           onPress={() => handleDecision("rejected")}
-          style={({ pressed }) => [styles.rejectBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.rejectBtn,
+            isSmallDevice && styles.stackedButton,
+            pressed && !isLoading && styles.rejectPressed,
+            isLoading && styles.disabledBtn,
+          ]}
         >
           {actionLoading === "rejected" ? (
             <ActivityIndicator color="#DC2626" />
           ) : (
             <>
               <Ionicons name="close" size={16} color="#DC2626" />
-
               <Text style={styles.rejectText}>Reject</Text>
             </>
           )}
         </Pressable>
 
-        {/* ACCEPT */}
-
         <Pressable
-          disabled={!!actionLoading}
+          disabled={isLoading}
+          accessibilityRole="button"
+          accessibilityLabel={acceptLabel}
+          accessibilityState={{
+            disabled: isLoading,
+            busy: actionLoading === "accepted",
+          }}
           onPress={() => handleDecision("accepted")}
-          style={({ pressed }) => [styles.acceptBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.acceptBtn,
+            isSmallDevice && styles.stackedButton,
+            pressed && !isLoading && styles.acceptPressed,
+            isLoading && styles.disabledBtn,
+          ]}
         >
           {actionLoading === "accepted" ? (
             <ActivityIndicator color="#fff" />
           ) : (
             <>
               <Ionicons name="checkmark" size={16} color="#fff" />
-
-              <Text style={styles.acceptText}>
-                {isToday ? "Accept" : "Accept Schedule"}
+              <Text style={styles.acceptText} numberOfLines={1}>
+                {acceptLabel}
               </Text>
             </>
           )}
@@ -198,219 +274,247 @@ export default function HomeOrderDecision({
 const styles = StyleSheet.create({
   container: {
     marginTop: 18,
-
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-
+    borderTopColor: "#EEF2F7",
     paddingTop: 16,
   },
-
-  /* ================= HEADER ================= */
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-
     marginBottom: 14,
   },
 
   iconBox: {
-    width: 42,
-    height: 42,
-
+    width: 44,
+    height: 44,
     borderRadius: 14,
-
     backgroundColor: "#ECFDF5",
-
     alignItems: "center",
     justifyContent: "center",
-
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: "#D1FAE5",
+  },
+
+  headerTextWrap: {
+    flex: 1,
+    paddingRight: 4,
   },
 
   title: {
-    fontSize: 15,
     color: "#111827",
-
     fontFamily: fontStyle.semiBold,
+    lineHeight: 22,
   },
 
   subtitle: {
     marginTop: 3,
-
-    fontSize: 12,
     color: "#6B7280",
-
     fontFamily: fontStyle.medium,
+    lineHeight: 18,
   },
-
-  /* ================= META ================= */
 
   metaRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-
     marginBottom: 14,
+    gap: 8,
   },
 
   metaChip: {
     flexDirection: "row",
     alignItems: "center",
-
-    backgroundColor: "#F3F4F6",
-
+    backgroundColor: "#F8FAFC",
     paddingHorizontal: 10,
-    paddingVertical: 6,
-
-    borderRadius: 20,
-
-    marginRight: 8,
-    marginBottom: 8,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    maxWidth: "100%",
   },
 
   metaText: {
-    marginLeft: 4,
-
+    marginLeft: 5,
     fontSize: 11,
     color: "#374151",
-
     fontFamily: fontStyle.medium,
+    flexShrink: 1,
   },
 
-  /* ================= PAYMENT ================= */
+  summaryCard: {
+    backgroundColor: "#FCFCFD",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#EEF2F7",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
 
-  paymentRow: {
+  summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    paddingVertical: 6,
+    gap: 12,
+  },
 
-    marginBottom: 14,
+  summaryRowLast: {
+    marginTop: 2,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+    paddingTop: 12,
   },
 
   paymentLabel: {
     fontSize: 12,
     color: "#6B7280",
-
     fontFamily: fontStyle.medium,
   },
 
   paymentBadge: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
-
-    borderRadius: 20,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    maxWidth: "60%",
   },
 
   paymentText: {
     fontSize: 11,
-
     fontFamily: fontStyle.semiBold,
-  },
-
-  /* ================= TOTAL ================= */
-
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-
-    marginBottom: 16,
   },
 
   totalLabel: {
     fontSize: 13,
     color: "#6B7280",
-
     fontFamily: fontStyle.medium,
   },
 
   totalValue: {
-    fontSize: 20,
     color: "#111827",
-
     fontFamily: fontStyle.bold,
   },
 
-  /* ================= SCHEDULE ================= */
-
   scheduleBox: {
     flexDirection: "row",
-    alignItems: "center",
-
+    alignItems: "flex-start",
     backgroundColor: "#EFF6FF",
-
     padding: 12,
-
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#DBEAFE",
+    marginBottom: 16,
+  },
 
-    marginBottom: 18,
+  scheduleIconWrap: {
+    marginTop: 1,
+    marginRight: 8,
   },
 
   scheduleText: {
-    marginLeft: 8,
-
+    flex: 1,
     fontSize: 12,
     color: "#1D4ED8",
-
     fontFamily: fontStyle.medium,
+    lineHeight: 18,
   },
 
-  /* ================= ACTIONS ================= */
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+  },
+
+  errorText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#B91C1C",
+    fontFamily: fontStyle.medium,
+  },
 
   actions: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
+  },
+
+  actionsStacked: {
+    flexDirection: "column-reverse",
+  },
+
+  stackedButton: {
+    width: "100%",
   },
 
   rejectBtn: {
     flex: 1,
-
-    height: 50,
-
+    minHeight: 50,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-
     borderRadius: 14,
-
     backgroundColor: "#FEF2F2",
-
-    marginRight: 10,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    paddingHorizontal: 14,
   },
 
   rejectText: {
     marginLeft: 6,
-
     fontSize: 13,
     color: "#DC2626",
-
     fontFamily: fontStyle.semiBold,
   },
 
   acceptBtn: {
     flex: 1,
-
-    height: 50,
-
+    minHeight: 50,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-
     borderRadius: 14,
-
     backgroundColor: Colors.primary,
+    paddingHorizontal: 14,
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.primary,
+        shadowOpacity: 0.18,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
 
   acceptText: {
     marginLeft: 6,
-
     fontSize: 14,
     color: "#fff",
-
     fontFamily: fontStyle.semiBold,
   },
 
-  pressed: {
-    opacity: 0.85,
+  rejectPressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
+  },
+
+  acceptPressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
+  },
+
+  disabledBtn: {
+    opacity: 0.7,
   },
 });

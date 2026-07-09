@@ -141,7 +141,7 @@ export const vendorCards = [
   },
   {
     vendorType: 4,
-    label: "Edit Weekly Plan",
+    label: "Manage plan",
     icon: { lib: "MaterialCommunityIcons", name: "shape-outline" },
     route: "/(stack)/homeChef-menus/manage-menu",
   },

@@ -1,27 +1,23 @@
-import React, { useState } from "react";
-
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  useWindowDimensions,
+  Platform,
 } from "react-native";
 
 import { Colors, fontStyle } from "@/theme";
-
 import { Ionicons } from "@expo/vector-icons";
-
 import { useHomeChefStore } from "@/store/homeChef.store";
 
 type Props = {
   orderId?: number;
   branchId?: number;
-
   orderData?: any;
-
   buttonText?: string;
-
   nextStatus?: "preparing" | "ready";
 };
 
@@ -29,138 +25,187 @@ export default function MarkOrderReady({
   orderId,
   branchId,
   orderData,
-
   buttonText = "Mark Ready",
-
   nextStatus = "ready",
 }: Props) {
+  const { width } = useWindowDimensions();
   const { markOrderReady } = useHomeChefStore();
 
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const TODAY = new Date().toISOString().split("T")[0];
-
   const isToday = orderData?.delivery_date === TODAY;
-
-  /* ================= DISABLE FUTURE ORDERS ================= */
 
   const disabled = !isToday && nextStatus === "preparing";
 
-  /* ================= HANDLE UPDATE ================= */
+  const isSmallDevice = width < 360;
+  const isTablet = width >= 768;
+
+  const safeDeliveryDate = orderData?.delivery_date || "Not available";
+  const safeDeliveryTime = orderData?.delivery_time || "Time not available";
+  const safeMealType = orderData?.meal_type || "Meal not available";
+  const safeTotal =
+    orderData?.grand_total !== undefined && orderData?.grand_total !== null
+      ? `₹${orderData?.grand_total}`
+      : "₹0";
+
+  const title = nextStatus === "preparing" ? "Start Preparing" : "Order Ready";
+
+  const subtitle =
+    nextStatus === "preparing"
+      ? "Begin meal preparation for this order"
+      : "Notify delivery team that the order is packed";
+
+  const ctaLabel = disabled ? "Available on Delivery Day" : buttonText;
+
+  const headerIconName =
+    nextStatus === "preparing"
+      ? "restaurant-outline"
+      : "checkmark-done-outline";
+
+  const actionIconName =
+    nextStatus === "preparing" ? "leaf-outline" : "checkmark-circle-outline";
+
+  const hasValidOrderId = useMemo(() => Number(orderId) > 0, [orderId]);
 
   const handleUpdate = async () => {
-    if (disabled) return;
+    if (loading || disabled) return;
+
+    if (!hasValidOrderId) {
+      setErrorMessage(
+        "Unable to update this order right now. Missing order ID.",
+      );
+      return;
+    }
 
     try {
+      setErrorMessage("");
       setLoading(true);
-
       await markOrderReady(Number(orderId));
-    } catch (e) {
+    } catch (e: any) {
+      setErrorMessage(
+        e?.message || "Failed to update order status. Please try again.",
+      );
       console.log("updateOrderStatus error", e);
     } finally {
       setLoading(false);
     }
   };
 
-  /* ================= UI ================= */
-
   return (
     <View style={styles.container}>
-      {/* ================= HEADER ================= */}
-
+      {/* HEADER */}
       <View style={styles.header}>
         <View style={styles.iconBox}>
           <Ionicons
-            name={
-              nextStatus === "preparing"
-                ? "flame-outline"
-                : "checkmark-done-outline"
-            }
-            size={18}
-            color={nextStatus === "preparing" ? "#EA580C" : "#0284C7"}
+            name={headerIconName}
+            size={isTablet ? 20 : 18}
+            color={Colors.darkGreen}
           />
         </View>
 
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>
-            {nextStatus === "preparing" ? "Start Preparing" : "Order Ready"}
+        <View style={styles.headerContent}>
+          <Text
+            style={[
+              styles.title,
+              { fontSize: isTablet ? 16 : isSmallDevice ? 14 : 15 },
+            ]}
+            numberOfLines={1}
+          >
+            {title}
           </Text>
 
-          <Text style={styles.subtitle}>
-            {nextStatus === "preparing"
-              ? "Begin meal preparation for this order"
-              : "Notify delivery team that order is packed"}
+          <Text
+            style={[styles.subtitle, { fontSize: isTablet ? 13 : 12 }]}
+            numberOfLines={2}
+          >
+            {subtitle}
           </Text>
         </View>
       </View>
 
-      {/* ================= FUTURE DELIVERY INFO ================= */}
-
+      {/* SCHEDULE */}
       {disabled && (
         <View style={styles.scheduleBox}>
-          <Ionicons name="calendar-outline" size={16} color="#1D4ED8" />
+          <View style={styles.scheduleIconWrap}>
+            <Ionicons
+              name="calendar-outline"
+              size={16}
+              color={Colors.darkGreen}
+            />
+          </View>
 
-          <View style={{ flex: 1 }}>
+          <View style={styles.scheduleContent}>
             <Text style={styles.scheduleTitle}>Scheduled Order</Text>
 
             <Text style={styles.scheduleText}>
-              Preparation available on {orderData?.delivery_date}
+              Preparation will be available on {safeDeliveryDate}
             </Text>
           </View>
         </View>
       )}
 
-      {/* ================= DELIVERY SLOT ================= */}
+      {/* META */}
+      <View style={styles.metaWrap}>
+        <View style={styles.metaRow}>
+          <View style={styles.metaChip}>
+            <Ionicons name="time-outline" size={12} color="#166534" />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {safeDeliveryTime}
+            </Text>
+          </View>
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaChip}>
-          <Ionicons name="time-outline" size={12} color="#374151" />
+          <View style={styles.metaChip}>
+            <Ionicons name="fast-food-outline" size={12} color="#166534" />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {safeMealType}
+            </Text>
+          </View>
 
-          <Text style={styles.metaText}>{orderData?.delivery_time}</Text>
-        </View>
-
-        <View style={styles.metaChip}>
-          <Text style={styles.metaText}>{orderData?.meal_type}</Text>
-        </View>
-
-        <View style={styles.metaChip}>
-          <Text style={styles.metaText}>₹{orderData?.grand_total}</Text>
+          <View style={styles.metaChip}>
+            <Ionicons name="wallet-outline" size={12} color="#166534" />
+            <Text style={styles.metaText} numberOfLines={1}>
+              {safeTotal}
+            </Text>
+          </View>
         </View>
       </View>
 
-      {/* ================= ACTION BUTTON ================= */}
+      {/* ERROR */}
+      {!!errorMessage && (
+        <View style={styles.errorBox}>
+          <Ionicons name="alert-circle-outline" size={16} color="#B91C1C" />
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        </View>
+      )}
 
+      {/* ACTION BUTTON */}
       <Pressable
         disabled={loading || disabled}
+        accessibilityRole="button"
+        accessibilityLabel={ctaLabel}
+        accessibilityState={{ disabled: loading || disabled, busy: loading }}
         onPress={handleUpdate}
         style={({ pressed }) => [
           styles.button,
-
           nextStatus === "preparing"
             ? styles.prepareButton
             : styles.readyButton,
-
           disabled && styles.disabledButton,
-
-          pressed && !disabled && styles.pressed,
+          pressed && !disabled && !loading && styles.pressed,
         ]}
       >
         {loading ? (
           <ActivityIndicator color="#fff" />
         ) : (
           <>
-            <Ionicons
-              name={
-                nextStatus === "preparing"
-                  ? "restaurant-outline"
-                  : "checkmark-circle-outline"
-              }
-              size={18}
-              color="#fff"
-            />
-
-            <Text style={styles.buttonText}>
-              {disabled ? "Available on Delivery Day" : buttonText}
+            <Ionicons name={actionIconName} size={18} color="#fff" />
+            <Text
+              style={[styles.buttonText, { fontSize: isTablet ? 15 : 14 }]}
+              numberOfLines={1}
+            >
+              {ctaLabel}
             </Text>
           </>
         )}
@@ -172,150 +217,184 @@ export default function MarkOrderReady({
 const styles = StyleSheet.create({
   container: {
     marginTop: 18,
-
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-
+    borderTopColor: "#ECF0EC",
     paddingTop: 16,
   },
-
-  /* ================= HEADER ================= */
 
   header: {
     flexDirection: "row",
     alignItems: "center",
-
     marginBottom: 16,
   },
 
   iconBox: {
-    width: 42,
-    height: 42,
-
+    width: 44,
+    height: 44,
     borderRadius: 14,
-
-    backgroundColor: "#FFF7ED",
-
+    backgroundColor: "#ECFDF3",
+    borderWidth: 1,
+    borderColor: "#CFEFDC",
     alignItems: "center",
     justifyContent: "center",
-
     marginRight: 12,
   },
 
-  title: {
-    fontSize: 15,
-    color: "#111827",
+  headerContent: {
+    flex: 1,
+    paddingRight: 4,
+  },
 
+  title: {
+    color: "#111827",
     fontFamily: fontStyle.semiBold,
+    lineHeight: 22,
   },
 
   subtitle: {
     marginTop: 3,
-
-    fontSize: 12,
     color: "#6B7280",
-
     fontFamily: fontStyle.medium,
+    lineHeight: 18,
   },
-
-  /* ================= SCHEDULE ================= */
 
   scheduleBox: {
     flexDirection: "row",
     alignItems: "flex-start",
-
-    backgroundColor: "#EFF6FF",
-
-    borderRadius: 14,
-
+    backgroundColor: "#F0FDF4",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#D1FADF",
     padding: 14,
-
     marginBottom: 16,
+  },
+
+  scheduleIconWrap: {
+    marginRight: 10,
+    marginTop: 1,
+  },
+
+  scheduleContent: {
+    flex: 1,
   },
 
   scheduleTitle: {
     fontSize: 13,
-    color: "#1D4ED8",
-
+    color: "#166534",
     fontFamily: fontStyle.semiBold,
   },
 
   scheduleText: {
     marginTop: 4,
-
     fontSize: 12,
-    color: "#6B7280",
-
+    color: "#4B5563",
     fontFamily: fontStyle.medium,
+    lineHeight: 18,
   },
 
-  /* ================= META ================= */
+  metaWrap: {
+    marginBottom: 18,
+  },
 
   metaRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-
-    marginBottom: 18,
+    gap: 8,
   },
 
   metaChip: {
     flexDirection: "row",
     alignItems: "center",
-
-    backgroundColor: "#F3F4F6",
-
+    backgroundColor: "#F7FBF8",
+    borderWidth: 1,
+    borderColor: "#E2E8E4",
     paddingHorizontal: 10,
-    paddingVertical: 6,
-
-    borderRadius: 20,
-
-    marginRight: 8,
-    marginBottom: 8,
+    paddingVertical: 7,
+    borderRadius: 999,
+    maxWidth: "100%",
   },
 
   metaText: {
-    marginLeft: 4,
-
+    marginLeft: 5,
     fontSize: 11,
     color: "#374151",
+    fontFamily: fontStyle.medium,
+    flexShrink: 1,
+  },
 
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FEF2F2",
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+  },
+
+  errorText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 12,
+    color: "#B91C1C",
+    lineHeight: 18,
     fontFamily: fontStyle.medium,
   },
 
-  /* ================= BUTTON ================= */
-
   button: {
-    height: 50,
-
-    borderRadius: 14,
-
+    minHeight: 52,
+    borderRadius: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 16,
   },
 
   prepareButton: {
-    backgroundColor: "#EA580C",
+    backgroundColor: Colors.darkGreen,
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.darkGreen,
+        shadowOpacity: 0.16,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 5 },
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
 
   readyButton: {
-    backgroundColor: "#0284C7",
+    backgroundColor: Colors.primary || Colors.darkGreen,
+    ...Platform.select({
+      ios: {
+        shadowColor: Colors.primary || Colors.darkGreen,
+        shadowOpacity: 0.16,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 5 },
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
 
   disabledButton: {
-    backgroundColor: "#CBD5E1",
+    backgroundColor: "#A7B7AD",
+    shadowOpacity: 0,
+    elevation: 0,
   },
 
   buttonText: {
     marginLeft: 8,
-
-    fontSize: 14,
     color: "#fff",
-
     fontFamily: fontStyle.semiBold,
   },
 
   pressed: {
-    opacity: 0.85,
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
 });

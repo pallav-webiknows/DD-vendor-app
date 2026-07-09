@@ -47,10 +47,10 @@ const SelectLanguageScreen = () => {
     try {
       await SecureStore.setItemAsync(LANGUAGE_KEY, language.value);
       await i18n.changeLanguage(language.value);
-      Toast.show({
-        type: "success",
-        text1: i18n.t("language_updated"),
-      });
+      // Toast.show({
+      //   type: "success",
+      //   text1: i18n.t("language_updated"),
+      // });
       router.replace("/");
     } catch (e) {
       console.error("Failed to save language", e);
