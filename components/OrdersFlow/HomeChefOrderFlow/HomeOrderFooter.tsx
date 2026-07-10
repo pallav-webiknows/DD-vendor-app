@@ -219,9 +219,8 @@ export default function HomeChefOrderFooter({
     <View style={styles.container}>
       {/* ================= HEADER ================= */}
 
-      <View style={styles.header}>
-        {/* STATUS BADGE */}
-
+      {/* <View style={styles.header}>
+      
         <View
           style={[
             styles.statusBadge,
@@ -243,7 +242,7 @@ export default function HomeChefOrderFooter({
             {STATUS_LABELS[status || "pending"]}
           </Text>
         </View>
-      </View>
+      </View> */}
 
       {/* ================= FUTURE ORDER ================= */}
 

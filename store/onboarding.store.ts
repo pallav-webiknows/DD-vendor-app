@@ -192,10 +192,20 @@ export const useOnboardingStore = create<OnboardingState>()(
 
           const availableModeIds = modes?.[0]?.mode_id ?? [];
 
-          let nextActiveMode = null;
+          const currentMode = get().activeModeId;
 
+          let nextActiveMode = currentMode;
+
+          // Only auto-select if there's exactly one mode
           if (availableModeIds.length === 1) {
             nextActiveMode = availableModeIds[0];
+          }
+          // If current selection is no longer available, choose first available
+          else if (
+            currentMode !== null &&
+            !availableModeIds.includes(currentMode)
+          ) {
+            nextActiveMode = availableModeIds[0] ?? null;
           }
 
           set({
@@ -206,7 +216,6 @@ export const useOnboardingStore = create<OnboardingState>()(
         } catch (e) {
           set({
             selectedWorkingMode: [],
-            activeModeId: null,
             selectedWorkingModeLoading: false,
           });
 

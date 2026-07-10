@@ -6,50 +6,55 @@ import {
   useWindowDimensions,
   Platform,
 } from "react-native";
-import VegIcon from "@/assets/svg/veg.svg";
-import NonVegIcon from "@/assets/svg/non-veg.svg";
-import CateringOrderStatusFooter from "./CateringOrderFooter";
-import { Colors, fontStyle, Typography } from "@/theme";
-import { Ionicons } from "@expo/vector-icons";
-import { useHomeChefStore } from "@/store/homeChef.store";
+
+import { FontAwesome6 } from "@expo/vector-icons";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { Colors, fontStyle, Radius } from "@/theme";
 import HomeChefOrderFooter from "./HomeOrderFooter";
 
 const STATUS_CONFIG = {
-  confirmed: {
+  pending: {
     label: "Pending",
     bg: "#FFF7ED",
     text: "#EA580C",
     border: "#FED7AA",
   },
-
+  confirmed: {
+    label: "Confirmed",
+    bg: "#ECFDF5",
+    text: "#15803D",
+    border: "#BBF7D0",
+  },
   preparing: {
     label: "Preparing",
     bg: "#FFFBEB",
     text: "#D97706",
     border: "#FDE68A",
   },
-
   ready: {
     label: "Ready",
     bg: "#EFF6FF",
     text: "#0284C7",
     border: "#BFDBFE",
   },
-
   picked_up: {
     label: "Out for Delivery",
     bg: "#F5F3FF",
     text: "#7C3AED",
     border: "#DDD6FE",
   },
-
+  on_way: {
+    label: "On Way",
+    bg: "#F5F3FF",
+    text: "#7C3AED",
+    border: "#DDD6FE",
+  },
   delivered: {
     label: "Delivered",
     bg: "#ECFDF5",
     text: "#16A34A",
     border: "#BBF7D0",
   },
-
   cancelled: {
     label: "Cancelled",
     bg: "#FEF2F2",
@@ -58,16 +63,32 @@ const STATUS_CONFIG = {
   },
 };
 
+const formatIndianDate = (dateString?: string) => {
+  if (!dateString) return "--";
+  const date = new Date(dateString);
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+const formatDeliveryTime = (time?: string) => {
+  if (!time) return "--";
+  const [start, end] = time.split("-");
+  if (!start || !end) return time;
+
+  const formatSingleTime = (value: string) => value.trim().toUpperCase();
+
+  return `${formatSingleTime(start)} - ${formatSingleTime(end)}`;
+};
+
 const HomeChefOrderCard = ({ order, branchId }: any) => {
   const { width } = useWindowDimensions();
-  const { orderDecision, markOrderReady } = useHomeChefStore();
-
   const statusConfig =
-    STATUS_CONFIG[order.order_status] || STATUS_CONFIG.confirmed;
-
-  const isPending = order.order_status === "confirmed";
-  const isPreparing = order.order_status === "preparing";
-  const isPaid = order.payment_mode === "online";
+    STATUS_CONFIG[order.order_status as keyof typeof STATUS_CONFIG] ||
+    STATUS_CONFIG.pending;
 
   const isSmallDevice = width < 360;
   const isTablet = width >= 768;
@@ -76,6 +97,7 @@ const HomeChefOrderCard = ({ order, branchId }: any) => {
     cardPadding: isTablet ? 20 : isSmallDevice ? 14 : 16,
     orderIdSize: isTablet ? 14 : 13,
     customerNameSize: isTablet ? 18 : isSmallDevice ? 15 : 17,
+    metaSize: isTablet ? 13 : 12,
     itemNameSize: isTablet ? 15 : isSmallDevice ? 13 : 14,
     itemSubSize: isTablet ? 13 : 12,
     itemPriceSize: isTablet ? 15 : isSmallDevice ? 13 : 14,
@@ -92,20 +114,44 @@ const HomeChefOrderCard = ({ order, branchId }: any) => {
         },
       ]}
     >
-      {/* TOP HEADER */}
       <View style={styles.cardHeader}>
         <View style={styles.headerLeft}>
-          <Text
-            style={[
-              styles.orderId,
-              {
-                fontSize: dynamicStyles.orderIdSize,
-              },
-            ]}
-            numberOfLines={1}
-          >
-            Order #{order.order_id}
-          </Text>
+          <View style={styles.topRow}>
+            <Text
+              style={[
+                styles.orderId,
+                {
+                  fontSize: dynamicStyles.orderIdSize,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              Order #{order.order_id}
+            </Text>
+
+            <View
+              style={[
+                styles.statusChip,
+                {
+                  backgroundColor: statusConfig.bg,
+                  borderColor: statusConfig.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusChipText,
+                  {
+                    color: statusConfig.text,
+                    fontSize: dynamicStyles.chipTextSize,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {statusConfig.label}
+              </Text>
+            </View>
+          </View>
 
           <Text
             style={[
@@ -119,32 +165,57 @@ const HomeChefOrderCard = ({ order, branchId }: any) => {
             {order.user_name}
           </Text>
         </View>
+      </View>
 
-        <View
-          style={[
-            styles.statusChip,
-            {
-              backgroundColor: statusConfig.bg,
-              borderColor: statusConfig.border,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.statusChipText,
-              {
-                color: statusConfig.text,
-                fontSize: dynamicStyles.chipTextSize,
-              },
-            ]}
-            numberOfLines={1}
-          >
-            {statusConfig.label}
-          </Text>
+      <View style={[styles.metaCard, { marginTop: dynamicStyles.sectionGap }]}>
+        <View style={styles.metaRow}>
+          <View style={styles.metaItem}>
+            <Text
+              style={[styles.metaLabel, { fontSize: dynamicStyles.metaSize }]}
+            >
+              Delivery Date
+            </Text>
+            <Text
+              style={[
+                styles.metaValue,
+                { fontSize: dynamicStyles.metaSize + 1 },
+              ]}
+            >
+              {formatIndianDate(order.delivery_date)}
+            </Text>
+          </View>
+
+          <View style={styles.metaDivider} />
+
+          <View style={styles.metaItem}>
+            <Text
+              style={[styles.metaLabel, { fontSize: dynamicStyles.metaSize }]}
+            >
+              Delivery Time
+            </Text>
+            <Text
+              style={[
+                styles.metaValue,
+                { fontSize: dynamicStyles.metaSize + 1 },
+              ]}
+            >
+              {formatDeliveryTime(order.delivery_time)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.metaBottomRow}>
+          <View style={styles.infoPill}>
+            <Text style={styles.infoPillText}>{order.meal_type || "Meal"}</Text>
+          </View>
+
+          <View style={styles.amountWrap}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalAmount}>₹{order.grand_total}</Text>
+          </View>
         </View>
       </View>
 
-      {/* ITEMS */}
       <View
         style={[
           styles.itemsWrapper,
@@ -153,56 +224,73 @@ const HomeChefOrderCard = ({ order, branchId }: any) => {
           },
         ]}
       >
-        {order.items?.map((item: any, index: number) => (
-          <View
-            key={item.item_id}
-            style={[
-              styles.itemRow,
-              index === order.items.length - 1 && styles.lastItemRow,
-            ]}
-          >
-            <View style={styles.itemLeft}>
-              <View style={styles.itemTitleRow}>
-                <View style={styles.qtyDot} />
+        {order.items?.map((item: any, index: number) => {
+          const ItemTypeIcon =
+            Number(item.is_veg) === 1 ? (
+              <MaterialCommunityIcons
+                name="square-circle"
+                size={16}
+                color={Colors.primary}
+              />
+            ) : (
+              <FontAwesome6
+                name="caret-square-up"
+                size={16}
+                color={Colors.brandRed}
+              />
+            );
+
+          return (
+            <View
+              key={`${item.item_id}-${index}`}
+              style={[
+                styles.itemRow,
+                index === order.items.length - 1 && styles.lastItemRow,
+              ]}
+            >
+              <View style={styles.itemLeft}>
+                <View style={styles.itemTitleRow}>
+                  <View style={styles.foodIcon}>{ItemTypeIcon}</View>
+
+                  <Text
+                    style={[
+                      styles.itemName,
+                      {
+                        fontSize: dynamicStyles.itemNameSize,
+                      },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {item.item_name}
+                  </Text>
+                </View>
 
                 <Text
                   style={[
-                    styles.itemName,
+                    styles.itemSub,
                     {
-                      fontSize: dynamicStyles.itemNameSize,
+                      fontSize: dynamicStyles.itemSubSize,
                     },
                   ]}
-                  numberOfLines={2}
                 >
-                  {item.item_name}
+                  Qty {item.quantity} • ₹{item.item_price} each
                 </Text>
               </View>
 
               <Text
                 style={[
-                  styles.itemSub,
+                  styles.itemPrice,
                   {
-                    fontSize: dynamicStyles.itemSubSize,
+                    fontSize: dynamicStyles.itemPriceSize,
                   },
                 ]}
+                numberOfLines={1}
               >
-                Qty {item.quantity}
+                ₹{item.total_price}
               </Text>
             </View>
-
-            <Text
-              style={[
-                styles.itemPrice,
-                {
-                  fontSize: dynamicStyles.itemPriceSize,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              ₹{item.total_price}
-            </Text>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       <HomeChefOrderFooter
@@ -220,10 +308,10 @@ export default HomeChefOrderCard;
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 22,
+    borderRadius: 24,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#EEF2F7",
+    borderColor: "#EAEFF5",
     overflow: "hidden",
     ...Platform.select({
       ios: {
@@ -242,26 +330,30 @@ const styles = StyleSheet.create({
   },
 
   cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 12,
+    marginBottom: 2,
   },
 
   headerLeft: {
     flex: 1,
-    paddingRight: 8,
+  },
+
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
   },
 
   orderId: {
     color: "#6B7280",
     fontFamily: fontStyle.medium,
     letterSpacing: 0.2,
+    flex: 1,
   },
 
   customerName: {
     color: "#111827",
-    marginTop: 6,
+    marginTop: 8,
     fontFamily: fontStyle.semiBold,
     lineHeight: 22,
   },
@@ -269,10 +361,9 @@ const styles = StyleSheet.create({
   statusChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
+    borderRadius: Radius.sm,
+    borderWidth: 0.7,
     alignSelf: "flex-start",
-    minWidth: 88,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -282,48 +373,85 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  deliveryBox: {
-    marginTop: 14,
-    backgroundColor: "#F9FAFB",
-    borderRadius: 14,
+  metaCard: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#EDF2F7",
     padding: 14,
   },
 
-  deliveryRow: {
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  metaItem: {
+    flex: 1,
+  },
+
+  metaDivider: {
+    width: 1,
+    height: 34,
+    backgroundColor: "#E5E7EB",
+    marginHorizontal: 12,
+  },
+
+  metaLabel: {
+    color: "#6B7280",
+    fontFamily: fontStyle.medium,
+    marginBottom: 4,
+  },
+
+  metaValue: {
+    color: "#111827",
+    fontFamily: fontStyle.semiBold,
+  },
+
+  metaBottomRow: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E5E7EB",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
   },
 
-  label: {
+  infoPill: {
+    backgroundColor: "#FFF7ED",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+
+  infoPillText: {
+    color: "#EA580C",
+    fontSize: 11,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  amountWrap: {
+    alignItems: "flex-end",
+  },
+
+  totalLabel: {
     fontSize: 12,
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
 
-  value: {
-    fontSize: 13,
+  totalAmount: {
+    fontSize: 18,
     color: "#111827",
-    fontFamily: fontStyle.semiBold,
-  },
-
-  mealChip: {
-    backgroundColor: "#FFF7ED",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 30,
-  },
-
-  mealText: {
-    fontSize: 11,
-    color: "#EA580C",
-    fontFamily: fontStyle.semiBold,
+    fontFamily: fontStyle.bold,
+    marginTop: 2,
   },
 
   itemsWrapper: {
     backgroundColor: "#FCFCFD",
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: "#F1F5F9",
     paddingHorizontal: 12,
@@ -354,12 +482,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 
-  qtyDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: Colors.darkGreen || "#15803D",
-    marginTop: 6,
+  foodIcon: {
+    marginTop: 2,
     flexShrink: 0,
   },
 
@@ -373,7 +497,7 @@ const styles = StyleSheet.create({
   itemSub: {
     color: "#6B7280",
     marginTop: 6,
-    marginLeft: 16,
+    marginLeft: 24,
     fontFamily: fontStyle.medium,
   },
 
@@ -383,88 +507,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "right",
     minWidth: 64,
-  },
-
-  paymentBox: {
-    marginTop: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  paymentLeft: {
-    flex: 1,
-  },
-
-  paymentChip: {
-    marginTop: 6,
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 30,
-  },
-
-  paymentText: {
-    fontSize: 11,
-    fontFamily: fontStyle.semiBold,
-  },
-
-  totalLabel: {
-    fontSize: 12,
-    color: "#6B7280",
-  },
-
-  totalAmount: {
-    fontSize: 20,
-    color: "#111827",
-    fontFamily: fontStyle.bold,
-  },
-
-  actionRow: {
-    flexDirection: "row",
-    marginTop: 18,
-  },
-
-  rejectBtn: {
-    flex: 1,
-    backgroundColor: "#F3F4F6",
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: "center",
-    marginRight: 10,
-  },
-
-  rejectText: {
-    color: "#DC2626",
-    fontSize: 13,
-    fontFamily: fontStyle.semiBold,
-  },
-
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: Colors.darkGreen,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-
-  acceptText: {
-    color: "#fff",
-    fontSize: 13,
-    fontFamily: fontStyle.semiBold,
-  },
-
-  readyBtn: {
-    marginTop: 18,
-    backgroundColor: "#0284C7",
-    paddingVertical: 13,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-
-  readyText: {
-    color: "#fff",
-    fontSize: 13,
-    fontFamily: fontStyle.semiBold,
   },
 });

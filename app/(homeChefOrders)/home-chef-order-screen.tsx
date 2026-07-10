@@ -114,7 +114,9 @@ export default function HomeChefScreen() {
         return orders.filter((o) => o.order_status === "ready");
 
       case "delivery":
-        return orders.filter((o) => o.order_status === "picked_up");
+        return orders.filter((o) =>
+          ["on_way", "picked_up"].includes(o.order_status),
+        );
 
       default:
         return [];
@@ -138,7 +140,9 @@ export default function HomeChefScreen() {
   );
 
   const deliveryCount = useMemo(
-    () => orders.filter((o) => o.order_status === "picked_up").length,
+    () =>
+      orders.filter((o) => ["on_way", "picked_up"].includes(o.order_status))
+        .length,
     [orders],
   );
   const tabs = [

@@ -118,21 +118,33 @@ export default function InsightsScreen() {
   const average =
     safeArray.length > 0 ? Math.round(total / safeArray.length) : 0;
 
-  const handleExcelExport = async () => {
-    const data = labels.map((label, i) => ({
+  const getExportData = () => {
+    if (activeMetric === "issues" && !Array.isArray(chartData)) {
+      return labels.map((label, i) => ({
+        Date: label,
+        Bad: chartData.bad?.[i] ?? 0,
+        Delayed: chartData.delayed?.[i] ?? 0,
+        Poor: chartData.poor?.[i] ?? 0,
+        Rejected: chartData.rejected?.[i] ?? 0,
+      }));
+    }
+
+    return labels.map((label, i) => ({
       Date: label,
-      Value: safeArray[i],
+      Value: safeArray[i] ?? 0,
     }));
+  };
+
+  const handleExcelExport = async () => {
+    const data = getExportData();
 
     await exportExcel({
-      fileName: `Sales-${dayjs().format("DD-MM-YYYY")}`,
-      sheetName: "Sales",
-      title: "Sales Report",
+      fileName: `${activeMetric}-${dayjs().format("DD-MM-YYYY")}`,
+      sheetName: activeMetric,
+      title: `${activeMetric} Report`,
       data,
     });
   };
-  /* ------------------ UI ------------------ */
-
   const handlePdfExport = async () => {
     await exportPdf({
       title: "Sales Report",
@@ -312,10 +324,8 @@ export default function InsightsScreen() {
 
             <View style={styles.bottomSheet}>
               <View style={styles.sheetHandle} />
-
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Select Date Range</Text>
-
                 <TouchableOpacity onPress={() => setShowDatePicker(false)}>
                   <Ionicons name="close" size={24} />
                 </TouchableOpacity>
@@ -324,11 +334,8 @@ export default function InsightsScreen() {
               <DateRangePicker
                 onApply={({ startDate, endDate, preset }) => {
                   setStartDate(new Date(startDate));
-
                   setEndDate(new Date(endDate));
-
                   setActiveFilter(preset || "Custom");
-
                   setShowDatePicker(false);
                 }}
               />

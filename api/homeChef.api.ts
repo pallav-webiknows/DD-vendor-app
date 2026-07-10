@@ -57,17 +57,32 @@ export const homeChefApi = {
 
   // order history
   getOrderHistory: (params: {
-    timeline: "daily" | "weekly" | "monthly" | "yearly";
+    timeline?:
+      | "daily"
+      | "weekly"
+      | "fortnight"
+      | "monthly"
+      | "quarterly"
+      | "6months"
+      | "yearly";
     branch_id: number;
+    filter?: "delivered" | "rejected" | "cancelled";
     page?: number;
     limit?: number;
   }) => {
-    const query = new URLSearchParams({
-      timeline: params.timeline,
-      branch_id: String(params.branch_id),
-      page: String(params.page || 1),
-      limit: String(params.limit || 20),
-    });
+    const query = new URLSearchParams();
+
+    query.append("branch_id", String(params.branch_id));
+    query.append("page", String(params.page ?? 1));
+    query.append("limit", String(params.limit ?? 20));
+
+    if (params.timeline) {
+      query.append("timeline", params.timeline);
+    }
+
+    if (params.filter) {
+      query.append("filter", params.filter);
+    }
 
     return api.get(
       `${ENDPOINTS.HOME_CHEF_FLOW.ORDER.HISTORY}?${query.toString()}`,

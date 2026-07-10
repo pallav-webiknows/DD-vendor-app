@@ -144,48 +144,6 @@ export default function HomeOrderDecision({
         </View>
       </View>
 
-      {/* PAYMENT + TOTAL */}
-      <View style={styles.summaryCard}>
-        <View style={styles.summaryRow}>
-          <Text style={styles.paymentLabel}>Payment</Text>
-
-          <View
-            style={[
-              styles.paymentBadge,
-              {
-                backgroundColor: paymentMode ? "#ECFDF5" : "#FEF3C7",
-                borderColor: paymentMode ? "#BBF7D0" : "#FDE68A",
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.paymentText,
-                {
-                  color: paymentMode ? "#15803D" : "#B45309",
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {paymentLabel}
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.summaryRow, styles.summaryRowLast]}>
-          <Text style={styles.totalLabel}>Order Total</Text>
-          <Text
-            style={[
-              styles.totalValue,
-              { fontSize: isTablet ? 22 : isSmallDevice ? 18 : 20 },
-            ]}
-            numberOfLines={1}
-          >
-            {grandTotal}
-          </Text>
-        </View>
-      </View>
-
       {/* SCHEDULE NOTE */}
       {!isToday && (
         <View style={styles.scheduleBox}>

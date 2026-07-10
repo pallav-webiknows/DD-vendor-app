@@ -80,20 +80,36 @@ export default function HelpSupport() {
   /* ---------------- VALIDATION ---------------- */
 
   const validateFeedback = () => {
-    const newErrors: any = {};
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    }
-    if (!feedback.trim()) {
-      newErrors.feedback = "Feedback message is required";
-    }
-    if (rating === 0) {
-      newErrors.rating = "Please rate your experience";
+    const errors: any = {};
+
+    const emailValue = email.trim();
+    const feedbackValue = feedback.trim();
+
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue);
+
+    const isPhone = /^[6-9]\d{9}$/.test(emailValue);
+
+    if (!emailValue) {
+      errors.email = "Email or phone is required";
+    } else if (!isEmail && !isPhone) {
+      errors.email = "Enter a valid email or phone number";
     }
 
-    setErrors(newErrors);
+    if (!feedbackValue) {
+      errors.feedback = "Feedback is required";
+    } else if (feedbackValue.length < 10) {
+      errors.feedback = "Please enter at least 10 characters";
+    } else if (feedbackValue.length > 500) {
+      errors.feedback = "Feedback cannot exceed 500 characters";
+    }
 
-    return Object.keys(newErrors).length === 0;
+    if (rating < 1 || rating > 5) {
+      errors.rating = "Please rate your experience";
+    }
+
+    setErrors(errors);
+
+    return Object.keys(errors).length === 0;
   };
 
   const handleFeedbackSubmit = async () => {
@@ -101,9 +117,9 @@ export default function HelpSupport() {
 
     try {
       await shareAppFeedback({
-        message: feedback,
+        message: feedback.trim(),
         rating,
-        email_or_phone: email,
+        email_or_phone: email.trim(),
         feedbacker_type: "vendor",
       });
 
@@ -117,10 +133,15 @@ export default function HelpSupport() {
       setFeedback("");
       setRating(0);
     } catch (e: any) {
+      const message =
+        e?.response?.data?.message ||
+        e?.message ||
+        "Something went wrong. Please try again.";
+
       Toast.show({
         type: "error",
         text1: "Submission Failed",
-        text2: e?.response?.data?.message || "Try again later",
+        text2: message,
       });
     }
   };

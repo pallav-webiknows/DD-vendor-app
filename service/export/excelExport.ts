@@ -16,56 +16,69 @@ export const exportExcel = async ({
   data,
 }: ExportExcelParams) => {
   try {
-    if (!data?.length) {
-      throw new Error("No data available");
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error("No data available for export.");
     }
 
-    const worksheetData = [];
+    console.log("========== EXCEL EXPORT ==========");
+    console.log("Data:", data);
 
+    const safeFileName = fileName.replace(/[^\w-]/g, "_");
+
+    // Create worksheet from JSON
+    const ws = XLSX.utils.json_to_sheet(data);
+
+    // Add title if provided
     if (title) {
-      worksheetData.push([title]);
-      worksheetData.push([]);
+      XLSX.utils.sheet_add_aoa(ws, [[title]], {
+        origin: "A1",
+      });
     }
 
-    const headers = Object.keys(data[0]);
+    // Verify worksheet contains data
+    console.log("Worksheet:", XLSX.utils.sheet_to_json(ws, { header: 1 }));
 
-    worksheetData.push(headers);
-
-    data.forEach((row) => {
-      worksheetData.push(headers.map((header) => row[header] ?? ""));
-    });
-
-    const ws = XLSX.utils.aoa_to_sheet(worksheetData);
-
+    // Create workbook
     const wb = XLSX.utils.book_new();
-
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
-    const excelBinary = XLSX.write(wb, {
+    // Generate Base64 Excel
+    const excelBase64 = XLSX.write(wb, {
       type: "base64",
       bookType: "xlsx",
     });
 
     const fileUri =
-      FileSystem.documentDirectory + `${fileName}_${Date.now()}.xlsx`;
+      FileSystem.documentDirectory + `${safeFileName}_${Date.now()}.xlsx`;
 
-    await FileSystem.writeAsStringAsync(fileUri, excelBinary, {
+    await FileSystem.writeAsStringAsync(fileUri, excelBase64, {
       encoding: FileSystem.EncodingType.Base64,
     });
 
+    const info = await FileSystem.getInfoAsync(fileUri);
+
+    console.log("Excel file info:", info);
+
+    if (!info.exists) {
+      throw new Error("Excel file was not created.");
+    }
+
     const canShare = await Sharing.isAvailableAsync();
 
-    if (canShare) {
-      await Sharing.shareAsync(fileUri, {
-        mimeType:
-          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        dialogTitle: fileName,
-      });
+    if (!canShare) {
+      throw new Error("Sharing is not available on this device.");
     }
+
+    await Sharing.shareAsync(fileUri, {
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      dialogTitle: safeFileName,
+      UTI: "org.openxmlformats.spreadsheetml.sheet",
+    });
 
     return fileUri;
   } catch (error) {
-    console.log("Export Excel Error:", error);
+    console.error("Excel Export Error:", error);
     throw error;
   }
 };

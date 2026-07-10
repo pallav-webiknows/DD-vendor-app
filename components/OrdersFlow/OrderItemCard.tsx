@@ -1,10 +1,9 @@
 import React, { memo } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Spacing, Radius, Typography, Colors, fontStyle } from "@/theme";
-
-import VegIcon from "@/assets/svg/veg.svg";
-import NonVegIcon from "@/assets/svg/non-veg.svg";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import OrderStatusFooter from "./OrderStatusFooter";
+import { FontAwesome6 } from "@expo/vector-icons";
 
 // =====================================================
 // Status Color Map (single source of truth)
@@ -101,13 +100,22 @@ const OrderItemCard = ({
       </View>
       <View style={styles.divider} />
       {/* ================= ITEMS ================= */}
-      {items.map((item) => (
-        <View key={item.id} style={styles.itemRow}>
+      {items.map((item, index) => (
+        <View key={`${item.id}-${index}`} style={styles.itemRow}>
           <View style={styles.itemLeft}>
             {item.type === "veg" ? (
-              <VegIcon width={20} height={20} style={styles.icon} />
+              // <VegIcon width={20} height={20} style={styles.icon} />
+              <MaterialCommunityIcons
+                name="square-circle"
+                size={16}
+                color={Colors.primary}
+              />
             ) : (
-              <NonVegIcon width={20} height={20} style={styles.icon} />
+              <FontAwesome6
+                name="caret-square-up"
+                size={16}
+                color={Colors.brandRed}
+              />
             )}
 
             <Text style={styles.itemText}>
@@ -224,7 +232,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginVertical: 4,
+    marginVertical: 2,
   },
 
   itemLeft: {
@@ -232,27 +240,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  icon: {
-    marginRight: Spacing.md,
-  },
-
   itemText: {
-    fontSize: Typography.body,
-    lineHeight: Typography.h2,
+    fontSize: 14,
     fontFamily: fontStyle.semiBold,
+    marginLeft: Spacing.sm,
   },
 
   price: {
     fontFamily: fontStyle.regular,
     color: Colors.gray800,
-    fontSize: Typography.body,
-    minWidth: 70,
+    fontSize: 14,
+    minWidth: 40,
     textAlign: "right",
   },
 
   instructions: {
     marginTop: 6,
-    fontSize: Typography.small,
+    fontSize: 12,
     color: Colors.gray600,
   },
 

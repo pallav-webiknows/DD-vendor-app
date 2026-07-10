@@ -5,6 +5,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { router } from "expo-router";
 import { Colors } from "@/theme";
+import { PrimaryButton } from "@/components/common/primaryButton";
+import { useTranslation } from "react-i18next";
 
 const MODE_CONFIG = {
   1: {
@@ -24,6 +26,7 @@ export default function SelectWorkingModeScreen() {
   const { selectedWorkingMode, setActiveModeId, activeModeId } =
     useOnboardingStore();
 
+  const { t } = useTranslation();
   const [selectedModeId, setSelectedModeId] = useState<number | null>(
     activeModeId,
   );
@@ -38,9 +41,10 @@ export default function SelectWorkingModeScreen() {
   }, [modeIds]);
 
   const handleContinue = () => {
+    console.log("Selected:", selectedModeId);
     if (!selectedModeId) return;
-
     setActiveModeId(selectedModeId);
+    console.log("Store active:", useOnboardingStore.getState().activeModeId);
 
     router.replace("/(branch)");
   };
@@ -83,14 +87,12 @@ export default function SelectWorkingModeScreen() {
             </TouchableOpacity>
           );
         })}
-
-        <TouchableOpacity
+        <PrimaryButton
+          fullWidth
+          title={t("continue")}
           disabled={!selectedModeId}
-          style={[styles.button, !selectedModeId && styles.disabledButton]}
           onPress={handleContinue}
-        >
-          <Text style={styles.buttonText}>Continue</Text>
-        </TouchableOpacity>
+        />
       </View>
     </GradientScreen>
   );

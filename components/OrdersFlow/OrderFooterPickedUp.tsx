@@ -42,52 +42,56 @@ export default function OrderFooterPickedUp({
                     resizeMode="contain"
                   />
                 </View>
+
                 <View style={{ flex: 1, justifyContent: "center" }}>
                   <Text style={styles.title}>
                     <Text style={{ fontFamily: fontStyle.semiBold }}>
-                      {delivery.name}
-                    </Text>{" "}
+                      {delivery?.name}{" "}
+                    </Text>
                     is on the way to pick up the order
                   </Text>
+
                   {/* <View
+                  style={{
+                    backgroundColor: Colors.gray100,
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: 6,
+                    marginTop: Spacing.xs,
+                    width: ms(150),
+                  }}
+                >
+                  <Text
                     style={{
-                      backgroundColor: Colors.gray100,
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      borderRadius: 6,
-                      marginTop: Spacing.xs,
-                      width: ms(150),
+                      fontSize: Typography.tiny,
+                      color: Colors.textDark,
                     }}
                   >
-                    <Text
-                      style={{
-                        fontSize: Typography.tiny,
-                        color: Colors.textDark,
-                      }}
-                    >
-                      {delivery.vehicle?.model}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: Typography.tiny,
-                        color: Colors.textDark,
-                      }}
-                    >
-                      {delivery.vehicle?.licencePlate}
-                    </Text>
-                  </View> */}
+                    {delivery.vehicle?.model}
+                  </Text>
+
+                  <Text
+                    style={{
+                      fontSize: Typography.tiny,
+                      color: Colors.textDark,
+                    }}
+                  >
+                    {delivery.vehicle?.licencePlate}
+                  </Text>
+                </View> */}
                 </View>
               </View>
             </View>
 
             <View style={styles.bottomRow}>
-              <View>
-                {/* <Pressable onPress={onTrack}>
+              {/* <View>
+                <Pressable onPress={onTrack}>
                   <Text style={styles.link}>Track his location</Text>
-                </Pressable> */}
+                </Pressable>
 
-                <Text style={styles.otp}>OTP: {otp}</Text> */}
-              </View>
+                <Text style={styles.otp}>OTP: {otp}</Text>
+              </View> */}
+
               <TouchableOpacity
                 onPress={() => callDelivery({ phone: delivery?.phone })}
                 style={styles.callBtn}
@@ -107,6 +111,7 @@ export default function OrderFooterPickedUp({
             }}
           >
             <Ionicons name="bicycle" size={24} color={Colors.darkGreen} />
+
             <Text
               style={{
                 fontFamily: fontStyle.semiBold,
@@ -172,6 +177,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 40,
     borderRadius: 10,
+    justifyContent: "flex-end",
   },
 
   callText: {

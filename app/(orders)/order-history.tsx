@@ -105,7 +105,7 @@ const OrdersHistory = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-
+  console.log(filters, "filters");
   const sheetRef = useRef<FilterBottomSheetRef>(null);
 
   useEffect(() => {
@@ -163,14 +163,12 @@ const OrdersHistory = () => {
         }
 
         if (vendorTypeId === 4) {
-          if (selectedFilters?.delivered) {
-            params.status = "delivered";
-          } else if (selectedFilters?.rejected) {
-            params.status = "rejected";
-          } else if (selectedFilters?.cancelled) {
-            params.status = "cancelled";
-          } else {
-            params.status = "delivered";
+          if (selectedFilters?.includes("delivered")) {
+            params.filter = "delivered";
+          } else if (selectedFilters?.includes("rejected")) {
+            params.filter = "rejected";
+          } else if (selectedFilters?.includes("cancelled")) {
+            params.filter = "cancelled";
           }
         } else {
           if (selectedFilters?.rejected) {
@@ -254,13 +252,11 @@ const OrdersHistory = () => {
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color={Colors.darkGreen} />
         </View>
-      ) : isHomeChef ? (
-        <HomeOrderHistoryCard orders={orders} />
       ) : (
         <FlatList
           data={orders}
           keyExtractor={(item, index) =>
-            String(item?.order_id || item?.orderId || index)
+            String(item.vendorOrderId || item.orderId || item.order_id || index)
           }
           renderItem={({ item }) =>
             HistoryCard ? <HistoryCard {...item} /> : null
