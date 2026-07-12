@@ -1,10 +1,10 @@
 import { io, Socket } from "socket.io-client";
-
 import { useOrderStore } from "@/store/orderStore";
 import { useEffect } from "react";
-import { ENV } from "@/constants/env";
+import { useAuthStore } from "@/store/auth.store";
 
 let socket: Socket | null = null;
+let currentBranchId: number | null = null;
 const normalizeStatus = (status: string) => {
   switch (status) {
     case "PLACED":
@@ -22,12 +22,16 @@ const normalizeStatus = (status: string) => {
   }
 };
 
-export const connectVendorSocket = (vendorId: string, branchId: string) => {
+export const connectVendorSocket = () => {
   if (socket?.connected) {
     console.log("🔄 Socket already connected:", socket.id);
     return socket;
   }
+  const token = useAuthStore.getState().token;
   socket = io("https://dd-backend.webiknows.cloud", {
+    auth: {
+      token: token,
+    },
     transports: ["websocket", "polling"], // ✅ BOTH transports
     upgrade: true,
     timeout: 15000,
@@ -44,90 +48,127 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
 
   socket.on("connect", () => {
     console.log("🟢 Connected:", socket?.id);
-
-    const vendorNumber = Number(vendorId);
-    const branchNumber = Number(branchId);
-
-    socket?.emit("register", {
-      userId: vendorNumber,
-      role: "vendor",
-    });
-
-    if (!branchNumber) {
-      console.warn("❌ Invalid branchId");
-      return;
+    if (currentBranchId !== null) {
+      joinBranch(currentBranchId);
     }
-
-    socket?.emit("joinBranch", {
-      branchId: branchNumber,
-    });
-
-    // 🔥 Rejoin all active orders (important for reconnect)
     const orders = useOrderStore.getState().orders;
+
     orders.forEach((order: any) => {
-      socket?.emit("joinOrder", { orderId: order.orderId });
+      joinOrder(order.orderId);
     });
   });
 
-  socket.on("disconnect", () => {
-    console.log("🔴 Vendor socket disconnected");
+  socket.on("disconnect", (reason) => {
+    console.log("🔴 Disconnected:", reason);
   });
+
   socket.on("connect_error", (err) => {
-    console.log("❌ Connect error:", err.message);
+    console.log("❌ Connect Error:", err.message);
   });
 
-  socket.on("error", (err) => {
-    console.log("❌ Socket error:", err);
-  });
-
-  socket.on("NEW_ORDER", async (order) => {
-    console.log("🆕 New order received", order);
-    useOrderStore.getState().upsertOrder(order);
-    socket?.emit("joinOrder", { orderId: order.orderId });
-  });
-
-  socket.off("DELIVERY_ASSIGNED");
-  socket.on("DELIVERY_ASSIGNED", (data) => {
-    useOrderStore.getState().updateOrderDelivery(data.orderId, data.delivery);
-  });
-
-  socket.off("STATUS_UPDATE");
-  socket.on("STATUS_UPDATE", (data) => {
-    const { orderId, status } = data;
-
-    const store = useOrderStore.getState();
-
-    const normalizedStatus = normalizeStatus(status);
-
-    console.log("📦 Status update:", orderId, normalizedStatus);
-
-    store.updateStatus(orderId, normalizedStatus);
-
-    // auto remove delivered orders after delay
-    if (normalizedStatus === "delivered") {
-      setTimeout(() => {
-        store.removeOrder(orderId);
-      }, 3000);
-    }
-  });
+  registerEvents();
 
   return socket;
 };
 
-export const disconnectVendorSocket = () => {
-  console.log("🔴 Disconnecting vendor socket...");
-
-  socket?.off("NEW_ORDER");
-  socket?.off("STATUS_UPDATE");
-  socket?.off("DELIVERY_ASSIGNED");
-
-  socket?.disconnect();
+export const disconnectSocket = () => {
+  if (!socket) return;
+  console.log("🔴 Disconnect Socket");
+  socket.removeAllListeners();
+  socket.disconnect();
   socket = null;
 };
 
-export const useSocketConnection = (vendorId: string, branchId: string) => {
+export const joinBranch = (branchId: number) => {
+  currentBranchId = branchId;
+  if (!socket?.connected) {
+    console.log("Waiting for connection...");
+    return;
+  }
+  socket.emit("joinBranch", { branchId }, (response) => {
+    if (!response.success) {
+      console.log(response.message);
+      return;
+    }
+  });
+
+  console.log("🏪 Joined Branch:", branchId);
+};
+
+export const joinOrder = (orderId: number) => {
+  if (!socket?.connected) return;
+
+  socket.emit("joinOrder", {
+    orderId,
+  });
+
+  console.log("📦 Joined Order:", orderId);
+};
+
+export const joinGroup = (groupId: number) => {
+  if (!socket?.connected) return;
+
+  socket.emit("joinGroup", {
+    groupId,
+  });
+};
+
+const registerEvents = () => {
+  if (!socket) return;
+
+  socket.off("NEW_ORDER");
+
+  socket.on("NEW_ORDER", (order) => {
+    console.log("🆕 NEW_ORDER", order);
+
+    useOrderStore.getState().upsertOrder(order);
+
+    joinOrder(order.orderId);
+  });
+
+  socket.off("STATUS_UPDATE");
+
+  socket.on("STATUS_UPDATE", (data) => {
+    const store = useOrderStore.getState();
+
+    const status = normalizeStatus(data.status);
+
+    console.log("📦 STATUS_UPDATE", data.orderId, status);
+
+    store.updateStatus(data.orderId, status);
+
+    if (status === "delivered") {
+      setTimeout(() => {
+        store.removeOrder(data.orderId);
+      }, 3000);
+    }
+  });
+
+  socket.off("DELIVERY_ASSIGNED");
+
+  socket.on("DELIVERY_ASSIGNED", (data) => {
+    console.log("🚚 DELIVERY_ASSIGNED");
+
+    useOrderStore.getState().updateOrderDelivery(data.orderId, data.delivery);
+  });
+
+  socket.off("REMOVE_ORDER");
+
+  socket.on("REMOVE_ORDER", ({ orderId }) => {
+    console.log("❌ REMOVE_ORDER", orderId);
+
+    useOrderStore.getState().removeOrder(orderId);
+  });
+};
+export const useSocketConnection = (branchId: string) => {
   useEffect(() => {
-    const sock = connectVendorSocket(vendorId, branchId);
-    return () => disconnectVendorSocket();
-  }, [vendorId, branchId]);
+    connectVendorSocket();
+
+    if (branchId) {
+      joinBranch(Number(branchId));
+    }
+    return () => {
+      disconnectSocket();
+    };
+  }, [branchId]);
 };

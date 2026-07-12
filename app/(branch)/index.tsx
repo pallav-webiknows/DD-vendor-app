@@ -9,6 +9,7 @@ import { vendorApi } from "@/api";
 import AppLoader from "@/components/common/AppLoader";
 import { saveBranch } from "@/utils/storage";
 import { useTranslation } from "react-i18next";
+
 /* ================= DUMMY FALLBACK ================= */
 
 const dummyBranches = [
@@ -21,7 +22,7 @@ const Index = () => {
   const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-   const { t } = useTranslation();
+  const { t } = useTranslation();
   useEffect(() => {
     const fetchBranches = async () => {
       try {

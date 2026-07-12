@@ -4,20 +4,19 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import AppLoader from "@/components/common/AppLoader";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { connectVendorSocket } from "@/service/socket";
 import { getBranch } from "@/utils/storage";
-// import { getApp } from "@react-native-firebase/app";
-// import FirebaseMessagingService from "@/service/pushNotificationService";
-// import { useNotificationStore } from "@/store/notificationStore";
-// import FCMTokenStorage from "@/utils/fcmTokenStorage";
-// import {
-//   getMessaging,
-//   setBackgroundMessageHandler,
-// } from "@react-native-firebase/messaging";
-// const messaging = getMessaging(getApp());
-// setBackgroundMessageHandler(messaging, async (remoteMessage) => {
-//   console.log("🌙 Background/Killed notification:", remoteMessage);
-// });
+import { getApp } from "@react-native-firebase/app";
+import FirebaseMessagingService from "@/service/pushNotificationService";
+import { useNotificationStore } from "@/store/notificationStore";
+import FCMTokenStorage from "@/utils/fcmTokenStorage";
+import {
+  getMessaging,
+  setBackgroundMessageHandler,
+} from "@react-native-firebase/messaging";
+const messaging = getMessaging(getApp());
+setBackgroundMessageHandler(messaging, async (remoteMessage) => {
+  console.log("🌙 Background/Killed notification:", remoteMessage);
+});
 
 export default function Index() {
   const { token, user, profileLoading, authLoading, isAuthReady } =
@@ -30,7 +29,7 @@ export default function Index() {
     activeModeId,
     setActiveModeId,
   } = useOnboardingStore();
-  // const { updateFcmToken } = useNotificationStore();
+  const { updateFcmToken } = useNotificationStore();
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
@@ -50,8 +49,6 @@ export default function Index() {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
-  const vendorId = user?.id;
-
   useEffect(() => {
     const loadBranch = async () => {
       const saved = await getBranch();
@@ -64,11 +61,6 @@ export default function Index() {
     loadBranch();
   }, []);
   console.log(selectedWorkingMode);
-  /* connect socket ONLY when both exist */
-  useEffect(() => {
-    if (!vendorId || !branchId) return;
-    connectVendorSocket(String(vendorId), String(branchId));
-  }, [vendorId, branchId]);
 
   useEffect(() => {
     const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
@@ -82,40 +74,40 @@ export default function Index() {
     }
   }, [user?.onboarding_completed, selectedWorkingMode, activeModeId]);
 
-  // useEffect(() => {
-  //   if (!token) return;
+  useEffect(() => {
+    if (!token) return;
 
-  //   const setupFCM = async () => {
-  //     console.log("🚀 Setting up FCM after login");
-  //     if (fcmInitialized) return; // 👈 move inside
+    const setupFCM = async () => {
+      console.log("🚀 Setting up FCM after login");
+      if (fcmInitialized) return; // 👈 move inside
 
-  //     const permission = await FirebaseMessagingService.requestPermission();
+      const permission = await FirebaseMessagingService.requestPermission();
 
-  //     if (!permission) {
-  //       console.log("❌ Notification permission denied");
-  //       return;
-  //     }
+      if (!permission) {
+        console.log("❌ Notification permission denied");
+        return;
+      }
 
-  //     const fcmToken = await FirebaseMessagingService.getFCMToken();
+      const fcmToken = await FirebaseMessagingService.getFCMToken();
 
-  //     if (!fcmToken) return;
-  //     console.log;
-  //     const storedToken = await FCMTokenStorage.getToken();
+      if (!fcmToken) return;
+      console.log;
+      const storedToken = await FCMTokenStorage.getToken();
 
-  //     if (!storedToken || storedToken !== fcmToken) {
-  //       await updateFcmToken({ fcm_token: fcmToken });
-  //     } else {
-  //       // 🔥 ALSO SEND if user just logged in
-  //       await updateFcmToken({ fcm_token: fcmToken });
-  //     }
-  //     FirebaseMessagingService.listenForeground();
-  //     FirebaseMessagingService.listenNotificationOpened();
-  //     FirebaseMessagingService.listenTokenRefresh();
-  //     FirebaseMessagingService.checkInitialNotification();
-  //     setFcmInitialized(true); // ✅ prevent re-run
-  //   };
-  //   setupFCM();
-  // }, [token, fcmInitialized]);
+      if (!storedToken || storedToken !== fcmToken) {
+        await updateFcmToken({ fcm_token: fcmToken });
+      } else {
+        // 🔥 ALSO SEND if user just logged in
+        await updateFcmToken({ fcm_token: fcmToken });
+      }
+      FirebaseMessagingService.listenForeground();
+      FirebaseMessagingService.listenNotificationOpened();
+      FirebaseMessagingService.listenTokenRefresh();
+      FirebaseMessagingService.checkInitialNotification();
+      setFcmInitialized(true); // ✅ prevent re-run
+    };
+    setupFCM();
+  }, [token, fcmInitialized]);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;

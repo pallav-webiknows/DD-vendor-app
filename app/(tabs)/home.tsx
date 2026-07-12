@@ -16,11 +16,12 @@ import {
 } from "@expo/vector-icons";
 import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
-import { clearBranch } from "@/utils/storage";
+import { clearBranch, getBranch } from "@/utils/storage";
 import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import { useTranslation } from "react-i18next";
 import { vendorCards } from "@/constants/vendorHomeCards";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import { connectVendorSocket, joinBranch } from "@/service/socket";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -48,6 +49,21 @@ export default function MenuInsightsScreen() {
   console.log(activeModeId, "activeModeId");
   useEffect(() => {
     getSelectedWorkingMode();
+  }, []);
+
+  useEffect(() => {
+    connectVendorSocket();
+  }, []);
+  useEffect(() => {
+    const loadBranch = async () => {
+      const saved = await getBranch();
+
+      if (saved?.id) {
+        joinBranch(saved?.id);
+      }
+    };
+
+    loadBranch();
   }, []);
   const ICON_LIBS = {
     Ionicons,
