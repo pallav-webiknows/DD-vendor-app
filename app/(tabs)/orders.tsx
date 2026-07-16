@@ -9,6 +9,7 @@ import RestaurantOrderScreen from "../(restaurantOrders)/restaurant-order-screen
 import CateringOrderScreen from "../(cateringOrders)/catering-order-screen";
 import TiffinOrdersScreen from "../(tiffinOrders)/tiffin-orders-screen";
 import HomeChefOrdersScreen from "../(homeChefOrders)/home-chef-order-screen";
+import { useOrderStore } from "@/store/orderStore";
 
 const vendorOrderScreens = {
   1: RestaurantOrderScreen,
@@ -23,6 +24,12 @@ export default function Orders() {
   useEffect(() => {
     getSelectedWorkingMode();
   }, []);
+
+  useEffect(() => {
+    if (!activeModeId) return;
+
+    useOrderStore.getState().clearAll();
+  }, [activeModeId]);
 
   const SelectedScreen = vendorOrderScreens[activeModeId];
   const menuItems = [
@@ -49,7 +56,11 @@ export default function Orders() {
     <GradientScreen>
       <CommonHeader title="Orders" menuItems={menuItems as any} />
 
-      {SelectedScreen ? <SelectedScreen /> : <FallbackScreen />}
+      {SelectedScreen ? (
+        <SelectedScreen key={activeModeId} />
+      ) : (
+        <FallbackScreen />
+      )}
     </GradientScreen>
   );
 }

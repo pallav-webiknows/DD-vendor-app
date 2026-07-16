@@ -6,7 +6,11 @@ import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 import { vendorOrderApi } from "@/api/orderFlow";
 import { useOrderStore } from "@/store/orderStore";
 
-export default function OrderFooterPreparing({ orderId, branchId }) {
+export default function OrderFooterPreparing({
+  orderId,
+  branchId,
+  refreshPending,
+}: any) {
   const [prepTime, setPrepTime] = useState(10);
 
   const handleDecision = async (decision: "accepted" | "rejected") => {
@@ -28,6 +32,7 @@ export default function OrderFooterPreparing({ orderId, branchId }) {
         isAccepted: decision,
         preparation_time: prepTime,
       });
+      await refreshPending();
     } catch (e) {
       console.log(e);
     }

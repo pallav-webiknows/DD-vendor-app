@@ -10,6 +10,7 @@ type Props = {
   preparationTime?: number;
   decisionAt?: string | null;
   createdAt?: string | null;
+  refreshPending?: () => void;
   delivery?: {
     id: number;
     name: string;
@@ -29,11 +30,18 @@ export default function OrderStatusFooter({
   decisionAt,
   delivery,
   createdAt,
+  refreshPending,
 }: Props) {
   switch (status) {
     case "pending":
     case "upcoming":
-      return <Preparing orderId={orderId} branchId={branchId} />;
+      return (
+        <Preparing
+          orderId={orderId}
+          branchId={branchId}
+          refreshPending={refreshPending}
+        />
+      );
 
     case "preparing":
       return (
@@ -44,12 +52,18 @@ export default function OrderStatusFooter({
           preparationTime={preparationTime}
           decisionAt={decisionAt}
           createdAt={createdAt}
+          refreshPending={refreshPending}
         />
       );
 
     case "ready":
       return (
-        <PickedUp orderId={orderId} branchId={branchId} delivery={delivery} />
+        <PickedUp
+          orderId={orderId}
+          branchId={branchId}
+          delivery={delivery}
+          refreshPending={refreshPending}
+        />
       );
 
     case "picked_up":

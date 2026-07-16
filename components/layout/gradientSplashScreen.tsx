@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 import { Image, StyleSheet, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -10,7 +9,7 @@ type Props = {
 
 export default function GradientSplashScreen({ onFinish }: Props) {
   const finishedRef = useRef(false);
-    const { width, height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
 
   const isTablet = width >= 768;
   useEffect(() => {
@@ -25,15 +24,11 @@ export default function GradientSplashScreen({ onFinish }: Props) {
     return () => clearTimeout(timeout);
   }, [onFinish]);
 
-  const logoSize = isTablet
-    ? ms(width * 0.50)
-    : ms(width * 0.8);
-
-
+  const logoSize = isTablet ? ms(width * 0.5) : ms(width * 0.8);
 
   return (
     <LinearGradient
-      colors={[Colors.primary, Colors.lightBackground, Colors.background]}
+      colors={[Colors.primary, Colors.lightBackground, Colors.primary]}
       locations={[0, 0.6, 1]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
@@ -41,7 +36,7 @@ export default function GradientSplashScreen({ onFinish }: Props) {
     >
       <Image
         source={require("../../assets/png/logo.webp")}
-           style={{
+        style={{
           width: logoSize,
           height: logoSize,
         }}

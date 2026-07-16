@@ -15,7 +15,7 @@ import {
 import { getBranch, saveBranch } from "@/utils/storage";
 import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 import { vendorOrderApi } from "@/api/orderFlow";
-import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
+import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 import { useHomeChefStore } from "@/store/homeChef.store";
 import HomeChefOrderCard from "@/components/OrdersFlow/HomeChefOrderFlow/HomeOrderCard";
@@ -42,7 +42,7 @@ export default function HomeChefScreen() {
         setIsOnline(!!storedBranch.isOnline);
 
         if (storedBranch.isOnline && user?.id) {
-          connectVendorSocket(String(user.id), String(storedBranch.id));
+          connectVendorSocket();
         }
       }
     };
@@ -71,9 +71,9 @@ export default function HomeChefScreen() {
       setIsOnline(online);
 
       if (online && user?.id) {
-        connectVendorSocket(String(user.id), String(updatedBranch.id));
+        connectVendorSocket();
       } else {
-        disconnectVendorSocket();
+        disconnectSocket();
       }
     } catch (error) {
       console.log("Error updating online status:", error);

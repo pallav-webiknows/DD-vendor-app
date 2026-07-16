@@ -17,7 +17,7 @@ import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 
-import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
+import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 import CateringOrderCard from "@/components/OrdersFlow/CateringOrderFlow/CateringOrderCard";
 import { useCateringStore } from "@/store/cateringStore";
@@ -174,10 +174,10 @@ export default function CateringOrderScreen() {
 
       if (online && user?.id) {
         console.log("🟢 Going ONLINE - Connecting socket...");
-        connectVendorSocket(String(user.id), String(branch.id));
+        connectVendorSocket();
       } else {
         console.log("🔴 Going OFFLINE - Disconnecting socket...");
-        disconnectVendorSocket();
+        disconnectSocket();
       }
     } catch (error) {
       console.log("Error updating online status:", error);

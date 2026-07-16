@@ -19,7 +19,7 @@ import { Colors, fontStyle, Radius, Spacing } from "@/theme";
 import { router } from "expo-router";
 import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { useOrderStore } from "@/store/orderStore";
-import { connectVendorSocket, disconnectVendorSocket } from "@/service/socket";
+import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 
 const banners = [
@@ -48,6 +48,7 @@ export default function RestaurantOrderScreen() {
   // ================================
   // FETCH ALL ORDERS (ALL STATUS)
   // ================================
+
   const fetchOrders = async (isRefresh = false) => {
     if (!branch?.id) return;
 
@@ -78,8 +79,6 @@ export default function RestaurantOrderScreen() {
       });
 
       const pending = response?.data?.data || [];
-      console.log("pending orders", pending);
-      // 🔥 IMPORTANT: map status to "upcoming"
       const formattedPending = pending.map((o: any) => ({
         ...o,
         status: "upcoming",
@@ -110,7 +109,7 @@ export default function RestaurantOrderScreen() {
         setBranch(storedBranch);
         setIsOnline(!!storedBranch.isOnline);
         if (storedBranch.isOnline && user?.id) {
-          connectVendorSocket(String(user!.id), String(storedBranch.id));
+          connectVendorSocket();
         }
       }
     };
@@ -143,11 +142,11 @@ export default function RestaurantOrderScreen() {
         console.log("🟢 Going ONLINE - Connecting socket...");
 
         if (online && user?.id && branch?.id) {
-          connectVendorSocket(String(user.id), String(branch.id));
+          connectVendorSocket();
         }
       } else {
         console.log("🔴 Going OFFLINE - Disconnecting socket...");
-        disconnectVendorSocket();
+        disconnectSocket();
       }
     } catch (error) {
       console.log("Error updating online status:", error);
@@ -192,10 +191,12 @@ export default function RestaurantOrderScreen() {
     if (!isOnline || !branch?.id) return;
     fetchOrders();
   }, [isOnline, branch?.id]);
+
   const onRefresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
-    await fetchOrders(true);
+    await Promise.all([fetchPendingOrders(), fetchOrders(true)]);
+    setRefreshing(false);
   };
   return (
     <>
@@ -318,6 +319,7 @@ export default function RestaurantOrderScreen() {
                 createdAt={order.createdAt}
                 decisionAt={order.decisionAt}
                 delivery={order.deliveryAgentDetails}
+                refreshPending={fetchPendingOrders}
               />
             ))
           ) : (
