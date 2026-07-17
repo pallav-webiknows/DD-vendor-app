@@ -12,6 +12,16 @@ import RestaurantsImg from "@/assets/png/restaurant.png";
 import TiffinImg from "@/assets/png/tiffin.png";
 import CateringImg from "@/assets/png/catering.png";
 import HomeChefImg from "@/assets/png/home_chef.png";
+import Animated, {
+  FadeInDown,
+  FadeOutUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { Ionicons } from "@expo/vector-icons";
 import {
   FlatList,
   Image,
@@ -35,6 +45,10 @@ const WORKING_MODE_IMAGES: Record<number, any> = {
 export default function OnboardStep1() {
   const [selectedVendor, setSelectedVendor] = useState<any>(null);
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+  const [showVendorChip, setShowVendorChip] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const scale = useSharedValue(1);
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ["45%", "60%"], []);
   const { width } = useWindowDimensions();
@@ -51,8 +65,7 @@ export default function OnboardStep1() {
     selectedWorkingMode,
   } = useOnboardingStore();
   const { user } = useAuthStore();
-  /* ---------------- fetch ---------------- */
-  console.log(workingModes, selectedWorkingMode);
+
   useEffect(() => {
     fetchAllWorkingModes();
     getSelectedWorkingMode();
@@ -78,14 +91,23 @@ export default function OnboardStep1() {
 
   const handleSave = async () => {
     if (!selectedVendor || !selectedOptionId) return;
-    const res = await addVendorWorking({
-      mode_id: selectedVendor.id,
-      option_id: selectedOptionId,
-    });
-    console.log("res", res);
-    // if (!res) return;
-    closeBottomSheet();
-    router.replace("/(onboarding)/onboardStep2");
+
+    try {
+      await addVendorWorking({
+        mode_id: selectedVendor.id,
+        option_id: selectedOptionId,
+      });
+
+      await getSelectedWorkingMode();
+      closeBottomSheet();
+      router.replace("/(onboarding)/onboardStep2");
+    } catch (error: any) {
+      Toast.show({
+        type: "error",
+        text1: "Unable to save working mode",
+        text2: error?.response?.data?.message ?? "Please try again.",
+      });
+    }
   };
 
   /* ---------------- loading ---------------- */
@@ -98,13 +120,25 @@ export default function OnboardStep1() {
     }, 200);
   };
   const handleCopy = async () => {
-    await Clipboard.setStringAsync(`Vendor ID: ${vendorId}`);
+    await Clipboard.setStringAsync(String(vendorId));
+
+    setCopied(true);
+
+    scale.value = withSequence(withSpring(1.15), withSpring(1));
+
     Toast.show({
       type: "success",
       text1: "Copied",
-      text2: "Vendor ID copied to clipboard",
+      text2: "Vendor ID copied successfully",
     });
+
+    setTimeout(() => {
+      setCopied(false);
+    }, 1200);
   };
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   if (workingModeLoading || selectedWorkingModeLoading) {
     return <AppLoader label="Loading..." />;
@@ -122,6 +156,35 @@ export default function OnboardStep1() {
             resizeMode="contain"
           />
         </View>
+        {vendorId && showVendorChip && (
+          <Animated.View
+            entering={FadeInDown.duration(350)}
+            exiting={FadeOutUp.duration(250)}
+            style={[styles.vendorChipContainer, animatedStyle]}
+          >
+            <Pressable style={styles.vendorChip} onPress={handleCopy}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.vendorLabel}>Vendor ID</Text>
+
+                <Text style={styles.vendorValue}>Id: {vendorId}</Text>
+              </View>
+
+              <Ionicons
+                name={copied ? "checkmark-circle" : "copy-outline"}
+                size={22}
+                color={copied ? Colors.primary : Colors.gray700}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => setShowVendorChip(false)}
+              hitSlop={10}
+              style={styles.closeChip}
+            >
+              <Ionicons name="close" size={14} color={Colors.gray500} />
+            </Pressable>
+          </Animated.View>
+        )}
         <View>
           <FlatList
             data={workingModes?.data ?? []}
@@ -153,19 +216,6 @@ export default function OnboardStep1() {
               </Pressable>
             )}
           />
-          {vendorId && (
-            <View style={styles.vendorIdContainer}>
-              <Text style={styles.vendorIdText}>Vendor ID: {vendorId}</Text>
-
-              <Pressable onPress={handleCopy} style={styles.copyButton}>
-                <MaterialIcons
-                  name="content-copy"
-                  size={16}
-                  color={Colors.darkGreen}
-                />
-              </Pressable>
-            </View>
-          )}
         </View>
       </View>
 
@@ -396,5 +446,65 @@ const styles = StyleSheet.create({
     color: Colors.gray500,
     fontSize: 16,
     marginBottom: 20,
+  },
+
+  vendorChipContainer: {
+    position: "absolute",
+    top: 55,
+    right: 18,
+    zIndex: 999,
+  },
+
+  vendorChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFFEE",
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minWidth: 145,
+
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    elevation: 8,
+
+    borderWidth: 1,
+    borderColor: Colors.gray100,
+  },
+
+  vendorLabel: {
+    fontSize: 10,
+    color: Colors.gray500,
+    fontFamily: fontStyle.medium,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+
+  vendorValue: {
+    marginTop: 2,
+    fontSize: 14,
+    color: Colors.darkGreen,
+    fontFamily: fontStyle.bold,
+  },
+
+  closeChip: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+
+    backgroundColor: Colors.textLight,
+
+    justifyContent: "center",
+    alignItems: "center",
   },
 });

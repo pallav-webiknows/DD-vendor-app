@@ -56,4 +56,6 @@ export const onboardApi = {
   add_vendor_MenuSetup: (payload: FormData) =>
     uploadApi.post(ENDPOINTS.VENDOR_ONBOARD.ADD_MENU_INFO, payload),
   get_vendor_MenuSetup: () => api.get(ENDPOINTS.VENDOR_ONBOARD.GET_MENU_INFO),
+  delete_vendor_onboard_data: (id: number) =>
+    api.delete(ENDPOINTS.VENDOR_ONBOARD.DELETE_ONBOARD_DATA(id)),
 };

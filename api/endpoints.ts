@@ -21,17 +21,17 @@ export const ENDPOINTS = {
     ADD_LEGAL_DOC: `${vendorApi}/legal-documentation`,
     ADD_PAYMENT_DETAILS: `${vendorApi}/bank-payment-setup`,
     ADD_BRANDING_DETAILS: `${vendorApi}/branding`,
-
     ADD_MPIN: `${vendorApi}/satup-mpin`,
     GET_BUSINESS_INFO: `${vendorApi}/business-information`,
     GET_MENU_INFO: `${vendorApi}/menu-setup`,
     GET_BRANCH_DETAILS: `${vendorApi}/branches`,
-
     GET_LEGAL_DOC: `${vendorApi}/legal-documentation`,
     GET_PAYMENT_DETAILS: `${vendorApi}/bank-payment`,
     GET_BRANDING_DETAILS: `${vendorApi}/branding`,
     GET_MPIN_DETAILS: `${vendorApi}/mpin-status`,
     GET_ONBOARD_STATUS: `${vendorApi}/onboarding-status`,
+    DELETE_ONBOARD_DATA: (id: number) =>
+      `${vendorApi}/remove-onboarding-steps/${id}`,
   },
   ALL_WORKING_MODE: {
     GET_MAIN_WORKING_OPTION: `/working-modes`,

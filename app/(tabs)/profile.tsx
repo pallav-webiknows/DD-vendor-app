@@ -44,7 +44,7 @@ const ProfileScreen = () => {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-
+  console.log(businessData);
   const NUM_COLUMNS = 4;
   const SPACING = scale(12);
   const PADDING = scale(16);
@@ -135,13 +135,20 @@ const ProfileScreen = () => {
       {/* Profile Card */}
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
-          <Text style={styles.greeting}>
-            {t("hello_user", {
-              name:
-                businessData?.data?.businessInfo?.owner_full_name ||
-                "DearDabba",
-            })}
-          </Text>
+          <View>
+            <Text style={styles.greeting}>
+              {t("hello_user", {
+                name:
+                  businessData?.data?.businessInfo?.owner_full_name ||
+                  "DearDabba",
+              })}
+            </Text>
+            <Text
+              style={{ color: Colors.gray600, fontFamily: fontStyle.regular }}
+            >
+              Vendor Id: {businessData?.data?.businessInfo?.id || "Loading..."}
+            </Text>
+          </View>
           <TouchableOpacity
             activeOpacity={0.85}
             style={styles.pointsContainer}
@@ -253,7 +260,7 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    fontSize: moderateScale(17),
+    fontSize: moderateScale(18),
     fontFamily: fontStyle.semiBold,
     color: "#111827",
   },

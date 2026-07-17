@@ -9,6 +9,16 @@ import {
   Image,
   ImageSourcePropType,
 } from "react-native";
+import { ms } from "react-native-size-matters";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from "react-native-reanimated";
+import { useEffect } from "react";
 
 interface Props {
   visible: boolean;
@@ -33,6 +43,28 @@ const ConfirmModal = ({
   onConfirm,
   onCancel,
 }: Props) => {
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (visible) {
+      scale.value = withRepeat(
+        withSequence(
+          withTiming(1.08, { duration: 120 }),
+          withTiming(1, { duration: 120 }),
+          withTiming(1.08, { duration: 120 }),
+          withTiming(1, { duration: 600 }),
+        ),
+        -1,
+        false,
+      );
+    } else {
+      scale.value = 1;
+    }
+  }, [visible]);
+
+  const imageAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
   return (
     <Modal
       visible={visible}
@@ -44,7 +76,11 @@ const ConfirmModal = ({
         <View style={styles.card}>
           {/* Image */}
           {image && (
-            <Image source={image} style={styles.image} resizeMode="contain" />
+            <Animated.Image
+              source={image}
+              resizeMode="contain"
+              style={[styles.image, imageAnimatedStyle]}
+            />
           )}
 
           {/* Title */}
@@ -91,8 +127,8 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   image: {
-    width: 120,
-    height: 120,
+    width: ms(120),
+    height: ms(120),
     marginBottom: 10,
   },
   title: {

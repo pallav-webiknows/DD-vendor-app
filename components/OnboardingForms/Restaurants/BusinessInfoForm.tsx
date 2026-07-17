@@ -126,9 +126,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       try {
         const res = await getVendorBusinessInfo();
         if (!res?.data) return;
+        const data = res?.data ?? null;
 
         const { businessInfo, addressDetails, workingDays } = res.data;
-        console.log(addressDetails);
+
         // ---------- BUSINESS INFO ----------
         setEmail((prev) => prev || businessInfo?.email || "");
         setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
@@ -137,7 +138,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         );
 
         setWhatsappNumber(businessInfo?.whatsapp_number ?? "");
-        setIsVeg(businessInfo.is_veg === 1);
+        setIsVeg((businessInfo?.is_veg ?? 1) === 1);
         // ---------- CATEGORY (OBJECT MATCH) ----------
         setBusinessCategory(
           CATEGORY_OPTIONS.find(

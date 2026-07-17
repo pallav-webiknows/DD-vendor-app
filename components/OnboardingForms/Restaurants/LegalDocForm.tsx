@@ -1,7 +1,6 @@
 import { Colors, fontStyle } from "@/theme";
 import { Alert, Image, StyleSheet, ScrollView, View, Text } from "react-native";
 import React, { useEffect, useState } from "react";
-
 import UploadButton from "@/components/common/UploadFile";
 import { SelectionItem } from "@/components/common/selections";
 import { FloatingInput } from "@/components/common/FloatingInput";
@@ -23,6 +22,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   const [tradeFile, setTradeFile] = useState<any>(null);
   const [aadhaarFile, setAadhaarFile] = useState<any>(null);
   const [hygieneFile, setHygieneFile] = useState<any>(null);
+  const [panFile, setPanFile] = useState<any>(null);
 
   const [noFssai, setNoFssai] = useState(false);
   const [needFssaiHelp, setNeedFssaiHelp] = useState(false);
@@ -96,6 +96,12 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         FileValidators.document(getFileName(file)) || validateFileSize(file);
     };
 
+    if (!panFile) {
+      e.panFile = "PAN Card image is required";
+    } else {
+      e.panFile =
+        FileValidators.image(getFileName(panFile)) || validateFileSize(panFile);
+    }
     validateDoc(tradeFile, "trade", "Trade License");
     validateDoc(hygieneFile, "hygiene", "Food Hygiene Certificate");
 
@@ -120,6 +126,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         gstin: gstin.trim(),
         noGstin,
         fssaiFile,
+        panFile,
         hygieneFile,
         tradeFile,
         aadhaarFile,
@@ -144,7 +151,11 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
   /* ================= UI ================= */
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
       {/* FSSAI */}
       <Section title="Food Safety License (FSSAI)">
         {!noFssai && (
@@ -199,7 +210,7 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           placeholder="ABCDE1234F"
           autoCapitalize="characters"
           error={errors.pan ?? undefined}
-          onChange={setPan}
+          onChange={(v) => setPan(v.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
         />
 
         <Text style={styles.helperText}>Example: ABCDE1234F</Text>
@@ -212,7 +223,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
               autoCapitalize="characters"
               editable={!noGstin}
               error={errors.gstin ?? undefined}
-              onChange={setGstin}
+              onChange={(v) =>
+                setGstin(v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+              }
             />
             <Text style={styles.helperText}>Example: 22ABCDE1234F1Z5</Text>
           </>
@@ -244,6 +257,25 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           <Preview uri={getPreviewUri(tradeFile)} file={tradeFile} />
         )}
         {errors.trade && <ErrorText msg={errors.trade} />}
+      </Section>
+
+      <Section title="Pan Card Image *">
+        <Text style={styles.hintText}>
+          Only Image Allowed (max 5 MB Allowed)*
+        </Text>
+        <UploadButton
+          fileType="image"
+          label="Upload Pan Card"
+          onPick={setPanFile}
+          bgColor={Colors.lightBackground}
+          textColor={Colors.darkGreen}
+          iconColor={Colors.darkGreen}
+          iconName="document-text-outline"
+        />
+        {getPreviewUri(panFile) && (
+          <Preview uri={getPreviewUri(panFile)} file={panFile} />
+        )}
+        {errors.panFile && <ErrorText msg={errors.panFile} />}
       </Section>
 
       <Section title="Owner ID Proof (Aadhaar)">

@@ -10,37 +10,48 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import { BACKEND_TO_UI_STEP_MAP } from "@/constants/onboardingStepMap";
 import { Colors } from "@/theme";
 
-/* ---------------- TYPES ---------------- */
-
 type OnboardingFlowProps = {
-  vendorId: number;
+  flowId: number;
 };
 
-/* ---------------- COMPONENT ---------------- */
-
-export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
-  /* ---------------- HOOKS (ALWAYS RUN) ---------------- */
-
+export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
   const router = useRouter();
 
-  const { steps, onboardingCompleted, fetchOnboardStatus, statusLoading } =
+  const { steps, onboardingCompleted, fetchOnboardStatus } =
     useOnboardingStore();
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [prevCompletedIds, setPrevCompletedIds] = useState<string[]>([]);
-  /* ---------------- RESOLVE FLOW SAFELY ---------------- */
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const flow = useMemo(() => {
-    return ONBOARDING_FLOW[vendorId as keyof typeof ONBOARDING_FLOW] ?? null;
-  }, [vendorId]);
+    return ONBOARDING_FLOW[flowId as keyof typeof ONBOARDING_FLOW] ?? null;
+  }, [flowId]);
 
   const totalSteps = flow?.steps.length ?? 0;
 
-  /* ---------------- FETCH STATUS ---------------- */
-
   useEffect(() => {
-    fetchOnboardStatus();
-  }, []);
+    let isMounted = true;
+
+    const loadStatus = async () => {
+      try {
+        setInitialLoading(true);
+        await fetchOnboardStatus();
+      } catch (error) {
+        console.error("Failed to fetch onboarding status:", error);
+      } finally {
+        if (isMounted) {
+          setInitialLoading(false);
+        }
+      }
+    };
+
+    void loadStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [fetchOnboardStatus]);
 
   const completedUiStepIds = useMemo(() => {
     if (!flow) return [];
@@ -60,32 +71,18 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
 
     if (newlyCompleted.length === 0) return;
 
-    newlyCompleted.forEach((uiStepId) => {
-      const step = flow.steps.find((s) => s.id === uiStepId);
-      if (!step || !step.points) return;
-
-      // 🎉 SHOW TOAST ONLY HERE
-      // Toast.show({
-      //   type: "success",
-      //   text1: `You earned ${step.points} points ⭐`,
-      // });
-    });
-
     setPrevCompletedIds(completedUiStepIds);
-  }, [completedUiStepIds, flow]);
-
-  /* ---------------- REDIRECT WHEN DONE ---------------- */
+  }, [completedUiStepIds, flow, prevCompletedIds]);
 
   useEffect(() => {
     if (!onboardingCompleted) return;
+
     const t = setTimeout(() => {
-      router.replace("/verify-vendor" as any);
+      router.replace("/(verifications)/verify-vendor");
     }, 0);
 
     return () => clearTimeout(t);
-  }, [onboardingCompleted]);
-
-  /* ---------------- BACKEND COMPLETED ---------------- */
+  }, [onboardingCompleted, router]);
 
   const completedIndexes = useMemo(() => {
     if (!flow) return [];
@@ -96,8 +93,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
       )
       .filter((i): i is number => i !== null);
   }, [flow, completedUiStepIds]);
-
-  /* ---------------- FIRST INCOMPLETE ---------------- */
 
   const firstIncompleteIndex = useMemo(() => {
     if (!flow) return null;
@@ -113,32 +108,45 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
     setActiveIndex(firstIncompleteIndex);
   }, [firstIncompleteIndex]);
 
-  /* ---------------- STEP SUCCESS ---------------- */
-
   const handleSuccess = async (index: number) => {
-    await fetchOnboardStatus();
+    try {
+      await fetchOnboardStatus();
 
-    setActiveIndex((prev) => {
-      const next = index + 1;
-      return flow && next < flow.steps.length ? next : null;
-    });
+      setActiveIndex((prev) => {
+        const next = index + 1;
+        return flow && next < flow.steps.length ? next : null;
+      });
+    } catch (error) {
+      console.error("Failed to refresh onboarding status:", error);
+      Toast.show({
+        type: "error",
+        text1: "Something went wrong",
+        text2: "Unable to refresh onboarding progress.",
+      });
+    }
   };
 
-  /* ---------------- GUARD UI ONLY ---------------- */
-
-  if (!flow || (statusLoading && steps.length === 0)) {
+  if (!flow) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
+        <Text>Invalid onboarding flow</Text>
       </View>
     );
   }
 
-  /* ---------------- RENDER ---------------- */
+  if (initialLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color={Colors.brandRed} />
+        <Text style={{ marginTop: 12, color: Colors.gray600 }}>
+          Loading onboarding...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
-      {/* PROGRESS */}
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <TopProgressStepper
           total={totalSteps}
@@ -146,7 +154,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
         />
       </View>
 
-      {/* STEPS */}
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
@@ -177,6 +184,7 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
                   });
                   return;
                 }
+
                 setActiveIndex((prev) => (prev === index ? null : index));
               }}
             >
@@ -196,7 +204,6 @@ export default function OnboardingFlow({ vendorId }: OnboardingFlowProps) {
                     color: Colors.gray600,
                     paddingVertical: 12,
                     textAlign: "center",
-                    justifyContent: "center",
                   }}
                 >
                   This step is already completed

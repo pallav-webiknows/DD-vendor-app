@@ -8,17 +8,15 @@ import * as SecureStore from "expo-secure-store";
 import { ms } from "react-native-size-matters";
 import i18n, { LANGUAGE_KEY } from "@/i18n";
 import { useTranslation } from "react-i18next";
-import Toast from "react-native-toast-message";
-
 type Option = {
   label: string;
   value: string;
 };
 
 export const LANGUAGES: Option[] = [
-  { label: "English (English)", value: "en" },
   { label: "मराठी (Marathi)", value: "mr" },
   { label: "हिन्दी (Hindi)", value: "hi" },
+  { label: "English (English)", value: "en" },
   { label: "தமிழ் (Tamil)", value: "ta" },
   { label: "ଓଡ଼ିଆ (Odia)", value: "or" },
 
@@ -34,12 +32,12 @@ const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState<Option | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const currentLang = i18n.language;
-    const selected =
-      LANGUAGES.find((item) => item.value === currentLang) || null;
-    setLanguage(selected);
-  }, []);
+  // useEffect(() => {
+  //   const currentLang = i18n.language;
+  //   const selected =
+  //     LANGUAGES.find((item) => item.value === currentLang) || null;
+  //   setLanguage(selected);
+  // }, []);
 
   const handleProceed = async () => {
     if (!language) return;
@@ -112,12 +110,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logo: {
-    width: ms(300),
-    height: ms(300),
+    width: ms(340),
+    height: ms(340),
   },
   dropdownContainer: {
     width: "100%",
-    maxWidth: 400,
+    maxWidth: 360,
+    marginTop: 40,
   },
   bottomButton: {
     position: "absolute",

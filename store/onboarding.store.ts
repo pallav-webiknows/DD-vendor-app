@@ -73,6 +73,7 @@ interface OnboardingState {
   addVendorBranches: (branches: VendorBranch[]) => Promise<void>;
   getVendorBranches: () => Promise<void>;
   deleteVendorWorkingMode: (id: number) => Promise<void>;
+  resetWorkingModeFlow: () => void;
   legalDocsCompleted: boolean;
 
   addVendorLegalDocs: (payload: {
@@ -84,6 +85,7 @@ interface OnboardingState {
     fssaiFile?: any;
     hygieneFile?: any;
     tradeFile?: any;
+    panFile?: any;
     aadhaarFile?: any;
   }) => Promise<void>;
 
@@ -105,26 +107,6 @@ const appendFileIfExists = (formData: FormData, key: string, file?: any) => {
     name: asset.name || asset.fileName || "document.jpg",
     type: asset.mimeType || asset.type || "application/octet-stream",
   } as any);
-};
-
-const appendMultipleFiles = (
-  formData: FormData,
-  key: string,
-  files?: any[],
-) => {
-  if (!files?.length) return;
-
-  files.forEach((file) => {
-    const asset = file?.assets?.[0] ?? file;
-
-    if (!asset?.uri) return;
-
-    formData.append(key, {
-      uri: asset.uri,
-      name: asset.fileName || asset.name || "image.jpg",
-      type: asset.type || asset.mimeType || "image/jpeg",
-    } as any);
-  });
 };
 
 export const useOnboardingStore = create<OnboardingState>()(
@@ -187,15 +169,11 @@ export const useOnboardingStore = create<OnboardingState>()(
         try {
           set({ selectedWorkingModeLoading: true });
 
-          const modes =
-            (await onboardApi.getSelectedWorkingMode()).data?.data ?? [];
-
+          const response = await onboardApi.getSelectedWorkingMode();
+          const modes = response.data?.data ?? [];
           const availableModeIds = modes?.[0]?.mode_id ?? [];
-
           const currentMode = get().activeModeId;
-
           let nextActiveMode = currentMode;
-
           // Only auto-select if there's exactly one mode
           if (availableModeIds.length === 1) {
             nextActiveMode = availableModeIds[0];
@@ -374,6 +352,7 @@ export const useOnboardingStore = create<OnboardingState>()(
         noFssai,
         needFssaiHelp,
         fssaiFile,
+        panFile,
         hygieneFile,
         tradeFile,
         aadhaarFile,
@@ -398,6 +377,7 @@ export const useOnboardingStore = create<OnboardingState>()(
 
           appendFileIfExists(formData, "trade_license", tradeFile);
           appendFileIfExists(formData, "owner_id_proof", aadhaarFile);
+          appendFileIfExists(formData, "pan_number_image", panFile);
           appendFileIfExists(formData, "basic_food_hygiene_cert", hygieneFile);
 
           const res = await onboardApi.add_vendor_legal_docs(formData);
@@ -520,13 +500,7 @@ export const useOnboardingStore = create<OnboardingState>()(
 
           await onboardApi.delete_vendor_workingMode(id);
 
-          // 🔥 RESET ONLY WORKING-MODE RELATED STATE
-          set({
-            selectedWorkingMode: [],
-            onboardingCompleted: false,
-            steps: [],
-            actionLoading: false,
-          });
+          get().resetWorkingModeFlow();
         } catch (e) {
           set({ actionLoading: false });
           throw e;
@@ -607,6 +581,18 @@ export const useOnboardingStore = create<OnboardingState>()(
           legalDocsCompleted: false,
           menuSetupCompleted: false,
           activeModeId: null,
+        }),
+      resetWorkingModeFlow: () =>
+        set({
+          selectedWorkingMode: [],
+          activeModeId: null,
+          onboardingCompleted: false,
+          steps: [],
+          branches: [],
+          brandingLogo: null,
+          brandingCompleted: false,
+          legalDocsCompleted: false,
+          menuSetupCompleted: false,
         }),
     }),
     {

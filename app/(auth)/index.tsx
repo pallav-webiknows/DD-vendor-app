@@ -2,9 +2,7 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import { OtpInput } from "@/components/common/OtpInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import GradientScreen from "@/components/layout/ScreenLayout";
-import BottomDrawer from "@/components/ui/BottomDrawer";
 import { useField } from "@/hooks/useFields";
-
 import { useAuthStore } from "@/store/auth.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
@@ -12,48 +10,102 @@ import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
 
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dimensions,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-
+import { ms } from "react-native-size-matters";
 import Toast from "react-native-toast-message";
 
-type PhoneLoginStep = "PHONE" | "OTP" | "TERMS";
+type PhoneLoginStep = "PHONE" | "OTP";
 
 const OTP_TIMER = 60;
-const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
+const { width, height } = Dimensions.get("window");
+
+const isSmallDevice = height < 700;
+const horizontalPadding = width < 360 ? 12 : 16;
+const cardRadius = width < 360 ? 28 : 36;
+
+const OtpBasedLoginForm = ({
+  setIsMpinLogin,
+}: {
+  setIsMpinLogin: (value: boolean) => void;
+}) => {
   const phone = useField();
   const { t } = useTranslation();
   const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
   const [step, setStep] = useState<PhoneLoginStep>("PHONE");
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
-  const isPhoneValid = phone.value.length === 10;
-  const { sendOtp, authLoading, verifyOtp } = useAuthStore();
-  const isOtpComplete = otp.every((d) => d !== "");
   const [token, setToken] = useState<string | null>(null);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+
+  const { sendOtp, authLoading, verifyOtp } = useAuthStore();
+
+  const isPhoneValid = phone.value.trim().length === 10;
+  const isOtpComplete = otp.every((d) => d !== "");
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const loadToken = async () => {
-      const t = await fcmTokenStorage.getToken();
-      setToken(t);
+      const savedToken = await fcmTokenStorage.getToken();
+      setToken(savedToken);
     };
-
     loadToken();
   }, []);
+
+  const clearOtpTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const startOtpTimer = useCallback(() => {
+    clearOtpTimer();
+    setTimer(OTP_TIMER);
+    setCanResend(false);
+
+    timerRef.current = setInterval(() => {
+      setTimer((prev) => {
+        if (prev <= 1) {
+          clearOtpTimer();
+          setCanResend(true);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }, [clearOtpTimer]);
+
+  useEffect(() => {
+    return () => clearOtpTimer();
+  }, [clearOtpTimer]);
+
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
+
     try {
-      await sendOtp(phone.value);
+      await sendOtp(phone.value.trim());
+
       Toast.show({
         type: "success",
         text1: "OTP Sent",
@@ -61,87 +113,90 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
         visibilityTime: 2500,
       });
 
+      setOtp(Array(6).fill(""));
       setStep("OTP");
       startOtpTimer();
-    } catch (e) {
-      console.log(e);
-      Toast.show({
-        type: "error",
-        text1: "Failed to send OTP",
-        text2: `${e}` || "Please Try again.",
-        visibilityTime: 2500,
-      });
-    }
-  };
-  const handleVerifyOtp = async () => {
-    if (!isOtpComplete) return;
-
-    try {
-      await verifyOtp({
-        phone: phone.value,
-        otp: otp.join(""),
-        fcm_token: token ?? "",
-      });
-      Toast.show({
-        type: "success",
-        text1: "Login Successful",
-        text2: "Welcome back 👋",
-        visibilityTime: 2500,
-      });
-      router.replace("/_redirect");
     } catch (e: any) {
       Toast.show({
         type: "error",
-        text1: "Invalid OTP",
-        text2: e?.response?.data?.message || "Please enter correct OTP",
+        text1: "Failed to send OTP",
+        text2: e?.response?.data?.message || "Please try again.",
         visibilityTime: 2500,
       });
     }
   };
 
-  useEffect(() => {
-    if (isOtpComplete) {
-      handleVerifyOtp();
-    }
-  }, [otp]);
+  const handleVerifyOtp = useCallback(
+    async (customOtp?: string) => {
+      const finalOtp = customOtp ?? otp.join("");
+      if (finalOtp.length !== 6 || isVerifyingOtp) return;
 
-  useEffect(() => {
-    if (step !== "OTP") return;
+      try {
+        setIsVerifyingOtp(true);
 
-    if (timer === 0) {
-      setCanResend(true);
-      return;
-    }
+        await verifyOtp({
+          phone: phone.value.trim(),
+          otp: finalOtp,
+          fcm_token: token ?? "",
+        });
 
-    const interval = setInterval(() => {
-      setTimer((t) => t - 1);
-    }, 1000);
+        Toast.show({
+          type: "success",
+          text1: "Login Successful",
+          text2: "Welcome back 👋",
+          visibilityTime: 2500,
+        });
 
-    return () => clearInterval(interval);
-  }, [timer, step]);
+        router.replace("/_redirect");
+      } catch (e: any) {
+        Toast.show({
+          type: "error",
+          text1: "Invalid OTP",
+          text2: e?.response?.data?.message || "Please enter correct OTP",
+          visibilityTime: 2500,
+        });
+      } finally {
+        setIsVerifyingOtp(false);
+      }
+    },
+    [isVerifyingOtp, otp, phone.value, token, verifyOtp],
+  );
 
-  const startOtpTimer = () => {
-    setTimer(OTP_TIMER);
-    setCanResend(false);
-  };
+  const handleOtpChange = useCallback(
+    (value: string[]) => {
+      setOtp(value);
+
+      const finalOtp = value.join("");
+      const complete = value.every((d) => d !== "");
+
+      if (complete && finalOtp.length === 6 && !isVerifyingOtp) {
+        Keyboard.dismiss();
+        handleVerifyOtp(finalOtp);
+      }
+    },
+    [handleVerifyOtp, isVerifyingOtp],
+  );
+
   const handleResendOtp = async () => {
     if (!canResend) return;
 
     try {
-      await sendOtp(phone.value);
+      await sendOtp(phone.value.trim());
+
       Toast.show({
         type: "info",
         text1: "OTP Resent",
         text2: "Check your phone",
         visibilityTime: 2500,
       });
+
       setOtp(Array(6).fill(""));
       startOtpTimer();
     } catch (e: any) {
       Toast.show({
         type: "error",
         text1: "Resend Failed",
-        text2: "Please try again later",
+        text2: e?.response?.data?.message || "Please try again later",
         visibilityTime: 2500,
       });
     }
@@ -156,7 +211,7 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
       {step === "PHONE" && (
         <>
           <Text allowFontScaling={false} style={styles.subtitle}>
-            {t("enter_mobile_continue", { phone: maskPhone(phone.value) })}
+            {t("enter_mobile_continue")}
           </Text>
 
           <FloatingInput
@@ -168,11 +223,9 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             returnKeyType="done"
             onSubmitEditing={handleSendOTP}
             onChange={(text) => {
-              phone.setValue(text);
+              const cleaned = text.replace(/[^\d]/g, "").slice(0, 10);
+              phone.setValue(cleaned);
               if (phone.error) phone.setError(null);
-              if (text.length <= 10) {
-                if (phone.error) phone.setError(null);
-              }
             }}
             required
           />
@@ -201,7 +254,10 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
-          <OtpInput length={6} value={otp} onChange={setOtp} />
+          <View style={styles.otpBox}>
+            <OtpInput length={6} value={otp} onChange={handleOtpChange} />
+          </View>
+
           <Text allowFontScaling={false} style={styles.resendText}>
             {canResend ? (
               <Text onPress={handleResendOtp} style={styles.resendBtn}>
@@ -216,17 +272,31 @@ const OtpBasedLoginForm = ({ setIsMpinLogin }: any) => {
             <PrimaryButton
               title={t("continue")}
               fullWidth
-              loading={authLoading}
-              disabled={!isOtpComplete}
-              onPress={handleVerifyOtp}
+              loading={authLoading || isVerifyingOtp}
+              disabled={!isOtpComplete || isVerifyingOtp}
+              onPress={() => handleVerifyOtp()}
             />
 
             <PrimaryButton
               title={t("change_number")}
               fullWidth
-              onPress={() => setStep("PHONE")}
+              onPress={() => {
+                clearOtpTimer();
+                setOtp(Array(6).fill(""));
+                setStep("PHONE");
+              }}
             />
           </View>
+          <Text allowFontScaling={false} style={styles.bottomText}>
+            {t("agree_terms")}{" "}
+            <TouchableOpacity
+              onPress={() => router.push("/(auth)/termCondition")}
+            >
+              <Text allowFontScaling={false} style={styles.termCondi}>
+                {t("terms_conditions")}
+              </Text>
+            </TouchableOpacity>
+          </Text>
         </>
       )}
     </View>
@@ -262,6 +332,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         id: vendorID.trim(),
         mpin: Number(mpin.join("")),
       });
+
       Toast.show({
         type: "success",
         text1: "Login Successful",
@@ -271,15 +342,18 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
       router.replace("/_redirect");
     } catch (e: any) {
-      setError(e?.response?.data?.message || "Invalid Vendor ID or MPIN");
+      const message = e?.response?.data?.message || "Invalid Vendor ID or MPIN";
+      setError(message);
+
       Toast.show({
         type: "error",
         text1: "Login Failed",
-        text2: e?.response?.data?.message || "Invalid Vendor ID or MPIN",
+        text2: message,
         visibilityTime: 2500,
       });
     }
   };
+
   return (
     <View style={styles.loginWrapper}>
       <Text allowFontScaling={false} style={styles.title}>
@@ -289,32 +363,35 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
       <Text allowFontScaling={false} style={styles.subtitle}>
         {t("enter_vendor_mpin")}
       </Text>
+
       <FloatingInput
         label={t("vendor_id")}
         value={vendorID}
         required
         error={!isVendorValid && vendorID ? "Invalid Vendor ID" : undefined}
-        onChange={setVendorID}
-      />
-
-      <OtpInput
-        length={4}
-        value={mpin}
-        secure
-        onChange={(val) => {
-          setMpin(val);
+        onChange={(text) => {
+          setVendorID(text);
           if (error) setError(null);
         }}
       />
 
-      {error && (
-        <Text
-          allowFontScaling={false}
-          style={{ color: Colors.brandRed, marginTop: 8 }}
-        >
+      <View style={styles.otpBox}>
+        <OtpInput
+          length={4}
+          value={mpin}
+          secure
+          onChange={(val) => {
+            setMpin(val);
+            if (error) setError(null);
+          }}
+        />
+      </View>
+
+      {error ? (
+        <Text allowFontScaling={false} style={styles.errorText}>
           {error}
         </Text>
-      )}
+      ) : null}
 
       <View style={styles.buttonGroup}>
         <PrimaryButton
@@ -337,57 +414,125 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
 const Index = () => {
   const [isMpinLogin, setIsMpinLogin] = useState(false);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const { t } = useTranslation();
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, () =>
+      setIsKeyboardVisible(true),
+    );
+    const hideSub = Keyboard.addListener(hideEvent, () =>
+      setIsKeyboardVisible(false),
+    );
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const cardMinHeight = useMemo(() => {
+    if (isKeyboardVisible) return height * 0.76;
+    if (isMpinLogin) return Math.max(500, height * 0.52);
+    return Math.max(420, height * 0.46);
+  }, [isKeyboardVisible, isMpinLogin]);
 
   return (
     <GradientScreen>
-      {/* Header */}
-      <View style={styles.header}>
-        <Image
-          source={require("@/assets/png/AppLogo.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-      </View>
+      <Pressable style={styles.flex} onPress={Keyboard.dismiss}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <View style={styles.container}>
+            <View
+              style={[
+                styles.header,
+                {
+                  opacity: isKeyboardVisible ? 0 : 1,
+                  height: isKeyboardVisible ? 0 : undefined,
+                },
+              ]}
+            >
+              <Image
+                source={require("@/assets/png/logo.webp")}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </View>
 
-      {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={isMpinLogin ? 0.65 : 0.6}>
-        {isMpinLogin ? (
-          <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
-        ) : (
-          <OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />
-        )}
-
-        <Text allowFontScaling={false} style={styles.bottomText}>
-          {t("agree_terms")}
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/termCondition")}
-          >
-            <Text allowFontScaling={false} style={styles.termCondi}>
-              {t("terms_conditions")}
-            </Text>
-          </TouchableOpacity>
-        </Text>
-      </BottomDrawer>
+            <View
+              style={[
+                styles.bottomCard,
+                {
+                  minHeight: cardMinHeight,
+                  paddingHorizontal: horizontalPadding,
+                  marginTop: isKeyboardVisible ? (isSmallDevice ? 40 : 120) : 0,
+                },
+              ]}
+            >
+              <ScrollView
+                contentContainerStyle={styles.cardScrollContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode={
+                  Platform.OS === "ios" ? "interactive" : "on-drag"
+                }
+              >
+                {isMpinLogin ? (
+                  <MPINBasedLoginForm onBack={() => setIsMpinLogin(false)} />
+                ) : (
+                  <OtpBasedLoginForm setIsMpinLogin={setIsMpinLogin} />
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Pressable>
     </GradientScreen>
   );
 };
 
 export default Index;
-const { width } = Dimensions.get("window");
+
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+
+  container: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+
   header: {
-    paddingTop: 40,
-    paddingBottom: 20,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
+
   logo: {
-    width: Math.min(width * 0.6, 340),
-    height: Math.min(width * 0.6, 340),
+    width: ms(300),
+    height: ms(300),
   },
 
-  /* Form */
+  bottomCard: {
+    backgroundColor: Colors.textLight,
+    borderTopLeftRadius: cardRadius,
+    borderTopRightRadius: cardRadius,
+    paddingTop: 14,
+  },
+
+  cardScrollContent: {
+    flexGrow: 1,
+    paddingBottom: 12,
+  },
+
   loginWrapper: {
     width: "100%",
     maxWidth: 420,
@@ -397,50 +542,74 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: Typography.h1,
+    fontSize: Math.min(Typography.h1, 30),
     color: Colors.textDark,
     fontFamily: fontStyle.bold,
     textTransform: "capitalize",
+    textAlign: "center",
   },
 
   subtitle: {
     fontSize: Typography.body,
     color: Colors.gray600,
-    marginTop: 6,
+    marginTop: 8,
+    marginBottom: 18,
     fontFamily: fontStyle.semiBold,
+    textAlign: "center",
+    lineHeight: 22,
+    paddingHorizontal: 6,
+  },
+
+  otpBox: {
+    width: "100%",
+    alignItems: "center",
+    marginTop: 8,
   },
 
   buttonGroup: {
-    marginTop: 18,
-    gap: 14,
+    marginTop: 20,
+    gap: 12,
     width: "100%",
   },
 
-  /* Terms */
   bottomText: {
     fontSize: Typography.small,
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
     textAlign: "center",
+    marginTop: 18,
+    lineHeight: 20,
     textTransform: "capitalize",
+    alignSelf: "center",
+    maxWidth: 360,
   },
 
   termCondi: {
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.body,
-    paddingVertical: 10,
+    fontSize: Typography.small,
   },
+
   resendText: {
-    marginTop: 12,
+    marginTop: 14,
     fontSize: 14,
-    color: Colors.brandRed,
+    color: Colors.gray600,
     fontFamily: fontStyle.medium,
+    textAlign: "center",
   },
 
   resendBtn: {
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
+  },
+
+  errorText: {
+    color: Colors.brandRed,
+    marginTop: 10,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
+    textAlign: "center",
+    width: "100%",
   },
 });

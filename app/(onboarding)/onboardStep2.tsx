@@ -2,10 +2,14 @@ import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import OnboardingFlow from "@/components/OnboardingForms/OnboardingFlow";
 import { useOnboardingStore } from "@/store/onboarding.store";
-import { useEffect, useMemo, useCallback } from "react";
-import { ActivityIndicator, View, Alert } from "react-native";
+import { useEffect, useMemo, useCallback, useState } from "react";
+import { ActivityIndicator, View, Alert, Text } from "react-native";
 import { Colors } from "@/theme";
 import { router } from "expo-router";
+import ConfirmModal from "@/components/ui/ConfirmModel";
+import { onboardApi } from "@/api";
+import { useAuthStore } from "@/store/auth.store";
+import Toast from "react-native-toast-message";
 
 export default function OnboardStep2() {
   const {
@@ -13,8 +17,11 @@ export default function OnboardStep2() {
     getSelectedWorkingMode,
     selectedWorkingModeLoading,
     deleteVendorWorkingMode,
+    activeModeId,
   } = useOnboardingStore();
-
+  const [showChangeModeModal, setShowChangeModeModal] = useState(false);
+  const { user } = useAuthStore();
+  const vendorId = user?.id;
   /* ---------------- ENSURE WORKING MODE ---------------- */
 
   useEffect(() => {
@@ -23,43 +30,64 @@ export default function OnboardStep2() {
     }
   }, []);
 
+  const handleBackPress = useCallback(() => {
+    setShowChangeModeModal(true);
+  }, []);
+
   /* ---------------- DERIVED STATE ---------------- */
 
-  const modeId = useMemo<number | null>(() => {
-    return selectedWorkingMode.length > 0
-      ? Number(selectedWorkingMode[0].mode_id)
-      : null;
+  const modeIds = useMemo<number[]>(() => {
+    const raw = selectedWorkingMode?.[0]?.mode_id;
+
+    if (Array.isArray(raw)) {
+      return raw.map((id) => Number(id)).filter((id) => !Number.isNaN(id));
+    }
+
+    if (raw != null) {
+      const n = Number(raw);
+      return Number.isNaN(n) ? [] : [n];
+    }
+
+    return [];
   }, [selectedWorkingMode]);
+
+  const modeId = useMemo<number | null>(() => {
+    if (modeIds.length === 0) return null;
+    if (modeIds.length === 1) return modeIds[0];
+    if (activeModeId && modeIds.includes(activeModeId)) return activeModeId;
+    return modeIds[0];
+  }, [modeIds, activeModeId]);
 
   /* ---------------- BACK HANDLER ---------------- */
 
-  const handleChangeWorkingMode = useCallback(() => {
-    if (!modeId) return;
+  const confirmChangeWorkingMode = useCallback(async () => {
+    if (!modeId || !vendorId) return;
+    try {
+      await Promise.all([
+        deleteVendorWorkingMode(modeId),
+        onboardApi.delete_vendor_onboard_data(vendorId),
+      ]);
+      Toast.show({
+        type: "success",
+        text1: "Working mode changed",
+        text2: "Your previous onboarding data has been removed.",
+      });
 
-    Alert.alert(
-      "Change Working Mode",
-      "This will reset your onboarding progress. Continue?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Yes, Continue",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteVendorWorkingMode(modeId);
-              router.replace("/(onboarding)/onboardStep1");
-            } catch (e) {
-              console.error("Failed to delete working mode", e);
-            }
-          },
-        },
-      ],
-    );
-  }, [modeId]);
-
+      router.replace("/(onboarding)/onboardStep1");
+    } catch (error: any) {
+      console.error("Failed to change working mode:", error);
+      Toast.show({
+        type: "error",
+        text1: "Unable to change working mode",
+        text2: error?.response?.data?.message ?? "Please try again later.",
+      });
+    } finally {
+      setShowChangeModeModal(false);
+    }
+  }, [modeId, vendorId, deleteVendorWorkingMode]);
   /* ---------------- LOADING ---------------- */
 
-  if (selectedWorkingModeLoading || !modeId) {
+  if (selectedWorkingModeLoading) {
     return (
       <GradientScreen>
         <CommonHeader showBack={false} />
@@ -67,17 +95,33 @@ export default function OnboardStep2() {
           style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
         >
           <ActivityIndicator size="large" color={Colors.primary} />
+          <Text>hhhhh</Text>
         </View>
       </GradientScreen>
     );
   }
 
+  if (!modeId) {
+    router.replace("/(onboarding)/onboardStep1");
+    return null;
+  }
   /* ---------------- READY ---------------- */
 
   return (
     <GradientScreen>
-      {/* <CommonHeader onBackPress={handleChangeWorkingMode} /> */}
-      <OnboardingFlow key={modeId} vendorId={modeId} />
+      <CommonHeader onBackPress={handleBackPress} />
+      <OnboardingFlow key={modeId} flowId={modeId} />
+      <ConfirmModal
+        visible={showChangeModeModal}
+        title="Change Working Mode?"
+        description="Changing your working mode will remove your current onboarding progress, including the details you've already entered. You'll need to complete the onboarding process again for the new working mode."
+        image={require("@/assets/images/warning.png")} // or upload/info image
+        confirmText="Change Mode"
+        cancelText="Keep It"
+        onConfirm={confirmChangeWorkingMode}
+        confirmColor={Colors.brandRed}
+        onCancel={() => setShowChangeModeModal(false)}
+      />
     </GradientScreen>
   );
 }

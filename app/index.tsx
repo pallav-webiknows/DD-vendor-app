@@ -4,7 +4,7 @@ import { useOnboardingStore } from "@/store/onboarding.store";
 import AppLoader from "@/components/common/AppLoader";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { getBranch } from "@/utils/storage";
+
 import { getApp } from "@react-native-firebase/app";
 import FirebaseMessagingService from "@/service/pushNotificationService";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -33,7 +33,7 @@ export default function Index() {
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
-  const [branchId, setBranchId] = useState<number | null>(null);
+
   const [fcmInitialized, setFcmInitialized] = useState(false);
   useEffect(() => {
     (async () => {
@@ -42,24 +42,13 @@ export default function Index() {
       setLanguageChecked(true);
     })();
   }, []);
-
   /* ---------------- PREFETCH ONBOARDING DATA ---------------- */
   useEffect(() => {
     if (token && selectedWorkingMode.length === 0) {
       getSelectedWorkingMode();
     }
   }, [token, user?.onboarding_completed, selectedWorkingMode.length]);
-  useEffect(() => {
-    const loadBranch = async () => {
-      const saved = await getBranch();
 
-      if (saved?.id) {
-        setBranchId(saved.id);
-      }
-    };
-
-    loadBranch();
-  }, []);
   console.log(selectedWorkingMode);
 
   useEffect(() => {
@@ -147,14 +136,14 @@ export default function Index() {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
     const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
+
+    console.log(selectedWorkingMode, "texzsjdh");
     if (!modeIds.length) {
       return <AppLoader label="Loading workspace..." />;
     }
     if (modeIds.length === 1) {
       return <Redirect href="/(branch)" />;
     }
-    console.log("modeIds", modeIds);
-    console.log("activeModeId", activeModeId);
     if (modeIds.length > 1) {
       if (!activeModeId || !modeIds.includes(activeModeId)) {
         return <Redirect href="/(working-mode)" />;
