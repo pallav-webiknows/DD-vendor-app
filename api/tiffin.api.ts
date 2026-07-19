@@ -48,4 +48,11 @@ export const tiffinApi = {
     user_tiffin_order_id: number;
     branch_id: number;
   }) => api.get(ENDPOINTS.TIFFIN_FLOW.TIFFIN.ORDER_DETAILS, { params }),
+
+  addItemsInPlan: (payload: any) =>
+    api.post(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.CREATE, payload),
+  addFoodItems: (payload: any) =>
+    api.post(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.ADD_FOOD_ITEM, payload),
+  getPlanItems: (id: number) =>
+    api.get(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.GETPLAN_ITEMS(id)),
 };

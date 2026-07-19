@@ -193,6 +193,11 @@ export const ENDPOINTS = {
     ITEM_TYPE: {
       CREATE: `/vendor/tiffin/item/type/create`,
     },
+    ADD_PLAN_ITEMS: {
+      CREATE: `/vendor/tiffin/planitem/create`,
+      ADD_FOOD_ITEM: `/vendor/tiffin/add-tiffin-plan-item-day-menus`,
+      GETPLAN_ITEMS: (id: number) => `/vendor/tiffin/${id}`,
+    },
 
     ORDER: {
       DECISION: `/api/vendor/order/tiffin/decision`,

@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { vendorCards } from "@/constants/vendorHomeCards";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { connectVendorSocket, joinBranch } from "@/service/socket";
+import PremiumVendorDashboard from "@/components/common/HomeAnalytic";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
@@ -93,7 +94,7 @@ export default function MenuInsightsScreen() {
           menuItems={menuItems as any}
         />
 
-        <RatingBreakdownCard
+        {/* <RatingBreakdownCard
           title={t("menu_score_good")}
           subtitle="Top restaurants in your area have a menu score of 90%"
           date="Last updated on 01/10/2004"
@@ -102,7 +103,8 @@ export default function MenuInsightsScreen() {
             { label: "Items Description", value: 85, color: "#F28C8C" },
             { label: "Menu Structure", value: 75, color: "#F2B35D" },
           ]}
-        />
+        /> */}
+        <PremiumVendorDashboard vendorType="tiffin" />
         <View style={styles.content}>
           {/* ================= ACTION GRID ================= */}
           <View style={styles.actionGrid}>

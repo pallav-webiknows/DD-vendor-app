@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -8,260 +8,510 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
+  Platform,
+  ScrollView,
 } from "react-native";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import ConfirmModal from "@/components/ui/ConfirmModel";
-import { vendorOrderApi } from "@/api/orderFlow";
 import { tiffinApi } from "@/api/tiffin.api";
 import Toast from "react-native-toast-message";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
+
+type ActionType = "pause" | "resume" | null;
+
+type PauseErrors = {
+  pauseReason?: string;
+  pauseStartDate?: string;
+  pauseEndDate?: string;
+};
+
+const formatDisplayDate = (date?: Date | null) => {
+  if (!date) return "";
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatApiDate = (date: Date) => {
+  return date.toISOString().split("T")[0];
+};
+
+const getTomorrowDate = () => {
+  const now = new Date();
+  return new Date(now.getTime() + 24 * 60 * 60 * 1000);
+};
+
+const hasValidDays = (days: any) => {
+  if (days === null || days === undefined || days === "") return false;
+  const parsed = Number(days);
+  return !Number.isNaN(parsed) && parsed > 0;
+};
+
 const TiffinOrderCard = ({ order, onRefresh }) => {
   const [showMenu, setShowMenu] = useState(false);
-
-  const [actionType, setActionType] = useState<"pause" | "resume" | null>(null);
+  const [actionType, setActionType] = useState<ActionType>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 
   const [pauseReason, setPauseReason] = useState("");
-  const [pauseTillDate, setPauseTillDate] = useState("");
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+
+  const [pauseStartDate, setPauseStartDate] = useState("");
+  const [pauseEndDate, setPauseEndDate] = useState("");
+  const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(null);
+  const [datePickerType, setDatePickerType] = useState<"start" | "end" | null>(
+    null,
+  );
+
+  const [errors, setErrors] = useState<PauseErrors>({});
+
+  const showDaysBadge = useMemo(() => hasValidDays(order?.days), [order?.days]);
+  const showOrderAction = useMemo(() => showDaysBadge, [showDaysBadge]);
+  const cardDisabled = useMemo(() => !showDaysBadge, [showDaysBadge]);
+
   const resetState = () => {
     setActionType(null);
     setSelectedOrderId(null);
     setPauseReason("");
-    setPauseTillDate("");
-    setSelectedDate(null);
+    setPauseStartDate("");
+    setPauseEndDate("");
+    setSelectedStartDate(null);
+    setSelectedEndDate(null);
+    setDatePickerType(null);
+    setErrors({});
+    setLoading(false);
   };
-  const displayDate = selectedDate
-    ? selectedDate.toLocaleDateString("en-IN")
-    : "";
-  console.log(order);
-  const today = new Date();
-  const selected = new Date(pauseTillDate);
 
-  if (selected < today) {
-    Toast.show({
-      type: "error",
-      text1: "Please select a date in the future",
+  const openPauseModal = () => {
+    setSelectedOrderId(order?.orderId);
+    setActionType("pause");
+  };
+
+  const openResumeModal = () => {
+    setSelectedOrderId(order?.orderId);
+    setActionType("resume");
+  };
+
+  const handleCardPress = () => {
+    if (cardDisabled) return;
+
+    router.push({
+      pathname: "/(tiffinOrders)/tiffin-details-screen",
+      params: {
+        orderId: order.orderId,
+      },
     });
-    return;
-  }
+  };
+
+  const validatePauseForm = () => {
+    const newErrors: PauseErrors = {};
+
+    if (!pauseReason.trim()) {
+      newErrors.pauseReason = "Please enter a reason";
+    } else if (pauseReason.trim().length < 3) {
+      newErrors.pauseReason = "Reason must be at least 3 characters";
+    }
+
+    if (!pauseStartDate) {
+      newErrors.pauseStartDate = "Please select start date";
+    }
+
+    if (!pauseEndDate) {
+      newErrors.pauseEndDate = "Please select end date";
+    }
+
+    const minStart = getTomorrowDate();
+    const start = selectedStartDate ? new Date(selectedStartDate) : null;
+    const end = selectedEndDate ? new Date(selectedEndDate) : null;
+
+    if (start && start.getTime() < minStart.getTime()) {
+      newErrors.pauseStartDate =
+        "Start date must be at least 24 hours from now";
+    }
+
+    if (start && end && end.getTime() < start.getTime()) {
+      newErrors.pauseEndDate = "End date cannot be earlier than start date";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleConfirm = async () => {
-    if (!selectedOrderId) return;
+    if (!selectedOrderId || loading) return;
 
     try {
       if (actionType === "pause") {
-        if (!pauseReason.trim()) {
-          alert("Please enter reason");
-          return;
-        }
-
-        if (!pauseTillDate.trim()) {
-          alert("Please enter pause till date");
-          return;
-        }
+        if (!validatePauseForm()) return;
 
         setLoading(true);
-
         const res = await tiffinApi.pauseSubscription({
           tiffin_order_id: selectedOrderId,
-          pause_reason: pauseReason,
-          pause_end_date: pauseTillDate,
+          pause_start_date: pauseStartDate,
+          pause_end_date: pauseEndDate,
+          pause_reason: pauseReason.trim(),
         });
+
         Toast.show({
           type: "success",
-          text1: `${res?.data.message}`,
+          text1: res?.data?.message || "Order paused successfully",
         });
       }
 
       if (actionType === "resume") {
         setLoading(true);
-
         const res = await tiffinApi.resumeSubscription({
           tiffin_order_id: selectedOrderId,
         });
+
         Toast.show({
           type: "success",
-          text1: `${res?.data.message}`,
+          text1: res?.data?.message || "Order resumed successfully",
         });
       }
+
       onRefresh?.();
-    } catch (e) {
-      console.log("Action failed", e.message);
-      alert("Something went wrong");
-    } finally {
-      setLoading(false);
       resetState();
+    } catch (e: any) {
+      Toast.show({
+        type: "error",
+        text1: e?.message || "Something went wrong",
+      });
+      setLoading(false);
     }
   };
 
-  return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.8}
-      onPress={() =>
-        router.push({
-          pathname: "/(tiffinOrders)/tiffin-details-screen",
-          params: {
-            orderId: order.orderId,
-          },
-        })
-      }
-    >
-      {/* TOP */}
-      <View style={styles.topRow}>
-        {order.days && (
-          <View style={styles.daysBadge}>
-            <Text style={styles.daysText}>{order.days} DAYS</Text>
-          </View>
-        )}
+  const handleDateChange = (event: any, date?: Date) => {
+    const currentPickerType = datePickerType;
+    setDatePickerType(null);
 
-        {/* STATUS ACTION */}
-        {order.status === "active" && (
-          <TouchableOpacity
-            onPress={() => {
-              setSelectedOrderId(order?.orderId);
-              setActionType("pause");
-            }}
-          >
-            <Text style={styles.pauseText}>
+    if (Platform.OS === "android" && event?.type === "dismissed") return;
+    if (!date || !currentPickerType) return;
+
+    const apiDate = formatApiDate(date);
+
+    if (currentPickerType === "start") {
+      setSelectedStartDate(date);
+      setPauseStartDate(apiDate);
+
+      if (errors.pauseStartDate) {
+        setErrors((prev) => ({ ...prev, pauseStartDate: undefined }));
+      }
+
+      if (selectedEndDate && selectedEndDate.getTime() < date.getTime()) {
+        setSelectedEndDate(null);
+        setPauseEndDate("");
+      }
+    }
+
+    if (currentPickerType === "end") {
+      setSelectedEndDate(date);
+      setPauseEndDate(apiDate);
+
+      if (errors.pauseEndDate) {
+        setErrors((prev) => ({ ...prev, pauseEndDate: undefined }));
+      }
+    }
+  };
+
+  const statusColor =
+    order?.status === "active"
+      ? "#16a34a"
+      : order?.status === "paused"
+        ? "#d97706"
+        : "#6b7280";
+
+  return (
+    <>
+      <TouchableOpacity
+        activeOpacity={cardDisabled ? 1 : 0.88}
+        disabled={cardDisabled}
+        onPress={handleCardPress}
+        style={[
+          styles.card,
+          cardDisabled && styles.cardDisabled,
+          order?.status === "paused" && styles.pausedCard,
+        ]}
+      >
+        <View style={styles.topRow}>
+          <View style={styles.leftTopRow}>
+            {showDaysBadge ? (
+              <View style={styles.daysBadge}>
+                <Ionicons
+                  name="calendar-clear-outline"
+                  size={12}
+                  color="#8a5a00"
+                />
+                <Text style={styles.daysText}>{order.days} DAYS</Text>
+              </View>
+            ) : null}
+
+            <View
+              style={[
+                styles.statusChip,
+                { backgroundColor: `${statusColor}15` },
+              ]}
+            >
+              <View
+                style={[styles.statusDot, { backgroundColor: statusColor }]}
+              />
+              <Text style={[styles.statusText, { color: statusColor }]}>
+                {String(order?.status || "unknown").toUpperCase()}
+              </Text>
+            </View>
+          </View>
+
+          {showOrderAction && order?.status === "active" ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={openPauseModal}
+              style={styles.actionBtn}
+            >
               <Ionicons
                 name="pause-circle-outline"
                 size={16}
-                color={Colors.brandRed}
-              />{" "}
-              Pause Order
+                color={Colors.brandRed || "#ef4444"}
+              />
+              <Text style={styles.pauseActionText}>Pause</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {showOrderAction && order?.status === "paused" ? (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={openResumeModal}
+              style={[styles.actionBtn, styles.resumeBtn]}
+            >
+              <Ionicons name="play-circle-outline" size={16} color="#16a34a" />
+              <Text style={styles.resumeActionText}>Restart</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <View style={styles.header}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={styles.title} numberOfLines={1}>
+              {order?.name}
             </Text>
-          </TouchableOpacity>
-        )}
+            <Text style={styles.orderId}>Order ID: {order?.orderId}</Text>
+          </View>
 
-        {order.status === "paused" && (
-          <TouchableOpacity
-            onPress={() => {
-              setSelectedOrderId(order?.orderId);
-              setActionType("resume");
-            }}
-          >
-            <Text style={[styles.pauseText, { color: "#16a34a" }]}>
-              ▶ Restart Order
+          {order?.mealType ? (
+            <View style={styles.typeChip}>
+              <Text style={styles.typeText}>{order.mealType}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <Ionicons name="time-outline" size={15} color="#6b7280" />
+            <Text style={styles.infoText}>
+              {order?.startDate} • {order?.endDate}
             </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+          </View>
 
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{order.name}</Text>
-        <Text style={styles.orderId}>ID: {order.orderId}</Text>
-      </View>
-
-      {/* DATE */}
-      <View style={styles.rowBetween}>
-        <Text style={styles.subText}>
-          {order.startDate} • {order.endDate}
-        </Text>
-        <Text style={styles.subText}>{order.time}</Text>
-      </View>
-
-      {/* ACTION */}
-      <View style={styles.rowBetween}>
-        <View style={styles.row}>
-          <Pressable onPress={() => setShowMenu(true)}>
-            <Text style={styles.viewMenu}>View Menu</Text>
-          </Pressable>
-
-          <View style={styles.typeChip}>
-            <Text style={styles.typeText}>{order.mealType}</Text>
+          <View style={styles.infoRow}>
+            <Ionicons name="alarm-outline" size={15} color="#6b7280" />
+            <Text style={styles.infoText}>{order?.time || "--"}</Text>
           </View>
         </View>
 
-        <Text style={styles.price}>
-          ₹{order.price} <Text style={styles.small}>for {order.people}</Text>
-        </Text>
-      </View>
+        <View style={styles.actionsRow}>
+          <Pressable
+            onPress={() => setShowMenu(true)}
+            style={styles.menuLinkWrap}
+            android_ripple={{ color: "#00000010" }}
+          >
+            <Ionicons
+              name="restaurant-outline"
+              size={15}
+              color={Colors.darkGreen}
+            />
+            <Text style={styles.viewMenu}>View Menu</Text>
+          </Pressable>
 
-      {/* DIVIDER */}
-      <View style={styles.divider} />
+          <Text style={styles.price}>
+            ₹{order?.price}{" "}
+            <Text style={styles.smallText}>for {order?.people}</Text>
+          </Text>
+        </View>
 
-      {/* FOOTER */}
-      <View style={styles.rowBetween}>
-        <Text style={styles.footerText}>
-          Ordered By <Text style={styles.highlight}>{order.customer}</Text>
-        </Text>
+        <View style={styles.divider} />
 
-        <Text style={styles.total}>₹{order.totalAmount}</Text>
-      </View>
+        <View style={styles.footer}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={styles.footerLabel}>Ordered By</Text>
+            <Text style={styles.customerNameText} numberOfLines={1}>
+              {order?.customer}
+            </Text>
+          </View>
 
-      {/* MENU MODAL */}
+          <View style={styles.totalBlock}>
+            <Text style={styles.footerLabel}>Total</Text>
+            <Text style={styles.total}>₹{order?.totalAmount}</Text>
+          </View>
+        </View>
+
+        {cardDisabled ? (
+          <View style={styles.disabledNote}>
+            <Ionicons
+              name="information-circle-outline"
+              size={14}
+              color="#9ca3af"
+            />
+            <Text style={styles.disabledNoteText}>
+              Details unavailable because no active subscribed days remain.
+            </Text>
+          </View>
+        ) : null}
+      </TouchableOpacity>
+
       <TiffinMenuModal
         visible={showMenu}
         onClose={() => setShowMenu(false)}
-        menu={order.menu}
-        title={order.name}
-        mealType={order.mealType}
+        menu={order?.menu}
+        title={order?.name}
+        mealType={order?.mealType}
       />
 
-      {/* RESUME MODAL */}
       {actionType === "resume" ? (
         <ConfirmModal
           visible={true}
-          title="Restart Order"
-          description="Do you want to resume this order?"
+          title="Restart Subscription"
+          description="Do you want to resume this subscribed order?"
           confirmText={loading ? "Processing..." : "Restart"}
           cancelText="Cancel"
           confirmColor="#16a34a"
           onCancel={resetState}
           onConfirm={handleConfirm}
         />
-      ) : actionType === "pause" ? (
-        <Modal transparent animationType="fade">
+      ) : null}
+
+      {actionType === "pause" ? (
+        <Modal transparent animationType="fade" visible={true}>
           <View style={styles.overlay}>
             <View style={styles.pauseModal}>
-              {/* TITLE */}
+              <View style={styles.modalTopIcon}>
+                <Ionicons
+                  name="pause-circle"
+                  size={34}
+                  color={Colors.brandRed || "#ef4444"}
+                />
+              </View>
+
               <Text style={styles.pauseTitle}>
-                Pause Order for{" "}
-                <Text style={styles.customerName}>{order?.customer}</Text>
+                Pause Subscription for{" "}
+                <Text style={styles.customerAccent}>{order?.customer}</Text>
               </Text>
 
-              {/* REASON */}
-              <Text style={styles.label}>Reason for Pausing the Order</Text>
-              <TextInput
-                placeholder="Enter reason"
-                value={pauseReason}
-                onChangeText={setPauseReason}
-                style={styles.inputBox}
-              />
+              <Text style={styles.pauseHint}>
+                Select a pause period. The start date must be at least 24 hours
+                from now.
+              </Text>
 
-              {/* DATE */}
-              <Text style={styles.label}>Pause till Date</Text>
-              <Pressable
-                style={styles.dateInput}
-                onPress={() => setShowDatePicker(true)}
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 4 }}
               >
-                <Text style={{ color: displayDate ? "#111" : "#9ca3af" }}>
-                  {displayDate || "Select date"}
-                </Text>
+                <Text style={styles.label}>Reason</Text>
+                <TextInput
+                  placeholder="Enter pause reason"
+                  placeholderTextColor="#9ca3af"
+                  value={pauseReason}
+                  onChangeText={(text) => {
+                    setPauseReason(text);
+                    if (errors.pauseReason) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        pauseReason: undefined,
+                      }));
+                    }
+                  }}
+                  style={[
+                    styles.inputBox,
+                    styles.textArea,
+                    errors.pauseReason && styles.inputError,
+                  ]}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                />
+                {errors.pauseReason ? (
+                  <Text style={styles.errorText}>{errors.pauseReason}</Text>
+                ) : null}
 
-                <Ionicons name="calendar-outline" size={18} color="#6b7280" />
-              </Pressable>
+                <Text style={styles.label}>Pause Start Date</Text>
+                <Pressable
+                  style={[
+                    styles.dateInput,
+                    errors.pauseStartDate && styles.inputError,
+                  ]}
+                  onPress={() => setDatePickerType("start")}
+                >
+                  <Text
+                    style={[
+                      styles.dateValue,
+                      !selectedStartDate && styles.datePlaceholder,
+                    ]}
+                  >
+                    {selectedStartDate
+                      ? formatDisplayDate(selectedStartDate)
+                      : "Select start date"}
+                  </Text>
+                  <Ionicons name="calendar-outline" size={18} color="#6b7280" />
+                </Pressable>
+                {errors.pauseStartDate ? (
+                  <Text style={styles.errorText}>{errors.pauseStartDate}</Text>
+                ) : null}
 
-              {/* ACTION BUTTONS */}
+                <Text style={styles.label}>Pause End Date</Text>
+                <Pressable
+                  style={[
+                    styles.dateInput,
+                    errors.pauseEndDate && styles.inputError,
+                  ]}
+                  onPress={() => setDatePickerType("end")}
+                >
+                  <Text
+                    style={[
+                      styles.dateValue,
+                      !selectedEndDate && styles.datePlaceholder,
+                    ]}
+                  >
+                    {selectedEndDate
+                      ? formatDisplayDate(selectedEndDate)
+                      : "Select end date"}
+                  </Text>
+                  <Ionicons name="calendar-outline" size={18} color="#6b7280" />
+                </Pressable>
+                {errors.pauseEndDate ? (
+                  <Text style={styles.errorText}>{errors.pauseEndDate}</Text>
+                ) : null}
+              </ScrollView>
+
               <View style={styles.buttonRow}>
-                <TouchableOpacity style={styles.cancelBtn} onPress={resetState}>
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={resetState}
+                  disabled={loading}
+                >
                   <Text style={styles.cancelText}>Cancel</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.pauseBtn}
+                  style={[styles.pauseBtn, loading && styles.disabledBtn]}
                   onPress={handleConfirm}
+                  disabled={loading}
                 >
                   {loading ? (
                     <ActivityIndicator color="#fff" />
                   ) : (
-                    <Text style={styles.pauseTextBtn}>Pause</Text>
+                    <Text style={styles.pauseTextBtn}>Pause Order</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -270,35 +520,31 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
         </Modal>
       ) : null}
 
-      {showDatePicker && (
+      {datePickerType ? (
         <DateTimePicker
-          value={selectedDate || new Date()}
+          value={
+            datePickerType === "start"
+              ? selectedStartDate || getTomorrowDate()
+              : selectedEndDate || selectedStartDate || getTomorrowDate()
+          }
           mode="date"
-          display="default"
-          minimumDate={new Date()}
-          onChange={(event, date) => {
-            setShowDatePicker(false);
-
-            if (date) {
-              setSelectedDate(date);
-
-              // ✅ API format
-              const apiDate = date.toISOString().split("T")[0];
-              setPauseTillDate(apiDate);
-            }
-          }}
+          display={Platform.OS === "ios" ? "spinner" : "default"}
+          minimumDate={
+            datePickerType === "start"
+              ? getTomorrowDate()
+              : selectedStartDate || getTomorrowDate()
+          }
+          onChange={handleDateChange}
         />
-      )}
-    </TouchableOpacity>
+      ) : null}
+    </>
   );
 };
 
 export default TiffinOrderCard;
 
-/* ================= MENU MODAL ================= */
-
 const TiffinMenuModal = ({ visible, onClose, menu, title, mealType }) => {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   if (!menu) return null;
 
@@ -307,46 +553,75 @@ const TiffinMenuModal = ({ visible, onClose, menu, title, mealType }) => {
       <View style={styles.overlay}>
         <View style={styles.modal}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{title}</Text>
-
-            <View style={styles.typeChip}>
-              <Text style={styles.typeText}>{mealType}</Text>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text style={styles.modalTitle} numberOfLines={1}>
+                {title}
+              </Text>
+              <Text style={styles.modalSubtitle}>Subscribed meal menu</Text>
             </View>
+
+            {mealType ? (
+              <View style={styles.typeChip}>
+                <Text style={styles.typeText}>{mealType}</Text>
+              </View>
+            ) : null}
           </View>
 
-          {menu.map((section, index) => (
-            <View key={index} style={styles.section}>
-              <Pressable
-                style={styles.sectionHeader}
-                onPress={() => setOpenIndex(openIndex === index ? null : index)}
-              >
-                <Text style={styles.sectionTitle}>• {section.title}</Text>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 4 }}
+          >
+            {menu?.length ? (
+              menu.map((section, index) => {
+                const isOpen = openIndex === index;
 
-                {section.items?.length > 0 && (
-                  <Text style={styles.arrow}>
-                    {openIndex === index ? "▲" : "▼"}
-                  </Text>
-                )}
-              </Pressable>
+                return (
+                  <View key={index} style={styles.sectionCard}>
+                    <Pressable
+                      style={styles.sectionHeader}
+                      onPress={() => setOpenIndex(isOpen ? null : index)}
+                    >
+                      <Text style={styles.sectionTitle}>
+                        {section?.title || `Section ${index + 1}`}
+                      </Text>
 
-              {openIndex === index && section.items?.length > 0 && (
-                <View style={styles.itemsContainer}>
-                  {section.items.map((item, i) => (
-                    <View key={i} style={styles.itemRow}>
-                      <Text style={styles.itemName}>{item.name}</Text>
+                      <Ionicons
+                        name={isOpen ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color="#6b7280"
+                      />
+                    </Pressable>
 
-                      {item.day && (
-                        <Text style={styles.itemDay}>{item.day}</Text>
-                      )}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
+                    {isOpen && section?.items?.length ? (
+                      <View style={styles.itemsContainer}>
+                        {section.items.map((item, i) => (
+                          <View key={i} style={styles.itemRow}>
+                            <View style={styles.bullet} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.itemName}>
+                                {item?.name || "--"}
+                              </Text>
+                              {item?.day ? (
+                                <Text style={styles.itemDay}>{item.day}</Text>
+                              ) : null}
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })
+            ) : (
+              <View style={styles.emptyMenuState}>
+                <Ionicons name="restaurant-outline" size={28} color="#9ca3af" />
+                <Text style={styles.emptyMenuText}>No menu available</Text>
+              </View>
+            )}
+          </ScrollView>
 
           <Pressable style={styles.okButton} onPress={onClose}>
-            <Text style={styles.okText}>Okay</Text>
+            <Text style={styles.okText}>Close</Text>
           </Pressable>
         </View>
       </View>
@@ -354,255 +629,422 @@ const TiffinMenuModal = ({ visible, onClose, menu, title, mealType }) => {
   );
 };
 
-/* ================= STYLES ================= */
-
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 16,
     marginVertical: 10,
-    elevation: 4,
-    gap: 10,
+    marginHorizontal: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  pausedCard: {
+    borderWidth: 1,
+    borderColor: "#f3e8c7",
+  },
+  cardDisabled: {
+    opacity: 0.72,
   },
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 8,
+    alignItems: "flex-start",
+    marginBottom: 12,
+  },
+  leftTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    flex: 1,
+    paddingRight: 8,
   },
   daysBadge: {
-    backgroundColor: "#fde68a",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#fef3c7",
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   daysText: {
     fontSize: 11,
-    fontWeight: "600",
+    color: "#8a5a00",
+    fontFamily: fontStyle.semiBold,
   },
-  pauseText: {
-    color: "#ef4444",
-    fontSize: 14,
-    fontFamily: fontStyle.regular,
+  statusChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 8,
+  },
+  statusText: {
+    fontSize: 11,
+    fontFamily: fontStyle.semiBold,
+  },
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#fef2f2",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  resumeBtn: {
+    backgroundColor: "#f0fdf4",
+  },
+  pauseActionText: {
+    color: Colors.brandRed || "#ef4444",
+    fontSize: 13,
+    fontFamily: fontStyle.semiBold,
+  },
+  resumeActionText: {
+    color: "#16a34a",
+    fontSize: 13,
+    fontFamily: fontStyle.semiBold,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 12,
   },
   title: {
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 16,
+    color: "#111827",
+    fontFamily: fontStyle.bold,
+    marginBottom: 4,
   },
   orderId: {
-    fontSize: Typography.small,
-    color: Colors.textDark,
-    fontFamily: fontStyle.semiBold,
-    textDecorationLine: "underline",
-  },
-  subText: {
     fontSize: 12,
-    color: "#6b7280",
-  },
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  viewMenu: {
-    color: Colors.darkGreen,
-    fontSize: Typography.tiny,
-    textDecorationLine: "underline",
+    color: Colors.textDark,
+    fontFamily: fontStyle.medium,
   },
   typeChip: {
     backgroundColor: Colors.green300,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginLeft: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   typeText: {
     color: Colors.darkGreen,
     fontSize: 11,
+    fontFamily: fontStyle.semiBold,
+  },
+  infoCard: {
+    backgroundColor: "#f9fafb",
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#6b7280",
+    fontFamily: fontStyle.regular,
+  },
+  actionsRow: {
+    marginTop: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 10,
+  },
+  menuLinkWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingVertical: 4,
+  },
+  viewMenu: {
+    color: Colors.darkGreen,
+    fontSize: Typography.tiny,
+    fontFamily: fontStyle.semiBold,
+    textDecorationLine: "underline",
   },
   price: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 15,
+    color: "#111827",
+    fontFamily: fontStyle.bold,
   },
-  small: {
+  smallText: {
     fontSize: 11,
     color: "#6b7280",
     fontFamily: fontStyle.regular,
   },
   divider: {
     height: 1,
-    marginVertical: 8,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    borderColor: "#dfdfdf",
+    marginVertical: 14,
+    backgroundColor: "#eef0f2",
   },
-  footerText: {
+  footer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  footerLabel: {
+    fontSize: 11,
+    color: "#9ca3af",
+    fontFamily: fontStyle.medium,
+    marginBottom: 3,
+  },
+  customerNameText: {
     fontSize: Typography.small,
-    color: "#6b7280",
-  },
-  highlight: {
     color: Colors.primary,
-    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
+  totalBlock: {
+    alignItems: "flex-end",
+  },
   total: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 16,
+    color: "#111827",
+    fontFamily: fontStyle.bold,
+  },
+  disabledNote: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#f9fafb",
+    borderRadius: 10,
+    padding: 10,
+  },
+  disabledNoteText: {
+    flex: 1,
+    fontSize: 11,
+    color: "#9ca3af",
+    fontFamily: fontStyle.medium,
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(17, 24, 39, 0.45)",
     justifyContent: "center",
     alignItems: "center",
+    padding: 18,
   },
   modal: {
-    width: "88%",
+    width: "100%",
+    maxWidth: 420,
+    maxHeight: "82%",
     backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "flex-start",
+    marginBottom: 14,
   },
   modalTitle: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 17,
+    color: "#111827",
+    fontFamily: fontStyle.bold,
   },
-  section: {
-    marginVertical: 6,
+  modalSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    color: "#6b7280",
+    fontFamily: fontStyle.regular,
+  },
+  sectionCard: {
+    backgroundColor: "#f9fafb",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
   },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
   },
   sectionTitle: {
+    flex: 1,
     fontSize: 14,
-  },
-  arrow: {
-    fontSize: 12,
-    color: "#6b7280",
+    color: "#111827",
+    fontFamily: fontStyle.semiBold,
+    paddingRight: 8,
   },
   itemsContainer: {
-    marginTop: 6,
-    paddingLeft: 10,
+    marginTop: 10,
+    gap: 10,
   },
   itemRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 4,
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  bullet: {
+    width: 7,
+    height: 7,
+    borderRadius: 10,
+    marginTop: 6,
+    backgroundColor: Colors.primary,
   },
   itemName: {
     fontSize: 13,
+    color: "#111827",
+    fontFamily: fontStyle.medium,
   },
   itemDay: {
-    fontSize: 12,
+    marginTop: 2,
+    fontSize: 11,
     color: "#6b7280",
+    fontFamily: fontStyle.regular,
+    textTransform: "capitalize",
+  },
+  emptyMenuState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 22,
+    gap: 8,
+  },
+  emptyMenuText: {
+    fontSize: 13,
+    color: "#6b7280",
+    fontFamily: fontStyle.medium,
   },
   okButton: {
-    marginTop: 16,
-    backgroundColor: "#22c55e",
-    paddingVertical: 12,
-    borderRadius: 10,
+    marginTop: 10,
+    backgroundColor: Colors.primary,
+    paddingVertical: 13,
+    borderRadius: 12,
     alignItems: "center",
   },
   okText: {
     color: "#fff",
-    fontWeight: "600",
+    fontFamily: fontStyle.semiBold,
+    fontSize: 14,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    borderRadius: 8,
-    padding: 10,
-    marginVertical: 8,
-  },
-
   pauseModal: {
-    width: "90%",
+    width: "100%",
+    maxWidth: 430,
+    maxHeight: "86%",
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 20,
   },
-
+  modalTopIcon: {
+    alignItems: "center",
+    marginBottom: 8,
+  },
   pauseTitle: {
-    fontSize: 16,
+    fontSize: 17,
     textAlign: "center",
     marginBottom: 8,
-    fontFamily: fontStyle.regular,
-  },
-
-  customerName: {
-    color: Colors.primary,
+    color: "#111827",
     fontFamily: fontStyle.semiBold,
   },
-
+  customerAccent: {
+    color: Colors.primary,
+    fontFamily: fontStyle.bold,
+  },
+  pauseHint: {
+    textAlign: "center",
+    fontSize: 12,
+    lineHeight: 18,
+    color: "#6b7280",
+    marginBottom: 14,
+    fontFamily: fontStyle.regular,
+  },
   label: {
     fontSize: 13,
-    color: "#6b7280",
+    color: "#4b5563",
     marginBottom: 6,
     marginTop: 10,
+    fontFamily: fontStyle.semiBold,
   },
-
   inputBox: {
     borderWidth: 1,
     borderColor: "#e5e7eb",
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
     backgroundColor: "#f9fafb",
+    color: "#111827",
+    fontFamily: fontStyle.regular,
   },
-
+  textArea: {
+    minHeight: 96,
+  },
   dateInput: {
     borderWidth: 1,
     borderColor: "#e5e7eb",
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
     backgroundColor: "#f9fafb",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-
+  dateValue: {
+    fontSize: 14,
+    color: "#111827",
+    fontFamily: fontStyle.medium,
+  },
+  datePlaceholder: {
+    color: "#9ca3af",
+    fontFamily: fontStyle.regular,
+  },
+  inputError: {
+    borderColor: Colors.brandRed || "#ef4444",
+  },
   buttonRow: {
     flexDirection: "row",
-    marginTop: 20,
+    marginTop: 22,
     justifyContent: "space-between",
+    gap: 10,
   },
-
   cancelBtn: {
     flex: 1,
-    backgroundColor: "#e5e7eb",
-    padding: 14,
-    borderRadius: 12,
-    marginRight: 10,
+    backgroundColor: "#eef0f2",
+    paddingVertical: 14,
+    borderRadius: 14,
     alignItems: "center",
   },
-
   pauseBtn: {
     flex: 1,
-    backgroundColor: "#ef4444",
-    padding: 14,
-    borderRadius: 12,
+    backgroundColor: Colors.brandRed || "#ef4444",
+    paddingVertical: 14,
+    borderRadius: 14,
     alignItems: "center",
   },
-
-  cancelText: {
-    fontWeight: "600",
-    color: "#111",
+  disabledBtn: {
+    opacity: 0.7,
   },
-
+  cancelText: {
+    color: "#111827",
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+  },
   pauseTextBtn: {
-    fontWeight: "600",
     color: "#fff",
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+  },
+  errorText: {
+    marginTop: 6,
+    fontSize: 12,
+    color: Colors.brandRed || "#ef4444",
+    fontFamily: fontStyle.medium,
   },
 });
