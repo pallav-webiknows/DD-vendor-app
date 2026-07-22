@@ -300,6 +300,7 @@ export default function TiffinOrdersScreen() {
               <TiffinOrderCard
                 key={`${order.id}-${order.orderId}`}
                 order={order}
+                onRefresh={onRefresh}
               />
             ))
           ) : (

@@ -452,7 +452,7 @@ const styles = StyleSheet.create({
   },
 
   pendingTab: {
-    backgroundColor: "#FFF1F1", // softer alert tone
+    backgroundColor: Colors.primary, // softer alert tone
   },
 
   disabledTab: {

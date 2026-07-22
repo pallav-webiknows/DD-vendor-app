@@ -66,7 +66,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
   const [datePickerType, setDatePickerType] = useState<"start" | "end" | null>(
     null,
   );
-
+  console.log(order.menu);
   const [errors, setErrors] = useState<PauseErrors>({});
 
   const showDaysBadge = useMemo(() => hasValidDays(order?.days), [order?.days]);
@@ -231,11 +231,7 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
         activeOpacity={cardDisabled ? 1 : 0.88}
         disabled={cardDisabled}
         onPress={handleCardPress}
-        style={[
-          styles.card,
-          cardDisabled && styles.cardDisabled,
-          order?.status === "paused" && styles.pausedCard,
-        ]}
+        style={[styles.card, order?.status === "paused" && styles.pausedCard]}
       >
         <View style={styles.topRow}>
           <View style={styles.leftTopRow}>
@@ -356,19 +352,6 @@ const TiffinOrderCard = ({ order, onRefresh }) => {
             <Text style={styles.total}>₹{order?.totalAmount}</Text>
           </View>
         </View>
-
-        {cardDisabled ? (
-          <View style={styles.disabledNote}>
-            <Ionicons
-              name="information-circle-outline"
-              size={14}
-              color="#9ca3af"
-            />
-            <Text style={styles.disabledNoteText}>
-              Details unavailable because no active subscribed days remain.
-            </Text>
-          </View>
-        ) : null}
       </TouchableOpacity>
 
       <TiffinMenuModal
@@ -669,7 +652,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef3c7",
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   daysText: {
     fontSize: 11,
@@ -682,7 +665,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   statusDot: {
     width: 8,
@@ -707,12 +690,12 @@ const styles = StyleSheet.create({
   },
   pauseActionText: {
     color: Colors.brandRed || "#ef4444",
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: fontStyle.semiBold,
   },
   resumeActionText: {
     color: "#16a34a",
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: fontStyle.semiBold,
   },
   header: {
@@ -736,12 +719,12 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.green300,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: 8,
   },
   typeText: {
     color: Colors.darkGreen,
-    fontSize: 11,
-    fontFamily: fontStyle.semiBold,
+    fontSize: 10,
+    fontFamily: fontStyle.regular,
   },
   infoCard: {
     backgroundColor: "#f9fafb",
