@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import {
   View,
   Text,
@@ -9,14 +15,22 @@ import {
   KeyboardAvoidingView,
   Switch,
   ActivityIndicator,
+  Pressable,
+  useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import ConfirmModal from "@/components/ui/ConfirmModel";
 
 import { Colors, fontStyle, Typography } from "@/theme";
 import { useAuthStore } from "@/store/auth.store";
@@ -55,6 +69,11 @@ const DAY_OPTIONS: Option[] = [
   { label: "Sunday", value: "Sunday" },
 ];
 
+const sanitizeText = (value: string) =>
+  value.replace(/\s+/g, " ").replace(/^\s+/, "");
+
+const isAllowedName = (value: string) => /^[a-zA-Z0-9\s&(),.-]+$/.test(value);
+
 const ManageTiffinMenuScreen = () => {
   const { user } = useAuthStore();
   const { fetchTiffins, tiffins, loading } = useTiffinStore();
@@ -64,7 +83,7 @@ const ManageTiffinMenuScreen = () => {
     if (user?.id) {
       fetchTiffins(user.id);
     }
-  }, [user?.id]);
+  }, [user?.id, fetchTiffins]);
 
   return (
     <GradientScreen>
@@ -80,6 +99,13 @@ const ManageTiffinMenuScreen = () => {
               activeTab === "planItems" && styles.segmentButtonActive,
             ]}
           >
+            <Ionicons
+              name="grid-outline"
+              size={16}
+              color={
+                activeTab === "planItems" ? Colors.primary : Colors.gray700
+              }
+            />
             <Text
               style={[
                 styles.segmentButtonText,
@@ -98,6 +124,13 @@ const ManageTiffinMenuScreen = () => {
               activeTab === "foodItems" && styles.segmentButtonActive,
             ]}
           >
+            <Ionicons
+              name="restaurant-outline"
+              size={16}
+              color={
+                activeTab === "foodItems" ? Colors.primary : Colors.gray700
+              }
+            />
             <Text
               style={[
                 styles.segmentButtonText,
@@ -132,12 +165,28 @@ const AddPlanItemsTab = ({
   tiffins = [],
   tiffinLoading = false,
 }: AddPlanItemsTabProps) => {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= 768;
+
+  const bottomSheetRef = useRef<BottomSheet>(null);
+  const snapPoints = useMemo(() => ["72%", "90%"], []);
+
   const [selectedTiffin, setSelectedTiffin] = useState<Option | null>(null);
+  const [planItems, setPlanItems] = useState<TiffinPlanItem[]>([]);
+  const [planItemsLoading, setPlanItemsLoading] = useState(false);
+
   const [itemName, setItemName] = useState("");
   const [itemType, setItemType] = useState("");
   const [onDayChange, setOnDayChange] = useState(false);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingItem, setEditingItem] = useState<TiffinPlanItem | null>(null);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TiffinPlanItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const tiffinOptions = useMemo(() => {
     return (tiffins || []).map((plan: any) => ({
@@ -147,180 +196,629 @@ const AddPlanItemsTab = ({
     }));
   }, [tiffins]);
 
+  const renderBackdrop = useCallback(
+    (props: any) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        opacity={0.45}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
+
+  const resetForm = useCallback(() => {
+    setItemName("");
+    setItemType("");
+    setOnDayChange(false);
+    setErrors({});
+    setIsEditMode(false);
+    setEditingItem(null);
+  }, []);
+
+  const closeSheet = useCallback(() => {
+    bottomSheetRef.current?.close();
+    setTimeout(() => {
+      resetForm();
+    }, 220);
+  }, [resetForm]);
+
+  const openAddSheet = useCallback(() => {
+    if (!selectedTiffin?.value) {
+      setErrors((prev) => ({
+        ...prev,
+        tiffin: "Please select a tiffin plan first",
+      }));
+      Toast.show({
+        type: "error",
+        text1: "Please select a tiffin plan first",
+      });
+      return;
+    }
+
+    resetForm();
+    requestAnimationFrame(() => {
+      bottomSheetRef.current?.snapToIndex(0);
+    });
+  }, [resetForm, selectedTiffin]);
+
+  const openEditSheet = useCallback((item: TiffinPlanItem) => {
+    setIsEditMode(true);
+    setEditingItem(item);
+    setItemName(item.item_name || "");
+    setItemType(item.item_type || "");
+    setOnDayChange(!!item.on_day_change);
+    setErrors({});
+
+    requestAnimationFrame(() => {
+      bottomSheetRef.current?.snapToIndex(0);
+    });
+  }, []);
+
+  const fetchPlanItems = useCallback(async (tiffinId?: number) => {
+    if (!tiffinId) {
+      setPlanItems([]);
+      return;
+    }
+
+    try {
+      setPlanItemsLoading(true);
+      const res = await tiffinApi.getPlanItems(tiffinId);
+      const list = res?.data?.data ?? [];
+      setPlanItems(Array.isArray(list) ? list : []);
+    } catch (error: any) {
+      setPlanItems([]);
+      Toast.show({
+        type: "error",
+        text1:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Failed to load plan items",
+      });
+    } finally {
+      setPlanItemsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!selectedTiffin?.value) {
+      setPlanItems([]);
+      resetForm();
+      return;
+    }
+
+    fetchPlanItems(Number(selectedTiffin.value));
+    resetForm();
+  }, [selectedTiffin, fetchPlanItems, resetForm]);
+
   const validate = () => {
     const newErrors: Record<string, string> = {};
+    const cleanName = itemName.trim();
+    const cleanType = itemType.trim();
 
     if (!selectedTiffin?.value) {
       newErrors.tiffin = "Please select a tiffin plan";
     }
 
-    if (!itemName.trim()) {
+    if (!cleanName) {
       newErrors.itemName = "Item name is required";
-    } else if (itemName.trim().length < 2) {
+    } else if (cleanName.length < 2) {
       newErrors.itemName = "Item name must be at least 2 characters";
-    } else if (itemName.trim().length > 40) {
+    } else if (cleanName.length > 40) {
       newErrors.itemName = "Item name must be under 40 characters";
+    } else if (!isAllowedName(cleanName)) {
+      newErrors.itemName =
+        "Use letters, numbers, spaces and basic symbols only";
     }
 
-    if (!itemType.trim()) {
+    if (!cleanType) {
       newErrors.itemType = "Item type is required";
-    } else if (itemType.trim().length < 2) {
+    } else if (cleanType.length < 2) {
       newErrors.itemType = "Item type must be at least 2 characters";
-    } else if (itemType.trim().length > 30) {
+    } else if (cleanType.length > 30) {
       newErrors.itemType = "Item type must be under 30 characters";
+    } else if (!isAllowedName(cleanType)) {
+      newErrors.itemType =
+        "Use letters, numbers, spaces and basic symbols only";
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const resetForm = () => {
-    setSelectedTiffin(null);
-    setItemName("");
-    setItemType("");
-    setOnDayChange(false);
-    setErrors({});
-  };
-
   const handleSubmit = async () => {
+    if (submitting) return;
     if (!validate()) return;
 
     try {
       setSubmitting(true);
 
-      const payload = {
-        tiffin_id: Number(selectedTiffin?.value),
-        item_name: itemName.trim(),
-        item_type: itemType.trim(),
-        on_day_change: onDayChange,
-      };
+      if (isEditMode && editingItem?.tiffin_plan_item_id) {
+        const payload = {
+          tiffin_plan_item_id: editingItem.tiffin_plan_item_id,
+          item_name: itemName.trim(),
+          item_type: itemType.trim(),
+          on_day_change: onDayChange,
+        };
 
-      const res = await tiffinApi.addItemsInPlan(payload);
+        const res = await tiffinApi.updatePlanItems(payload);
 
-      Toast.show({
-        type: "success",
-        text1:
-          res?.data?.message || res?.message || "Plan item added successfully",
-      });
+        Toast.show({
+          type: "success",
+          text1:
+            res?.data?.message ||
+            res?.message ||
+            "Plan item updated successfully",
+        });
+      } else {
+        const payload = {
+          tiffin_id: Number(selectedTiffin?.value),
+          item_name: itemName.trim(),
+          item_type: itemType.trim(),
+          on_day_change: onDayChange,
+        };
 
-      resetForm();
+        const res = await tiffinApi.addItemsInPlan(payload);
+
+        Toast.show({
+          type: "success",
+          text1:
+            res?.data?.message ||
+            res?.message ||
+            "Plan item added successfully",
+        });
+      }
+
+      await fetchPlanItems(Number(selectedTiffin?.value));
+      closeSheet();
     } catch (error: any) {
       Toast.show({
         type: "error",
         text1:
           error?.response?.data?.message ||
           error?.message ||
-          "Unable to add plan item",
+          (isEditMode
+            ? "Unable to update plan item"
+            : "Unable to add plan item"),
       });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const askDeleteItem = (item: TiffinPlanItem) => {
+    setDeleteTarget(item);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteItem = async () => {
+    if (!deleteTarget?.tiffin_plan_item_id || deleteLoading) return;
+
+    try {
+      setDeleteLoading(true);
+
+      const res = await tiffinApi.deletePlanItems({
+        tiffin_plan_item_id: deleteTarget.tiffin_plan_item_id,
+      });
+
+      Toast.show({
+        type: "success",
+        text1:
+          res?.data?.message ||
+          res?.message ||
+          "Plan item deleted successfully",
+      });
+
+      setShowDeleteModal(false);
+      setDeleteTarget(null);
+      await fetchPlanItems(Number(selectedTiffin?.value));
+    } catch (error: any) {
+      Toast.show({
+        type: "error",
+        text1:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Unable to delete plan item",
+      });
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+    <>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.formCard}>
-          <View style={styles.cardTopRow}>
-            <View style={styles.iconBadge}>
-              <Text style={styles.iconBadgeText}>P</Text>
+        <ScrollView
+          contentContainerStyle={styles.scrollContainer}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.formCard}>
+            <View style={styles.cardTopRow}>
+              <View style={styles.cardTopTextWrap}>
+                <Text style={styles.cardTitle}>Plan items</Text>
+                <Text style={styles.cardSubtitle}>
+                  Create reusable item slots like Sabji, Dal, Rice, Dessert, or
+                  Main Course.
+                </Text>
+              </View>
             </View>
-            <View style={styles.cardTopTextWrap}>
-              <Text style={styles.cardTitle}>Add Plan Item</Text>
-              <Text style={styles.cardSubtitle}>
-                Create a reusable plan item inside a selected tiffin plan.
-              </Text>
+
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>Tiffin Plan</Text>
+              <CommonDropdown
+                label="Select tiffin plan"
+                options={tiffinOptions}
+                value={selectedTiffin}
+                onSelect={(val: Option) => {
+                  setSelectedTiffin(val);
+                  setErrors((prev) => ({ ...prev, tiffin: null }));
+                }}
+                error={errors.tiffin}
+              />
             </View>
-          </View>
 
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionLabel}>Tiffin Plan</Text>
-            <CommonDropdown
-              label="Select tiffin plan"
-              options={tiffinOptions}
-              value={selectedTiffin}
-              onSelect={(val: Option) => {
-                setSelectedTiffin(val);
-                setErrors((prev) => ({ ...prev, tiffin: null }));
-              }}
-              error={errors.tiffin}
-            />
-          </View>
+            <View style={styles.planListHeader}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.listTitle}>Existing plan items</Text>
+                <Text style={styles.listSubtitle}>
+                  Edit details or remove items from the selected tiffin plan.
+                </Text>
+              </View>
 
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionLabel}>Item Name</Text>
-            <FloatingInput
-              label="Enter item name"
-              value={itemName}
-              onChange={(text: string) => {
-                setItemName(text);
-                if (errors.itemName) {
-                  setErrors((prev) => ({ ...prev, itemName: null }));
-                }
-              }}
-              error={errors.itemName}
-            />
-          </View>
+              <TouchableOpacity
+                activeOpacity={0.92}
+                style={[
+                  styles.addPlanBtn,
+                  (!selectedTiffin || tiffinLoading) &&
+                    styles.addPlanBtnDisabled,
+                ]}
+                onPress={openAddSheet}
+                disabled={!selectedTiffin || tiffinLoading}
+              >
+                <Ionicons name="add" size={18} color={Colors.textLight} />
+                <Text style={styles.addPlanBtnText}>Add Item</Text>
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionLabel}>Item Type</Text>
-            <FloatingInput
-              label="Enter item type"
-              value={itemType}
-              onChange={(text: string) => {
-                setItemType(text);
-                if (errors.itemType) {
-                  setErrors((prev) => ({ ...prev, itemType: null }));
-                }
-              }}
-              error={errors.itemType}
-            />
-          </View>
+            {tiffinLoading || planItemsLoading ? (
+              <View style={styles.loaderShell}>
+                <ActivityIndicator size="small" color={Colors.primary} />
+                <Text style={styles.loaderText}>Loading plan items...</Text>
+              </View>
+            ) : !selectedTiffin ? (
+              <View style={styles.emptyStateBox}>
+                <View style={styles.emptyIconWrap}>
+                  <Ionicons
+                    name="restaurant-outline"
+                    size={20}
+                    color={Colors.gray500}
+                  />
+                </View>
+                <Text style={styles.emptyStateTitle}>Select a tiffin plan</Text>
+                <Text style={styles.emptyStateText}>
+                  Choose a plan first to view and manage its plan items.
+                </Text>
+              </View>
+            ) : planItems.length === 0 ? (
+              <View style={styles.emptyStateBox}>
+                <View style={styles.emptyIconWrap}>
+                  <Ionicons
+                    name="file-tray-outline"
+                    size={20}
+                    color={Colors.gray500}
+                  />
+                </View>
+                <Text style={styles.emptyStateTitle}>No plan items yet</Text>
+                <Text style={styles.emptyStateText}>
+                  Start by adding your first plan item for this tiffin plan.
+                </Text>
+              </View>
+            ) : (
+              <View style={[styles.planItemsWrap, isTablet && { gap: 14 }]}>
+                {planItems.map((item) => {
+                  const menuPreview =
+                    item?.menus?.length > 0
+                      ? item.menus
+                          .map((menu) => `${menu.day}: ${menu.title}`)
+                          .join(" • ")
+                      : "No food mapping added yet";
 
-          <View style={styles.minimalSwitchCard}>
+                  return (
+                    <View
+                      key={item.tiffin_plan_item_id}
+                      style={styles.planItemCard}
+                    >
+                      <View style={styles.planItemTop}>
+                        <View style={{ flex: 1, paddingRight: 8 }}>
+                          <Text numberOfLines={1} style={styles.planItemName}>
+                            {item.item_name}
+                          </Text>
+                          <Text numberOfLines={1} style={styles.planItemType}>
+                            {item.item_type}
+                          </Text>
+                        </View>
+
+                        <View
+                          style={[
+                            styles.statusPill,
+                            item.on_day_change
+                              ? styles.statusPillActive
+                              : styles.statusPillMuted,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.statusPillText,
+                              item.on_day_change
+                                ? styles.statusPillTextActive
+                                : styles.statusPillTextMuted,
+                            ]}
+                          >
+                            {item.on_day_change ? "Day-wise" : "Fixed"}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {item?.menus?.length ? (
+                        <View style={styles.menuSectionWrap}>
+                          <View style={styles.menuSectionHeader}>
+                            <View style={styles.menuSectionHeaderLeft}>
+                              <Ionicons
+                                name="restaurant-outline"
+                                size={15}
+                                color={Colors.gray600}
+                              />
+                              <Text style={styles.menuSectionTitle}>
+                                Mapped Menu
+                              </Text>
+                            </View>
+
+                            <Text style={styles.menuSectionCount}>
+                              {item.menus.length} item
+                              {item.menus.length > 1 ? "s" : ""}
+                            </Text>
+                          </View>
+
+                          {Object.entries(
+                            item.menus.reduce(
+                              (acc: Record<string, any[]>, menu: any) => {
+                                if (!acc[menu.day]) acc[menu.day] = [];
+                                acc[menu.day].push(menu);
+                                return acc;
+                              },
+                              {},
+                            ),
+                          ).map(([day, menus]) => (
+                            <View key={day} style={styles.dayMenuBlock}>
+                              <View style={styles.dayMenuHeader}>
+                                <View style={styles.dayBadge}>
+                                  <Text style={styles.dayBadgeText}>{day}</Text>
+                                </View>
+
+                                <Text style={styles.dayMenuCount}>
+                                  {menus.length} option
+                                  {menus.length > 1 ? "s" : ""}
+                                </Text>
+                              </View>
+
+                              <ScrollView
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={
+                                  styles.dayMenuScrollContent
+                                }
+                                style={styles.dayMenuScroll}
+                              >
+                                {menus.map((menu: any, index: number) => (
+                                  <View
+                                    key={`${day}-${menu.menu_item_id ?? menu.title}-${index}`}
+                                    style={styles.foodChip}
+                                  >
+                                    <Ionicons
+                                      name="ellipse"
+                                      size={8}
+                                      color={Colors.primary}
+                                      style={{ marginRight: 6 }}
+                                    />
+                                    <Text
+                                      style={styles.foodChipText}
+                                      numberOfLines={1}
+                                    >
+                                      {menu.title}
+                                    </Text>
+                                  </View>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          ))}
+                        </View>
+                      ) : (
+                        <View style={styles.emptyMenuState}>
+                          <Ionicons
+                            name="information-circle-outline"
+                            size={16}
+                            color={Colors.gray500}
+                          />
+                          <Text style={styles.emptyMenuStateText}>
+                            No food mapping added yet
+                          </Text>
+                        </View>
+                      )}
+
+                      <View style={styles.planItemActions}>
+                        <TouchableOpacity
+                          activeOpacity={0.92}
+                          style={[styles.actionBtn, styles.editBtn]}
+                          onPress={() => openEditSheet(item)}
+                        >
+                          <Ionicons
+                            name="create-outline"
+                            size={16}
+                            color={Colors.primary}
+                          />
+                          <Text
+                            style={[styles.actionBtnText, styles.editBtnText]}
+                          >
+                            Edit
+                          </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          activeOpacity={0.92}
+                          style={[styles.actionBtn, styles.deleteBtn]}
+                          onPress={() => askDeleteItem(item)}
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={16}
+                            color={Colors.brandRed}
+                          />
+                          <Text
+                            style={[styles.actionBtnText, styles.deleteBtnText]}
+                          >
+                            Delete
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <BottomSheet
+        ref={bottomSheetRef}
+        index={-1}
+        snapPoints={snapPoints}
+        animateOnMount={false}
+        enablePanDownToClose
+        enableDynamicSizing={false}
+        backdropComponent={renderBackdrop}
+        onClose={resetForm}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        backgroundStyle={styles.sheetBackground}
+        handleIndicatorStyle={styles.handleIndicator}
+      >
+        <BottomSheetView style={styles.sheetInner}>
+          <View style={styles.sheetHeader}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.switchTitle}>Changes by day</Text>
-              <Text style={styles.switchSubtitle}>
-                Enable this if the plan item can have different menus on
-                different days.
+              <Text style={styles.sheetTitle}>
+                {isEditMode ? "Update plan item" : "Add plan item"}
+              </Text>
+              <Text style={styles.sheetSubtitle}>
+                {isEditMode
+                  ? "Refine the plan item details for better menu mapping."
+                  : "Create a reusable plan item inside the selected tiffin plan."}
               </Text>
             </View>
 
-            <Switch
-              value={onDayChange}
-              onValueChange={setOnDayChange}
-              trackColor={{
-                false: Colors.gray300,
-                true: Colors.primary,
-              }}
-              thumbColor={Colors.textLight}
-            />
+            <Pressable onPress={closeSheet} style={styles.sheetCloseBtn}>
+              <Ionicons name="close" size={20} color={Colors.gray700} />
+            </Pressable>
           </View>
 
-          {tiffinLoading ? (
-            <View style={styles.loaderBox}>
-              <ActivityIndicator size="small" color={Colors.primary} />
-              <Text style={styles.loaderText}>Loading tiffin plans...</Text>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 28 }}
+          >
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>Item Name</Text>
+              <FloatingInput
+                label="Enter item name"
+                value={itemName}
+                onChange={(text: string) => {
+                  const next = sanitizeText(text);
+                  setItemName(next);
+                  if (errors.itemName) {
+                    setErrors((prev) => ({ ...prev, itemName: null }));
+                  }
+                }}
+                error={errors.itemName}
+              />
             </View>
-          ) : null}
 
-          <PrimaryButton
-            fullWidth
-            title={submitting ? "Saving..." : "Add Plan Item"}
-            onPress={handleSubmit}
-            disabled={submitting || tiffinLoading}
-            style={styles.submitButton}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>Item Type</Text>
+              <FloatingInput
+                label="Enter item type"
+                value={itemType}
+                onChange={(text: string) => {
+                  const next = sanitizeText(text);
+                  setItemType(next);
+                  if (errors.itemType) {
+                    setErrors((prev) => ({ ...prev, itemType: null }));
+                  }
+                }}
+                error={errors.itemType}
+              />
+            </View>
+
+            <View style={styles.minimalSwitchCard}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.switchTitle}>Changes by day</Text>
+                <Text style={styles.switchSubtitle}>
+                  Enable this if the item can map to different food items on
+                  different days.
+                </Text>
+              </View>
+
+              <Switch
+                value={onDayChange}
+                onValueChange={setOnDayChange}
+                trackColor={{
+                  false: Colors.gray300,
+                  true: Colors.primary,
+                }}
+                thumbColor={Colors.textLight}
+              />
+            </View>
+
+            <PrimaryButton
+              fullWidth
+              title={
+                submitting
+                  ? isEditMode
+                    ? "Updating..."
+                    : "Saving..."
+                  : isEditMode
+                    ? "Update Plan Item"
+                    : "Add Plan Item"
+              }
+              onPress={handleSubmit}
+              disabled={submitting || tiffinLoading || !selectedTiffin}
+              style={styles.submitButton}
+            />
+          </ScrollView>
+        </BottomSheetView>
+      </BottomSheet>
+
+      <ConfirmModal
+        visible={showDeleteModal}
+        title="Delete Plan Item?"
+        description="This plan item will be removed from the selected tiffin plan. Linked mappings may need to be added again later."
+        image={require("@/assets/images/warning.png")}
+        confirmText={deleteLoading ? "Deleting..." : "Delete"}
+        cancelText="Cancel"
+        onConfirm={handleDeleteItem}
+        confirmColor={Colors.brandRed}
+        onCancel={() => {
+          if (deleteLoading) return;
+          setShowDeleteModal(false);
+          setDeleteTarget(null);
+        }}
+      />
+    </>
   );
 };
 
@@ -350,7 +848,7 @@ const AddFoodItemsTab = ({
 
   useEffect(() => {
     fetchCategories();
-  }, []);
+  }, [fetchCategories]);
 
   useEffect(() => {
     if (!selectedTiffin?.value) {
@@ -359,6 +857,7 @@ const AddFoodItemsTab = ({
       setSelectedCategory(null);
       setSelectedMenuItem(null);
       setSelectedDays([]);
+      setDayPickerOpen(false);
       return;
     }
 
@@ -398,7 +897,7 @@ const AddFoodItemsTab = ({
     } else {
       setSelectedMenuItem(null);
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, fetchMenuItems]);
 
   const tiffinOptions = useMemo(() => {
     return (tiffins || []).map((plan: any) => ({
@@ -514,6 +1013,7 @@ const AddFoodItemsTab = ({
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     if (!validate()) return;
 
     try {
@@ -560,13 +1060,10 @@ const AddFoodItemsTab = ({
       >
         <View style={styles.formCard}>
           <View style={styles.cardTopRow}>
-            <View style={[styles.iconBadge, styles.iconBadgeAlt]}>
-              <Text style={styles.iconBadgeText}>F</Text>
-            </View>
             <View style={styles.cardTopTextWrap}>
-              <Text style={styles.cardTitle}>Add Food Item</Text>
+              <Text style={styles.cardTitle}>Food mapping</Text>
               <Text style={styles.cardSubtitle}>
-                Map a food item to a plan item and assign it to one or more
+                Link a menu item to a selected plan item and assign the active
                 days.
               </Text>
             </View>
@@ -607,6 +1104,8 @@ const AddFoodItemsTab = ({
               value={selectedPlanItem}
               onSelect={handleSelectPlanItem}
               error={errors.planItem}
+              disabled={!selectedTiffin || planItemsLoading}
+              disabledLabel="Select tiffin plan first"
             />
           </View>
 
@@ -650,7 +1149,7 @@ const AddFoodItemsTab = ({
           ) : null}
 
           <View style={styles.sectionBlock}>
-            <Text style={styles.sectionLabel}>Category</Text>
+            <Text style={styles.sectionLabel}>Food Item Category</Text>
             <CommonDropdown
               label="Select category"
               options={categoryOptions}
@@ -681,6 +1180,8 @@ const AddFoodItemsTab = ({
                 setErrors((prev) => ({ ...prev, menuItem: null }));
               }}
               error={errors.menuItem}
+              disabled={!selectedCategory}
+              disabledLabel="Select category first"
             />
           </View>
 
@@ -699,7 +1200,7 @@ const AddFoodItemsTab = ({
             </View>
 
             <TouchableOpacity
-              activeOpacity={0.9}
+              activeOpacity={0.92}
               style={[
                 styles.selectionPreview,
                 errors.days ? styles.selectionPreviewError : null,
@@ -716,6 +1217,11 @@ const AddFoodItemsTab = ({
                   ? selectedDays.map((day) => day.label).join(", ")
                   : "Select one or more days"}
               </Text>
+              <Ionicons
+                name={dayPickerOpen ? "chevron-up" : "chevron-down"}
+                size={18}
+                color={Colors.gray600}
+              />
             </TouchableOpacity>
 
             {errors.days ? (
@@ -732,7 +1238,7 @@ const AddFoodItemsTab = ({
                   return (
                     <TouchableOpacity
                       key={day.value}
-                      activeOpacity={0.9}
+                      activeOpacity={0.92}
                       style={[
                         styles.modernDayChip,
                         isSelected && styles.modernDayChipActive,
@@ -755,7 +1261,7 @@ const AddFoodItemsTab = ({
           </View>
 
           {tiffinLoading || planItemsLoading ? (
-            <View style={styles.loaderBox}>
+            <View style={styles.loaderShell}>
               <ActivityIndicator size="small" color={Colors.primary} />
               <Text style={styles.loaderText}>
                 {planItemsLoading ? "Loading plan items..." : "Loading data..."}
@@ -780,38 +1286,45 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingTop: 12,
     paddingBottom: 8,
   },
 
-  heroCard: {
+  topIntroCard: {
     backgroundColor: Colors.textLight,
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 18,
-    marginBottom: 16,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: Colors.gray100,
     shadowColor: "#000",
     shadowOpacity: 0.04,
     shadowRadius: 10,
     elevation: 2,
   },
-  pageEyebrow: {
-    fontSize: 12,
-    color: Colors.primary,
-    fontFamily: fontStyle.semiBold,
-    marginBottom: 6,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
+  topIntroRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
-  pageTitle: {
-    fontSize: 24,
-    fontFamily: fontStyle.bold,
+  topIntroIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.primary + "12",
+  },
+  topIntroTitle: {
+    fontSize: 16,
     color: Colors.gray900,
+    fontFamily: fontStyle.bold,
   },
-  pageSubtitle: {
-    marginTop: 6,
-    fontSize: 13,
-    lineHeight: 20,
+  topIntroSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 18,
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -830,6 +1343,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 10,
+    flexDirection: "row",
+    gap: 8,
   },
   segmentButtonActive: {
     backgroundColor: Colors.textLight,
@@ -857,8 +1372,10 @@ const styles = StyleSheet.create({
 
   formCard: {
     backgroundColor: Colors.textLight,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 16,
+    borderWidth: 1,
+    borderColor: Colors.gray100,
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 12,
@@ -871,8 +1388,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   iconBadge: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
@@ -904,23 +1421,224 @@ const styles = StyleSheet.create({
   },
 
   sectionBlock: {
-    marginTop: 10,
+    marginTop: 4,
   },
   sectionLabel: {
     fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     color: Colors.gray800,
-    marginBottom: 8,
+  },
+
+  planListHeader: {
+    marginTop: 20,
+    marginBottom: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  listTitle: {
+    fontSize: 16,
+    fontFamily: fontStyle.bold,
+    color: Colors.gray900,
+  },
+  listSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+  },
+
+  addPlanBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 14,
+  },
+  addPlanBtnDisabled: {
+    opacity: 0.55,
+  },
+  addPlanBtnText: {
+    color: Colors.textLight,
+    fontSize: 13,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  loaderShell: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 18,
+  },
+  loaderText: {
+    marginLeft: 10,
+    fontSize: 13,
+    color: Colors.gray600,
+    fontFamily: fontStyle.medium,
+  },
+
+  emptyStateBox: {
+    marginTop: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 24,
+    borderRadius: 18,
+    backgroundColor: Colors.lightBackground,
+    borderWidth: 1,
+    borderColor: Colors.gray100,
+  },
+  emptyIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.textLight,
+    marginBottom: 10,
+  },
+  emptyStateTitle: {
+    fontSize: 15,
+    color: Colors.gray900,
+    fontFamily: fontStyle.semiBold,
+  },
+  emptyStateText: {
+    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Colors.gray600,
+    textAlign: "center",
+    fontFamily: fontStyle.regular,
+  },
+
+  planItemsWrap: {
+    gap: 12,
+  },
+  planItemCard: {
+    borderRadius: 18,
+    backgroundColor: Colors.lightBackground,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: Colors.gray100,
+  },
+  planItemTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  planItemName: {
+    fontSize: 15,
+    color: Colors.gray900,
+    fontFamily: fontStyle.semiBold,
+  },
+  planItemType: {
+    marginTop: 4,
+    fontSize: 12,
+    color: Colors.gray600,
+    fontFamily: fontStyle.medium,
+  },
+  infoStrip: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.gray100,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+  },
+  planItemMeta: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+  },
+  planItemActions: {
+    marginTop: 14,
+    flexDirection: "row",
+    gap: 10,
+  },
+  actionBtn: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderWidth: 1,
+  },
+  editBtn: {
+    backgroundColor: Colors.primary + "10",
+    borderColor: Colors.primary + "25",
+  },
+  deleteBtn: {
+    backgroundColor: Colors.brandRed + "10",
+    borderColor: Colors.brandRed + "25",
+  },
+  actionBtnText: {
+    fontSize: 13,
+    fontFamily: fontStyle.semiBold,
+  },
+  editBtnText: {
+    color: Colors.primary,
+  },
+  deleteBtnText: {
+    color: Colors.brandRed,
+  },
+
+  sheetBackground: {
+    backgroundColor: Colors.textLight,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+  },
+  handleIndicator: {
+    width: 44,
+    height: 5,
+    backgroundColor: Colors.gray300,
+  },
+  sheetInner: {
+    flex: 1,
+    paddingHorizontal: 18,
+    paddingTop: 6,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 12,
+  },
+  sheetTitle: {
+    fontSize: 18,
+    color: Colors.gray900,
+    fontFamily: fontStyle.bold,
+  },
+  sheetSubtitle: {
+    marginTop: 4,
+    fontSize: 13,
+    lineHeight: 19,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+  },
+  sheetCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   minimalSwitchCard: {
     marginTop: 18,
-    borderRadius: 16,
+    borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 14,
     backgroundColor: Colors.lightBackground,
     borderWidth: 1,
-    borderColor: Colors.gray200,
+    borderColor: Colors.gray100,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -941,10 +1659,10 @@ const styles = StyleSheet.create({
   summaryCard: {
     marginTop: 14,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: Colors.lightBackground,
     borderWidth: 1,
-    borderColor: Colors.gray200,
+    borderColor: Colors.gray100,
   },
   summaryTop: {
     flexDirection: "row",
@@ -978,7 +1696,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   statusPillActive: {
-    backgroundColor: Colors.primary + "15",
+    backgroundColor: Colors.primary + "16",
   },
   statusPillMuted: {
     backgroundColor: Colors.gray200,
@@ -995,7 +1713,7 @@ const styles = StyleSheet.create({
   },
 
   daysSectionWrap: {
-    marginTop: 10,
+    marginTop: 12,
   },
   daysHeaderRow: {
     flexDirection: "row",
@@ -1018,14 +1736,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.gray300,
     backgroundColor: Colors.textLight,
-    justifyContent: "center",
     paddingHorizontal: 14,
     paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
   },
   selectionPreviewError: {
     borderColor: "#ef4444",
   },
   selectionPreviewText: {
+    flex: 1,
     fontSize: 14,
     color: Colors.gray900,
     fontFamily: fontStyle.regular,
@@ -1063,18 +1785,6 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
   },
 
-  loaderBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 16,
-  },
-  loaderText: {
-    marginLeft: 10,
-    fontSize: 13,
-    color: Colors.gray600,
-    fontFamily: fontStyle.medium,
-  },
-
   submitButton: {
     marginTop: 24,
   },
@@ -1085,5 +1795,124 @@ const styles = StyleSheet.create({
     color: "#ef4444",
     fontFamily: fontStyle.medium,
     lineHeight: 18,
+  },
+  menuSectionWrap: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.gray200,
+  },
+
+  menuSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 10,
+  },
+
+  menuSectionHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+
+  menuSectionTitle: {
+    fontSize: 13,
+    color: Colors.gray800,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  menuSectionCount: {
+    fontSize: 11,
+    color: Colors.gray500,
+    fontFamily: fontStyle.medium,
+  },
+
+  dayMenuBlock: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 14,
+    backgroundColor: Colors.textLight,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+  },
+
+  dayMenuHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 10,
+  },
+
+  dayBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: Colors.gray100,
+  },
+
+  dayBadgeText: {
+    fontSize: 11,
+    color: Colors.gray700,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  dayMenuCount: {
+    fontSize: 11,
+    color: Colors.gray500,
+    fontFamily: fontStyle.medium,
+  },
+
+  dayMenuScroll: {
+    marginHorizontal: -2,
+  },
+
+  dayMenuScrollContent: {
+    paddingHorizontal: 2,
+    gap: 8,
+  },
+
+  foodChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    maxWidth: 220,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: Colors.primary + "10",
+    borderWidth: 1,
+    borderColor: Colors.primary + "20",
+  },
+
+  foodChipText: {
+    fontSize: 12,
+    color: Colors.primary,
+    fontFamily: fontStyle.medium,
+    maxWidth: 180,
+  },
+
+  emptyMenuState: {
+    marginTop: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: Colors.textLight,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+  },
+
+  emptyMenuStateText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
   },
 });

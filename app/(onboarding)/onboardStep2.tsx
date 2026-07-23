@@ -95,7 +95,6 @@ export default function OnboardStep2() {
           style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
         >
           <ActivityIndicator size="large" color={Colors.primary} />
-          <Text>hhhhh</Text>
         </View>
       </GradientScreen>
     );

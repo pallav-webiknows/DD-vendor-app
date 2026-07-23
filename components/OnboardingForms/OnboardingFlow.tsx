@@ -8,7 +8,7 @@ import TopProgressStepper from "../ui/TopProgressStepper";
 import StepAccordion from "../ui/OnBoardStepFormAccordion";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { BACKEND_TO_UI_STEP_MAP } from "@/constants/onboardingStepMap";
-import { Colors } from "@/theme";
+import { Colors, Typography } from "@/theme";
 
 type OnboardingFlowProps = {
   flowId: number;
@@ -137,14 +137,19 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
   if (initialLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color={Colors.brandRed} />
-        <Text style={{ marginTop: 12, color: Colors.gray600 }}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+        <Text
+          style={{
+            marginTop: 12,
+            fontSize: Typography.small,
+            color: Colors.darkGreen,
+          }}
+        >
           Loading onboarding...
         </Text>
       </View>
     );
   }
-
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>

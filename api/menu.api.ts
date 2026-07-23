@@ -33,8 +33,6 @@ export const menuApi = {
     api.get(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.GET_HIGHLIGHT_ITEM),
   clearHighlightItem: (id: number) =>
     api.delete(ENDPOINTS.ITEM_HIGHLIGHT_FLOW.CLEAR_ITEM_HIGHLIGHT(id)),
-  createItemsDiscount: (payload: any) =>
-    api.post(ENDPOINTS.MENU_MANAGEMENT.CREATE_DISCOUNT_ITEMS, payload),
 
   uploadMenu: (formData: FormData) =>
     api.post(ENDPOINTS.MENU_MANAGEMENT.UPLOAD_MENU, formData, {
@@ -42,4 +40,12 @@ export const menuApi = {
         "Content-Type": "multipart/form-data",
       },
     }),
+
+  createItemsDiscount: (payload: any) =>
+    api.post(ENDPOINTS.MENU_MANAGEMENT.CREATE_DISCOUNT_ITEMS, payload),
+
+  getVendorDiscount: (id) =>
+    api.get(ENDPOINTS.MENU_MANAGEMENT.GET_VENDOR_DISCOUNT(id)),
+  deleteVendorDiscount: (id) =>
+    api.delete(ENDPOINTS.MENU_MANAGEMENT.DELETE_VENDOR_DISCOUNT(id)),
 };

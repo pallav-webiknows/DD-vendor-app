@@ -24,6 +24,8 @@ type Props = {
   options?: Option[];
   onSelect: (item: Option) => void;
   error?: string; // ✅ NEW: Error support
+  disabled?: boolean;
+  disabledLabel?: string;
 };
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get("window");
@@ -34,6 +36,8 @@ export default function CommonDropdown({
   options = [],
   onSelect,
   error, // ✅ NEW
+  disabled = false,
+  disabledLabel,
 }: Props) {
   const buttonRef = useRef<View>(null);
   const [visible, setVisible] = useState(false);
@@ -48,27 +52,46 @@ export default function CommonDropdown({
   useEffect(() => {
     if (error) {
       Animated.sequence([
-        Animated.timing(shakeAnim, { toValue: 10, duration: 80, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: -10, duration: 80, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 10, duration: 80, useNativeDriver: true }),
-        Animated.timing(shakeAnim, { toValue: 0, duration: 80, useNativeDriver: true }),
+        Animated.timing(shakeAnim, {
+          toValue: 10,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: -10,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 10,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 0,
+          duration: 80,
+          useNativeDriver: true,
+        }),
       ]).start();
     }
   }, [error]);
 
   const shakeTransform = {
-    transform: [{ 
-      translateX: shakeAnim.interpolate({
-        inputRange: [-10, 0, 10],
-        outputRange: [-8, 0, 8],
-      }) 
-    }],
+    transform: [
+      {
+        translateX: shakeAnim.interpolate({
+          inputRange: [-10, 0, 10],
+          outputRange: [-8, 0, 8],
+        }),
+      },
+    ],
   };
 
   // -------------------------------
   // Open dropdown (measure button)
   // -------------------------------
   const openDropdown = () => {
+    if (disabled) return;
     buttonRef.current?.measureInWindow((x, y, width, height) => {
       setPosition({
         top: y + height + 38,
@@ -84,30 +107,36 @@ export default function CommonDropdown({
   // -------------------------------
   // Select option (clears error)
   // -------------------------------
-  const handleSelect = useCallback((item: Option) => {
-    onSelect(item);
-    closeDropdown();
-  }, [onSelect]);
+  const handleSelect = useCallback(
+    (item: Option) => {
+      onSelect(item);
+      closeDropdown();
+    },
+    [onSelect],
+  );
 
   // -------------------------------
   // Render item
   // -------------------------------
-  const renderItem = useCallback(({ item }: { item: Option }) => {
-    const isSelected = value?.value === item.value;
+  const renderItem = useCallback(
+    ({ item }: { item: Option }) => {
+      const isSelected = value?.value === item.value;
 
-    return (
-      <TouchableOpacity
-        style={[styles.item, isSelected && styles.itemActive]}
-        onPress={() => handleSelect(item)}
-        activeOpacity={0.7}
-      >
-        <Text style={styles.itemText}>{item.label}</Text>
-        {isSelected && (
-          <Ionicons name="checkmark" size={20} color={Colors.darkGreen} />
-        )}
-      </TouchableOpacity>
-    );
-  }, [value?.value, handleSelect]);
+      return (
+        <TouchableOpacity
+          style={[styles.item, isSelected && styles.itemActive]}
+          onPress={() => handleSelect(item)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.itemText}>{item.label}</Text>
+          {isSelected && (
+            <Ionicons name="checkmark" size={20} color={Colors.darkGreen} />
+          )}
+        </TouchableOpacity>
+      );
+    },
+    [value?.value, handleSelect],
+  );
 
   // -------------------------------
   // Dropdown height (UX safe)
@@ -119,10 +148,15 @@ export default function CommonDropdown({
     styles.button,
     visible && styles.buttonActive,
     error && styles.buttonError,
+    disabled && styles.buttonDisabled,
     shakeTransform, // Apply shake only when error
   ];
 
-  const chevronColor = error ? Colors.danger : "#606060"; // Red chevron on error
+  const chevronColor = disabled
+    ? Colors.gray400
+    : error
+      ? Colors.danger
+      : "#606060";
 
   return (
     <>
@@ -131,13 +165,22 @@ export default function CommonDropdown({
         <TouchableOpacity
           style={buttonStyle}
           onPress={openDropdown}
-          activeOpacity={0.8}
+          activeOpacity={disabled ? 1 : 0.8}
           accessibilityRole="combobox"
           accessibilityState={{ invalid: !!error }}
-          accessibilityLabel={error || `${label}: ${value?.label || 'Select option'}`}
+          accessibilityLabel={
+            error || `${label}: ${value?.label || "Select option"}`
+          }
         >
-          <Text style={[styles.buttonText, error && styles.buttonTextError]} numberOfLines={1}>
-            {value?.label || label}
+          <Text
+            style={[
+              styles.buttonText,
+              error && styles.buttonTextError,
+              disabled && styles.buttonTextDisabled,
+            ]}
+            numberOfLines={1}
+          >
+            {value?.label || (disabled ? disabledLabel || label : label)}
           </Text>
           <Ionicons
             name={visible ? "chevron-up" : "chevron-forward"}
@@ -147,9 +190,7 @@ export default function CommonDropdown({
         </TouchableOpacity>
 
         {/* ✅ ERROR MESSAGE (like FloatingInput) */}
-        {error && (
-          <Text style={styles.errorText}>{error}</Text>
-        )}
+        {error && <Text style={styles.errorText}>{error}</Text>}
       </View>
 
       {/* Dropdown Modal */}
@@ -210,7 +251,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
   },
-  buttonError: { // ✅ NEW: Error state
+  buttonError: {
+    // ✅ NEW: Error state
     borderColor: Colors.danger || "#ef4444",
     backgroundColor: "#fef2f2",
     elevation: 4,
@@ -226,10 +268,12 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
-  buttonTextError: { // ✅ NEW: Red text on error
+  buttonTextError: {
+    // ✅ NEW: Red text on error
     color: Colors.danger || "#dc2626",
   },
-  errorText: { // ✅ NEW: Error message style (matches FloatingInput)
+  errorText: {
+    // ✅ NEW: Error message style (matches FloatingInput)
     fontSize: 12,
     color: Colors.danger || "#dc2626",
     marginTop: 4,
@@ -269,5 +313,14 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
+  },
+  buttonDisabled: {
+    backgroundColor: Colors.gray100,
+    borderColor: Colors.gray200,
+    opacity: 0.7,
+  },
+
+  buttonTextDisabled: {
+    color: Colors.gray500,
   },
 });

@@ -8,6 +8,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
+// import RNOtpVerify from "react-native-otp-verify";
 
 import { router } from "expo-router";
 import React, {
@@ -19,6 +20,7 @@ import React, {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Alert,
   Dimensions,
   Image,
   Keyboard,
@@ -71,6 +73,24 @@ const OtpBasedLoginForm = ({
     loadToken();
   }, []);
 
+  const startListening = async () => {
+    try {
+      // RNOtpVerify.removeListener();
+      // await RNOtpVerify.getOtp();
+      // RNOtpVerify.addListener((message) => {
+      //   const match = message.match(/\d{6}/);
+      //   if (!match) return;
+      //   const code = match[0];
+      //   if (code) {
+      //     setOtp(code.split(""));
+      //     handleVerifyOtp(code);
+      //     RNOtpVerify.removeListener();
+      //   }
+      // });
+    } catch (e) {
+      console.log(e);
+    }
+  };
   const clearOtpTimer = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -104,6 +124,7 @@ const OtpBasedLoginForm = ({
     if (!isValid) return;
 
     try {
+      await startListening();
       await sendOtp(phone.value.trim());
 
       Toast.show({
@@ -181,6 +202,7 @@ const OtpBasedLoginForm = ({
     if (!canResend) return;
 
     try {
+      await startListening();
       await sendOtp(phone.value.trim());
 
       Toast.show({
@@ -201,6 +223,12 @@ const OtpBasedLoginForm = ({
       });
     }
   };
+
+  // useEffect(() => {
+  //   return () => {
+  //     RNOtpVerify.removeListener();
+  //   };
+  // }, []);
 
   return (
     <View style={styles.loginWrapper}>

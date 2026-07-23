@@ -63,8 +63,10 @@ export const ENDPOINTS = {
     GET_MENU_ITEMS: `/menu/item/list`,
     UPDATE_MENU_ITEM: (id: number) => `/menu/item/update/${id}`,
     DELETE_MENU_ITEM: (id: number) => `/menu/item/delete/${id}`,
-    CREATE_DISCOUNT_ITEMS: `/vendor/menu/discount`,
     UPLOAD_MENU: `${vendorApi}/import-menu-excel`,
+    CREATE_DISCOUNT_ITEMS: `/vendor/menu/discount`,
+    GET_VENDOR_DISCOUNT: (id: number) => `/vendor/menu/get-discount/${id}`,
+    DELETE_VENDOR_DISCOUNT: (id: number) => `/vendor/menu/discount/${id}`,
   },
   ITEM_HIGHLIGHT_FLOW: {
     ADD_ITEM_HIGHLIGHT: `/menu/item/heighlight`,
@@ -197,6 +199,8 @@ export const ENDPOINTS = {
       CREATE: `/vendor/tiffin/planitem/create`,
       ADD_FOOD_ITEM: `/vendor/tiffin/add-tiffin-plan-item-day-menus`,
       GETPLAN_ITEMS: (id: number) => `/vendor/tiffin/${id}`,
+      UPDATE_PLAN_ITEMS: `/vendor/tiffin/planitem/update`,
+      DELETE_PLAN_ITEM: `/vendor/tiffin/planitem/delete`,
     },
 
     ORDER: {

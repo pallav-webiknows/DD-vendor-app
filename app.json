@@ -14,9 +14,11 @@
       },
       "supportsTablet": true,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Allow access to pick your location"
+        "NSLocationWhenInUseUsageDescription": "Allow access to pick your location",
+        "ITSAppUsesNonExemptEncryption": false
       },
-      "bundleIdentifier": "com.ddbba.vendor"
+      "bundleIdentifier": "com.ddbba.vendor",
+      "buildNumber": "1"
     },
     "android": {
       "config": {
@@ -36,9 +38,12 @@
       "versionCode": 17,
       "package": "com.ddbba.vendor",
       "permissions": [
-        "INTERNET",
-        "ACCESS_FINE_LOCATION",
-        "POST_NOTIFICATIONS"
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
@@ -79,18 +84,24 @@
       ],
       [
         "expo-splash-screen",
-     {
-  "image": "./assets/images/vendor-splash.png",
-  "imageWidth": 200,
-  "resizeMode": "contain",
-  "backgroundColor": "#5BB834"
-}
+        {
+          "image": "./assets/images/app-logo-splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#69be45"
+        }
       ],
       "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6ae3dacf-60c5-4372-9e63-ed33c3a720a7"
+      }
     }
   }
 }

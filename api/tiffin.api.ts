@@ -55,4 +55,10 @@ export const tiffinApi = {
     api.post(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.ADD_FOOD_ITEM, payload),
   getPlanItems: (id: number) =>
     api.get(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.GETPLAN_ITEMS(id)),
+  updatePlanItems: (payload: any) =>
+    api.put(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.UPDATE_PLAN_ITEMS, payload),
+  deletePlanItems: (payload: any) =>
+    api.delete(ENDPOINTS.TIFFIN_FLOW.ADD_PLAN_ITEMS.DELETE_PLAN_ITEM, {
+      data: payload,
+    }),
 };
