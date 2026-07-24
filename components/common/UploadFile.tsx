@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  View,
   Text,
   TouchableOpacity,
   StyleSheet,
@@ -13,9 +12,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { fontStyle, Typography } from "@/theme";
 import Toast from "react-native-toast-message";
 
-/* ================= TYPES ================= */
-
-type FileType = "image" | "pdf" | "audio" | "csv" | "any";
+type FileType =
+  | "image"
+  | "pdf"
+  | "audio"
+  | "csv"
+  | "excel"
+  | "spreadsheet"
+  | "any";
 
 type NormalizedFile = {
   uri: string;
@@ -35,10 +39,10 @@ type UploadButtonProps = {
   fileType?: FileType;
   onPick: (file: NormalizedFile) => void;
   loading?: boolean;
-  maxSizeMB?: number; // optional size validation
+  maxSizeMB?: number;
 };
+
 const DEFAULT_MAX_FILE_SIZE_MB = 5;
-/* ================= COMPONENT ================= */
 
 const UploadButton: React.FC<UploadButtonProps> = ({
   label = "Upload here",
@@ -57,8 +61,6 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
   const isBusy = loading || internalLoading;
 
-  /* ================= NORMALIZER ================= */
-
   const normalizeFile = (asset: any): NormalizedFile => {
     return {
       uri: asset.uri,
@@ -66,16 +68,19 @@ const UploadButton: React.FC<UploadButtonProps> = ({
       type:
         asset.mimeType ??
         asset.type ??
-        (fileType === "image" ? "image/jpeg" : "application/octet-stream"),
+        (fileType === "image"
+          ? "image/jpeg"
+          : fileType === "excel"
+            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            : "application/octet-stream"),
       size: asset.size,
     };
   };
 
-  /* ================= SIZE VALIDATION ================= */
-
   const validateSize = (size?: number) => {
     const limitMB = maxSizeMB ?? DEFAULT_MAX_FILE_SIZE_MB;
     if (!size) return true;
+
     const maxBytes = limitMB * 1024 * 1024;
     if (size > maxBytes) {
       Toast.show({
@@ -84,14 +89,43 @@ const UploadButton: React.FC<UploadButtonProps> = ({
         text2: `Please select a file smaller than ${limitMB} MB.`,
         visibilityTime: 3500,
       });
-
       return false;
     }
 
     return true;
   };
 
-  /* ================= PICK HANDLER ================= */
+  const isValidExcelFile = (asset: any) => {
+    const name = (asset?.name || asset?.fileName || "").toLowerCase();
+    const mimeType = asset?.mimeType || "";
+
+    const validExcelMimeTypes = [
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ];
+
+    return (
+      name.endsWith(".xls") ||
+      name.endsWith(".xlsx") ||
+      validExcelMimeTypes.includes(mimeType)
+    );
+  };
+
+  const isValidCsvFile = (asset: any) => {
+    const name = (asset?.name || asset?.fileName || "").toLowerCase();
+    const mimeType = asset?.mimeType || "";
+
+    return (
+      name.endsWith(".csv") ||
+      ["text/csv", "application/csv", "application/vnd.ms-excel"].includes(
+        mimeType,
+      )
+    );
+  };
+
+  const isValidSpreadsheetFile = (asset: any) => {
+    return isValidCsvFile(asset) || isValidExcelFile(asset);
+  };
 
   const pickFile = async () => {
     if (isBusy) return;
@@ -99,7 +133,6 @@ const UploadButton: React.FC<UploadButtonProps> = ({
     try {
       setInternalLoading(true);
 
-      /* ---------- IMAGE ---------- */
       if (fileType === "image") {
         const permission =
           await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -113,42 +146,45 @@ const UploadButton: React.FC<UploadButtonProps> = ({
           return;
         }
 
-        // 🔥 IMPORTANT: small delay fixes first-open issue
         await new Promise((resolve) => setTimeout(resolve, 200));
 
         const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ["images"], // ✅ FIXED
+          mediaTypes: ["images"],
           allowsEditing: false,
           quality: 0.9,
         });
 
         if (!result.canceled && result.assets?.length) {
           const asset = result.assets[0];
-
           const size = asset.fileSize ?? asset.size;
 
           if (!validateSize(size)) return;
 
           const file = normalizeFile(asset);
-
-          console.log(file);
-          console.log(size);
           onPick(file);
         }
 
         return;
       }
 
-      /* ---------- MIME MAP ---------- */
       const typeMap: Record<FileType, string | string[]> = {
         pdf: "application/pdf",
         audio: ["audio/*", "audio/mpeg", "audio/mp3", "audio/m4a"],
         csv: ["text/csv", "application/csv", "application/vnd.ms-excel"],
+        excel: [
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ],
+        spreadsheet: [
+          "text/csv",
+          "application/csv",
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ],
         any: "*/*",
         image: ["image/*"],
       };
 
-      /* ---------- DOCUMENT PICK ---------- */
       const result = await DocumentPicker.getDocumentAsync({
         type: typeMap[fileType],
         copyToCacheDirectory: true,
@@ -157,7 +193,36 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
       if (!result.canceled && result.assets?.length) {
         const asset = result.assets[0];
+
         if (!validateSize(asset.size)) return;
+
+        if (fileType === "excel" && !isValidExcelFile(asset)) {
+          Toast.show({
+            type: "error",
+            text1: "Invalid file",
+            text2: "Please select only .xls or .xlsx file",
+          });
+          return;
+        }
+
+        if (fileType === "csv" && !isValidCsvFile(asset)) {
+          Toast.show({
+            type: "error",
+            text1: "Invalid file",
+            text2: "Please select only .csv file",
+          });
+          return;
+        }
+
+        if (fileType === "spreadsheet" && !isValidSpreadsheetFile(asset)) {
+          Toast.show({
+            type: "error",
+            text1: "Invalid file",
+            text2: "Please select a CSV or Excel file",
+          });
+          return;
+        }
+
         const file = normalizeFile(asset);
         onPick(file);
       }
@@ -168,8 +233,6 @@ const UploadButton: React.FC<UploadButtonProps> = ({
       setInternalLoading(false);
     }
   };
-
-  /* ================= UI ================= */
 
   return (
     <TouchableOpacity
@@ -198,8 +261,6 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 };
 
 export default UploadButton;
-
-/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
   container: {

@@ -23,6 +23,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import TimeWheelField from "@/components/common/TimePickerSheet";
 import { convertTimeForApi } from "@/utils/timeConvertor";
 import { menuApi } from "@/api";
+import { getBranch } from "@/utils/storage";
 
 const DAYS = [
   "Monday",
@@ -62,15 +63,12 @@ type DiscountItem = {
   }[];
 };
 
-const FIXED_BRANCH_ID = 9;
-
 const PriceDiscountPage = () => {
-  const branchId = FIXED_BRANCH_ID;
-
   const [discount, setDiscount] = useState(20);
   const [discountFor, setDiscountFor] = useState<DiscountForType>("food");
   const [selectedDays, setSelectedDays] = useState<string[]>([...DAYS]);
   const [allTimeOffer, setAllTimeOffer] = useState(false);
+  const [branch, setBranch] = useState<any>(null);
   const [timings, setTimings] = useState<TimingSlot[]>([
     { id: "1", start: "09:00 AM", end: "06:00 PM" },
   ]);
@@ -83,6 +81,16 @@ const PriceDiscountPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<DiscountItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+
+  const branchId = branch?.id;
+  useEffect(() => {
+    const loadBranch = async () => {
+      const savedBranch = await getBranch();
+      setBranch(savedBranch);
+    };
+
+    loadBranch();
+  }, []);
 
   const resetForm = useCallback(() => {
     setDiscount(20);
@@ -754,7 +762,7 @@ const PriceDiscountPage = () => {
                             </View>
                           ))}
 
-                          <TouchableOpacity
+                          {/* <TouchableOpacity
                             activeOpacity={0.92}
                             onPress={addTiming}
                             style={styles.addSlotBtn}
@@ -767,7 +775,7 @@ const PriceDiscountPage = () => {
                             <Text style={styles.addSlotText}>
                               Add time slot
                             </Text>
-                          </TouchableOpacity>
+                          </TouchableOpacity> */}
                         </View>
                       )}
                     </View>
@@ -1361,7 +1369,7 @@ const styles = StyleSheet.create({
   sheetFooter: {
     paddingHorizontal: 14,
     paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 24 : 14,
+    paddingBottom: Platform.OS === "ios" ? 24 : 30,
     borderTopWidth: 1,
     borderTopColor: Colors.gray100,
     shadowColor: "#000",

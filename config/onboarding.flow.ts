@@ -32,7 +32,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         id: "business",
         header: "step 1",
         title: "Business Information",
-        shortDisc:"Location/ Owners details/ closing & oping hrs.",
+        shortDisc: "Location/ Owners details/ closing & oping hrs.",
         points: 20,
         Form: BusinessInfoForm,
         lockUntilPrevComplete: false,
@@ -59,7 +59,8 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         id: "legal",
         header: "step 4",
         title: "Legal Documentation",
-        shortDisc:"Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
+        shortDisc:
+          "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
         points: 5,
         Form: LegalDocForm,
         lockUntilPrevComplete: true,
@@ -145,7 +146,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-      
+
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -154,7 +155,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-   
+
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
@@ -214,7 +215,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-   
+
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -223,7 +224,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-   
+
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },
@@ -284,7 +285,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 6",
         title: "Branding Setup",
         shortDisc: "Add your branding details",
-     
+
         Form: BrandingForm,
         lockUntilPrevComplete: true,
       },
@@ -293,7 +294,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         header: "step 7",
         title: "M-PIN Setup",
         shortDisc: "Add your M-PIN details",
-     
+
         Form: SetupMpinForm,
         lockUntilPrevComplete: true,
       },

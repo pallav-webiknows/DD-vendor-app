@@ -8,20 +8,6 @@ import { Colors } from "@/theme";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useTranslation } from "react-i18next";
 
-const MODE_CONFIG = {
-  1: {
-    title: "Restaurant",
-    description: "Manage dine-in, takeaway, delivery orders and menus.",
-    icon: "silverware-fork-knife",
-  },
-
-  3: {
-    title: "Catering",
-    description: "Manage event bookings, packages and catering requests.",
-    icon: "food-turkey",
-  },
-};
-
 export default function SelectWorkingModeScreen() {
   const { selectedWorkingMode, setActiveModeId, activeModeId } =
     useOnboardingStore();
@@ -49,15 +35,27 @@ export default function SelectWorkingModeScreen() {
     router.replace("/(branch)");
   };
 
+  const MODE_CONFIG = {
+    1: {
+      title: t("workingMode.restaurant.title"),
+      description: t("workingMode.restaurant.description"),
+      icon: "silverware-fork-knife",
+    },
+    3: {
+      title: t("workingMode.catering.title"),
+      description: t("workingMode.catering.description"),
+      icon: "food-turkey",
+    },
+  };
+
   return (
     <GradientScreen>
       <View style={styles.container}>
-        <Text style={styles.title}>Choose Business Mode</Text>
+        <Text style={styles.title}> {t("workingMode.title")}</Text>
 
-        <Text style={styles.subtitle}>
-          Select the business you want to manage. You can change it later from
-          settings.
-        </Text>
+        <Text style={styles.subtitle}>{t("workingMode.subtitle")}</Text>
+
+        <Text style={styles.hint}>{t("workingMode.hint")}</Text>
 
         {modeIds.map((modeId: number) => {
           const mode = MODE_CONFIG[modeId as keyof typeof MODE_CONFIG];
@@ -170,5 +168,12 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     fontSize: 16,
     fontWeight: "700",
+  },
+
+  hint: {
+    fontSize: 13,
+    color: Colors.textLight,
+    marginBottom: 24,
+    fontStyle: "italic",
   },
 });

@@ -136,8 +136,6 @@ export default function Index() {
       return <Redirect href="/(verifications)/verify-vendor" />;
     }
     const modeIds = selectedWorkingMode?.[0]?.mode_id ?? [];
-
-    console.log(selectedWorkingMode, "texzsjdh");
     if (!modeIds.length) {
       return <AppLoader label="Loading workspace..." />;
     }

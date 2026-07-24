@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   Pressable,
@@ -8,25 +16,49 @@ import {
   View,
 } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { vendorApi } from "../../api/vendor.api";
+import { getBranch } from "@/utils/storage";
 
 type VendorType = "restaurant" | "catering" | "tiffin" | "homeChef";
+type DashboardFilter = "daily" | "weekly" | "monthly" | "yearly";
 
 type VendorCompactLiveCardProps = {
   vendorType?: VendorType;
   restaurantName?: string;
-  branchId?: string;
+  branchId?: string | number;
   branchName?: string;
+  address?: string;
   isOpen?: boolean;
   onPress?: () => void;
+  onPressLiveOrders?: () => void;
+  onPressSales?: () => void;
+  onPressReviews?: () => void;
+  onPressMenuItems?: () => void;
+  onFilterChange?: (filter: DashboardFilter) => void;
+  initialFilter?: DashboardFilter;
+  onRefresh?: () => void | Promise<void>;
 };
 
-type VendorCardData = {
-  badge: string;
-  liveOrders: string;
-  todaySales: string;
-  insightLabel: string;
-  insightValue: string;
-  insightTone: "success" | "warning" | "danger";
+type BranchData = {
+  address?: string;
+  id?: number;
+  isOnline?: number | boolean;
+  name?: string;
+  vendorId?: number;
+};
+
+type DashboardData = {
+  live_orders: number;
+  total_sales: number;
+  total_reviews: number;
+  total_menu_items: number;
+  business_category: string;
+  filter: DashboardFilter;
+};
+
+type DashboardApiResponse = {
+  success: boolean;
+  data: DashboardData;
 };
 
 const C = {
@@ -34,85 +66,220 @@ const C = {
   text: "#0F172A",
   textSoft: "#64748B",
   textMute: "#94A3B8",
-  border: "#EAEFF5",
+  border: "#E2E8F0",
   surface: "#F8FAFC",
 
   primary: "#F97316",
-  primarySoft: "#FFF4ED",
+  primarySoft: "#FFF7ED",
 
   success: "#16A34A",
-  successSoft: "#F0FDF4",
-
-  warning: "#D97706",
-  warningSoft: "#FFF7ED",
+  successSoft: "#ECFDF3",
 
   danger: "#DC2626",
   dangerSoft: "#FEF2F2",
-  dark: "#111827",
+
+  blue: "#2563EB",
+  blueSoft: "#EFF6FF",
+
+  purple: "#7C3AED",
+  purpleSoft: "#F5F3FF",
 };
 
-const vendorMap: Record<VendorType, VendorCardData> = {
-  restaurant: {
-    badge: "Restaurant",
-    liveOrders: "23",
-    todaySales: "₹18.4K",
-    insightLabel: "Avg prep time",
-    insightValue: "18 min",
-    insightTone: "warning",
-  },
-  catering: {
-    badge: "Catering",
-    liveOrders: "05",
-    todaySales: "₹48K",
-    insightLabel: "Pending confirm",
-    insightValue: "2 events",
-    insightTone: "warning",
-  },
-  tiffin: {
-    badge: "Tiffin",
-    liveOrders: "198",
-    todaySales: "₹92K",
-    insightLabel: "On-time delivery",
-    insightValue: "96%",
-    insightTone: "success",
-  },
-  homeChef: {
-    badge: "Home Chef",
-    liveOrders: "37",
-    todaySales: "₹11.2K",
-    insightLabel: "Slots left",
-    insightValue: "6 today",
-    insightTone: "danger",
-  },
+const FILTERS: DashboardFilter[] = ["daily", "weekly", "monthly", "yearly"];
+
+const vendorIconMap: Record<
+  VendorType,
+  keyof typeof MaterialCommunityIcons.glyphMap
+> = {
+  restaurant: "silverware-fork-knife",
+  catering: "food",
+  tiffin: "food-variant",
+  homeChef: "chef-hat",
 };
 
-export default function VendorCompactLiveCard({
+const vendorLabelMap: Record<VendorType, string> = {
+  restaurant: "Restaurant",
+  catering: "Catering",
+  tiffin: "Tiffin",
+  homeChef: "Home Chef",
+};
+
+function formatCurrency(value: number) {
+  if (!Number.isFinite(value)) return "₹0";
+  if (value >= 10000000) return `₹${(value / 10000000).toFixed(1)}Cr`;
+  if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
+  if (value >= 1000) return `₹${(value / 1000).toFixed(1)}K`;
+  return `₹${value.toFixed(0)}`;
+}
+
+function formatCount(value: number) {
+  if (!Number.isFinite(value)) return "0";
+  if (value >= 100000) return `${(value / 100000).toFixed(1)}L`;
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
+  return String(value);
+}
+
+function shortAddress(address?: string) {
+  if (!address) return "";
+  const cleaned = address.replace(/\s+/g, " ").trim();
+  return cleaned.length > 42 ? `${cleaned.slice(0, 42)}...` : cleaned;
+}
+
+function normalizeDashboardFor(vendorType: VendorType) {
+  return vendorType === "homeChef" ? "homechef" : vendorType;
+}
+
+type MetricItemProps = {
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  bgColor: string;
+  iconColor: string;
+  onPress?: () => void;
+};
+
+const MetricItem = memo(
+  ({ label, value, icon, bgColor, iconColor, onPress }: MetricItemProps) => {
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        android_ripple={{ color: "#E5E7EB" }}
+        style={({ pressed }) => [
+          styles.metricBox,
+          pressed && onPress ? styles.metricBoxPressed : null,
+        ]}
+      >
+        <View style={[styles.metricIconWrap, { backgroundColor: bgColor }]}>
+          <Ionicons name={icon} size={14} color={iconColor} />
+        </View>
+
+        <View style={styles.metricContent}>
+          <Text style={styles.metricBoxValue} numberOfLines={1}>
+            {value}
+          </Text>
+          <Text style={styles.metricBoxLabel} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+
+        {!!onPress && (
+          <Ionicons name="chevron-forward" size={14} color={C.textMute} />
+        )}
+      </Pressable>
+    );
+  },
+);
+
+MetricItem.displayName = "MetricItem";
+
+function VendorCompactLiveCardComponent({
   vendorType = "restaurant",
   restaurantName = "Spice Garden",
-  branchId = "BR-28471",
-  branchName = "Kalyan West",
+  branchId,
+  branchName,
+  address,
   isOpen = true,
   onPress,
+  onPressLiveOrders,
+  onPressSales,
+  onPressReviews,
+  onPressMenuItems,
+  onFilterChange,
+  initialFilter = "weekly",
 }: VendorCompactLiveCardProps) {
-  const data = useMemo(() => vendorMap[vendorType], [vendorType]);
+  const [selectedFilter, setSelectedFilter] =
+    useState<DashboardFilter>(initialFilter);
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshingFilter, setRefreshingFilter] = useState(false);
+  const [error, setError] = useState("");
+  const [branch, setBranch] = useState<BranchData | null>(null);
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
 
   const enterOpacity = useRef(new Animated.Value(0)).current;
-  const enterTranslate = useRef(new Animated.Value(16)).current;
+  const enterTranslate = useRef(new Animated.Value(14)).current;
   const cardScale = useRef(new Animated.Value(1)).current;
-  const pulse = useRef(new Animated.Value(0.7)).current;
-  const sheen = useRef(new Animated.Value(-140)).current;
+  const pulse = useRef(new Animated.Value(0.75)).current;
+
+  const vendorBadgeLabel = useMemo(
+    () => vendorLabelMap[vendorType],
+    [vendorType],
+  );
+  const vendorIcon = useMemo(() => vendorIconMap[vendorType], [vendorType]);
+
+  const derivedBranchId = useMemo(
+    () => Number(branch?.id ?? branchId ?? 0),
+    [branch?.id, branchId],
+  );
+
+  const derivedBranchName = useMemo(
+    () => branch?.name?.trim() || branchName || "Branch",
+    [branch?.name, branchName],
+  );
+
+  const derivedIsOpen = useMemo(
+    () => Boolean(branch?.isOnline ?? isOpen),
+    [branch?.isOnline, isOpen],
+  );
+
+  const derivedAddress = useMemo(
+    () => shortAddress(branch?.address || address),
+    [branch?.address, address],
+  );
+
+  const fetchDashboard = useCallback(
+    async (filterValue: DashboardFilter, isFilterChange = false) => {
+      if (!derivedBranchId) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setError("");
+
+        if (isFilterChange) {
+          setRefreshingFilter(true);
+        } else {
+          setLoading(true);
+        }
+
+        const response = await vendorApi.get_vendor_dashboard(
+          derivedBranchId,
+          filterValue,
+          normalizeDashboardFor(vendorType),
+        );
+
+        const payload: DashboardApiResponse = response?.data;
+
+        if (payload?.success && payload?.data) {
+          setDashboard(payload.data);
+        } else {
+          setDashboard(null);
+          setError("Dashboard data not available");
+        }
+      } catch (e: any) {
+        setDashboard(null);
+        setError(e?.response?.data?.message || "Failed to load dashboard");
+      } finally {
+        setLoading(false);
+        setRefreshingFilter(false);
+      }
+    },
+    [derivedBranchId, vendorType],
+  );
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(enterOpacity, {
         toValue: 1,
-        duration: 420,
+        duration: 320,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(enterTranslate, {
         toValue: 0,
-        duration: 420,
+        duration: 320,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
@@ -129,7 +296,7 @@ export default function VendorCompactLiveCard({
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
-          toValue: 0.72,
+          toValue: 0.75,
           duration: 900,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
@@ -137,52 +304,76 @@ export default function VendorCompactLiveCard({
       ]),
     );
 
-    pulseLoop.start();
+    if (derivedIsOpen) {
+      pulseLoop.start();
+    }
+
     return () => pulseLoop.stop();
-  }, [pulse]);
+  }, [derivedIsOpen, pulse]);
 
   useEffect(() => {
-    const sheenLoop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(1000),
-        Animated.timing(sheen, {
-          toValue: 320,
-          duration: 1800,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(sheen, {
-          toValue: -140,
-          duration: 0,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
+    let isMounted = true;
 
-    sheenLoop.start();
-    return () => sheenLoop.stop();
-  }, [sheen]);
+    const loadBranch = async () => {
+      try {
+        const savedBranch = await getBranch();
+        if (isMounted && savedBranch) {
+          setBranch(savedBranch);
+        }
+      } catch {
+        // no-op
+      }
+    };
 
-  const handlePressIn = () => {
+    loadBranch();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!derivedBranchId) return;
+    fetchDashboard(selectedFilter, false);
+  }, [derivedBranchId, selectedFilter, fetchDashboard]);
+
+  const handlePressIn = useCallback(() => {
     Animated.spring(cardScale, {
       toValue: 0.985,
-      speed: 40,
-      bounciness: 3,
+      speed: 35,
+      bounciness: 2,
       useNativeDriver: true,
     }).start();
-  };
+  }, [cardScale]);
 
-  const handlePressOut = () => {
+  const handlePressOut = useCallback(() => {
     Animated.spring(cardScale, {
       toValue: 1,
-      speed: 40,
-      bounciness: 3,
+      speed: 35,
+      bounciness: 2,
       useNativeDriver: true,
     }).start();
-  };
+  }, [cardScale]);
 
-  const insightBg = getInsightBg(data.insightTone);
-  const insightColor = getInsightColor(data.insightTone);
+  const handleSelectFilter = useCallback(
+    (value: DashboardFilter) => {
+      if (value === selectedFilter) {
+        setShowFilterMenu(false);
+        return;
+      }
+
+      setShowFilterMenu(false);
+      setSelectedFilter(value);
+      onFilterChange?.(value);
+    },
+    [onFilterChange, selectedFilter],
+  );
+
+  const liveOrders = formatCount(dashboard?.live_orders ?? 0);
+  const totalSales = formatCurrency(dashboard?.total_sales ?? 0);
+  const totalReviews = formatCount(dashboard?.total_reviews ?? 0);
+  const totalMenuItems = formatCount(dashboard?.total_menu_items ?? 0);
+  const businessCategory = dashboard?.business_category || vendorBadgeLabel;
 
   return (
     <Animated.View
@@ -198,30 +389,17 @@ export default function VendorCompactLiveCard({
         onPress={onPress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        style={styles.card}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       >
-        <View style={styles.glowOne} />
-        <View style={styles.glowTwo} />
-
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.sheen,
-            {
-              transform: [{ translateX: sheen }, { rotate: "16deg" }],
-            },
-          ]}
-        />
-
-        <View style={styles.headerRow}>
-          <View style={styles.leftHeader}>
+        <View style={styles.topRow}>
+          <View style={styles.topLeft}>
             <View style={styles.vendorBadge}>
               <MaterialCommunityIcons
-                name="silverware-fork-knife"
+                name={vendorIcon}
                 size={12}
                 color={C.primary}
               />
-              <Text style={styles.vendorBadgeText}>{data.badge}</Text>
+              <Text style={styles.vendorBadgeText}>{businessCategory}</Text>
             </View>
 
             <Text style={styles.restaurantName} numberOfLines={1}>
@@ -229,148 +407,274 @@ export default function VendorCompactLiveCard({
             </Text>
 
             <Text style={styles.branchText} numberOfLines={1}>
-              {branchName} · {branchId}
+              {derivedBranchName}
+              {!!derivedBranchId ? ` · BR-${derivedBranchId}` : ""}
             </Text>
+
+            {!!derivedAddress && (
+              <Text style={styles.addressText} numberOfLines={1}>
+                {derivedAddress}
+              </Text>
+            )}
           </View>
 
-          <View
-            style={[
-              styles.statusChip,
-              { backgroundColor: isOpen ? C.successSoft : C.dangerSoft },
-            ]}
-          >
-            <Animated.View
+          <View style={styles.topRight}>
+            <View
               style={[
-                styles.statusDot,
+                styles.statusChip,
                 {
-                  backgroundColor: isOpen ? C.success : C.danger,
-                  opacity: pulse,
-                  transform: [{ scale: pulse }],
+                  backgroundColor: derivedIsOpen ? C.successSoft : C.dangerSoft,
                 },
               ]}
-            />
-            <Text
-              style={[
-                styles.statusText,
-                { color: isOpen ? C.success : C.danger },
-              ]}
             >
-              {isOpen ? "Live" : "Closed"}
-            </Text>
+              <Animated.View
+                style={[
+                  styles.statusDot,
+                  {
+                    backgroundColor: derivedIsOpen ? C.success : C.danger,
+                    opacity: derivedIsOpen ? pulse : 1,
+                    transform: [{ scale: derivedIsOpen ? pulse : 1 }],
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.statusText,
+                  { color: derivedIsOpen ? C.success : C.danger },
+                ]}
+              >
+                {derivedIsOpen ? "Live" : "Closed"}
+              </Text>
+            </View>
+
+            <View style={styles.filterWrap}>
+              <Pressable
+                onPress={() => setShowFilterMenu((prev) => !prev)}
+                style={({ pressed }) => [
+                  styles.filterButton,
+                  pressed && styles.filterButtonPressed,
+                ]}
+              >
+                <Text style={styles.filterButtonText}>
+                  {selectedFilter.charAt(0).toUpperCase() +
+                    selectedFilter.slice(1)}
+                </Text>
+
+                {refreshingFilter ? (
+                  <ActivityIndicator size="small" color={C.primary} />
+                ) : (
+                  <Ionicons
+                    name={showFilterMenu ? "chevron-up" : "chevron-down"}
+                    size={14}
+                    color={C.textSoft}
+                  />
+                )}
+              </Pressable>
+
+              {showFilterMenu && (
+                <View style={styles.filterDropdown}>
+                  {FILTERS.map((item) => {
+                    const active = item === selectedFilter;
+
+                    return (
+                      <Pressable
+                        key={item}
+                        onPress={() => handleSelectFilter(item)}
+                        style={({ pressed }) => [
+                          styles.filterItem,
+                          active && styles.filterItemActive,
+                          pressed && styles.filterItemPressed,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.filterItemText,
+                            active && styles.filterItemTextActive,
+                          ]}
+                        >
+                          {item.charAt(0).toUpperCase() + item.slice(1)}
+                        </Text>
+
+                        {active && (
+                          <Ionicons
+                            name="checkmark"
+                            size={14}
+                            color={C.primary}
+                          />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
           </View>
         </View>
 
-        <View style={styles.statsRow}>
-          <View style={styles.primaryMetric}>
-            <Text style={styles.metricValue}>{data.liveOrders}</Text>
-            <Text style={styles.metricLabel}>Live orders</Text>
+        {loading ? (
+          <View style={styles.loaderWrap}>
+            <ActivityIndicator color={C.primary} />
+            <Text style={styles.loadingText}>Loading insights...</Text>
           </View>
+        ) : error ? (
+          <View style={styles.errorWrap}>
+            <View style={styles.errorLeft}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={16}
+                color={C.danger}
+              />
+              <Text style={styles.errorText} numberOfLines={2}>
+                {error}
+              </Text>
+            </View>
 
-          <View style={styles.divider} />
-
-          <View style={styles.primaryMetric}>
-            <Text style={[styles.metricValue, { color: C.success }]}>
-              {data.todaySales}
-            </Text>
-            <Text style={styles.metricLabel}>Today sales</Text>
+            <Pressable
+              onPress={() => fetchDashboard(selectedFilter, true)}
+              style={styles.retryBtn}
+            >
+              <Text style={styles.retryBtnText}>Retry</Text>
+            </Pressable>
           </View>
-        </View>
+        ) : (
+          <>
+            <View style={styles.heroMetricRow}>
+              <Pressable
+                onPress={onPressLiveOrders}
+                style={({ pressed }) => [
+                  styles.heroMetricCard,
+                  pressed && styles.metricBoxPressed,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.heroMetricIcon,
+                    { backgroundColor: C.primarySoft },
+                  ]}
+                >
+                  <Ionicons
+                    name="fast-food-outline"
+                    size={16}
+                    color={C.primary}
+                  />
+                </View>
+
+                <View style={styles.heroMetricContent}>
+                  <Text style={styles.heroMetricValue}>{liveOrders}</Text>
+                  <Text style={styles.heroMetricLabel}>Live Orders</Text>
+                </View>
+
+                {!!onPressLiveOrders && (
+                  <Ionicons
+                    name="chevron-forward"
+                    size={15}
+                    color={C.textMute}
+                  />
+                )}
+              </Pressable>
+
+              <Pressable
+                onPress={onPressSales}
+                style={({ pressed }) => [
+                  styles.heroMetricCard,
+                  pressed && styles.metricBoxPressed,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.heroMetricIcon,
+                    { backgroundColor: C.successSoft },
+                  ]}
+                >
+                  <Ionicons name="wallet-outline" size={16} color={C.success} />
+                </View>
+
+                <View style={styles.heroMetricContent}>
+                  <Text style={[styles.heroMetricValue, { color: C.success }]}>
+                    {totalSales}
+                  </Text>
+                  <Text style={styles.heroMetricLabel}>Sales</Text>
+                </View>
+
+                {!!onPressSales && (
+                  <Ionicons
+                    name="chevron-forward"
+                    size={15}
+                    color={C.textMute}
+                  />
+                )}
+              </Pressable>
+            </View>
+
+            <View style={styles.metricsGrid}>
+              <MetricItem
+                label="Reviews"
+                value={totalReviews}
+                icon="chatbubble-ellipses-outline"
+                bgColor={C.blueSoft}
+                iconColor={C.blue}
+                onPress={onPressReviews}
+              />
+              <MetricItem
+                label="Menu Items"
+                value={totalMenuItems}
+                icon="book-outline"
+                bgColor={C.purpleSoft}
+                iconColor={C.purple}
+                onPress={onPressMenuItems}
+              />
+            </View>
+          </>
+        )}
       </Pressable>
     </Animated.View>
   );
 }
 
-function getInsightBg(tone: "success" | "warning" | "danger") {
-  switch (tone) {
-    case "success":
-      return C.successSoft;
-    case "warning":
-      return C.warningSoft;
-    case "danger":
-      return C.dangerSoft;
-  }
-}
-
-function getInsightColor(tone: "success" | "warning" | "danger") {
-  switch (tone) {
-    case "success":
-      return C.success;
-    case "warning":
-      return C.warning;
-    case "danger":
-      return C.danger;
-  }
-}
-
-function getInsightIcon(
-  tone: "success" | "warning" | "danger",
-): keyof typeof Ionicons.glyphMap {
-  switch (tone) {
-    case "success":
-      return "checkmark-circle";
-    case "warning":
-      return "time-outline";
-    case "danger":
-      return "warning";
-  }
-}
+export default memo(VendorCompactLiveCardComponent);
 
 const styles = StyleSheet.create({
   wrapper: {
     paddingHorizontal: 16,
     marginTop: 10,
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
   card: {
     backgroundColor: C.white,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    padding: 14,
     borderWidth: 1,
-    borderColor: C.successSoft,
-    overflow: "hidden",
+    borderColor: C.border,
+    shadowColor: "#0F172A",
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+    position: "relative",
+    zIndex: 1,
   },
 
-  glowOne: {
-    position: "absolute",
-    top: -22,
-    right: -10,
-    width: 130,
-    height: 130,
-    borderRadius: 130,
-    backgroundColor: "#e1ffcc",
-    opacity: 0.95,
+  cardPressed: {
+    opacity: 0.98,
   },
 
-  glowTwo: {
-    position: "absolute",
-    bottom: -45,
-    left: -35,
-    width: 110,
-    height: 110,
-    borderRadius: 110,
-    backgroundColor: "#ddffc6",
-    opacity: 0.9,
-  },
-
-  sheen: {
-    position: "absolute",
-    top: -20,
-    width: 70,
-    height: 220,
-    backgroundColor: "rgba(255,255,255,0.18)",
-  },
-
-  headerRow: {
+  topRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    marginBottom: 18,
+    marginBottom: 12,
+    zIndex: 20,
   },
 
-  leftHeader: {
+  topLeft: {
     flex: 1,
-    paddingRight: 12,
+    paddingRight: 10,
+  },
+
+  topRight: {
+    alignItems: "flex-end",
+    zIndex: 50,
   },
 
   vendorBadge: {
@@ -380,9 +684,9 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: C.primarySoft,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: 999,
-    marginBottom: 10,
+    marginBottom: 8,
   },
 
   vendorBadgeText: {
@@ -392,25 +696,31 @@ const styles = StyleSheet.create({
   },
 
   restaurantName: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "900",
     color: C.text,
-    marginBottom: 4,
+    marginBottom: 2,
   },
 
   branchText: {
-    fontSize: 14,
+    fontSize: 12,
     color: C.textSoft,
+    fontWeight: "700",
+  },
+
+  addressText: {
+    marginTop: 3,
+    fontSize: 11,
+    color: C.textMute,
   },
 
   statusChip: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
-    borderWidth: 0.6,
-    borderColor: "#c9c9c9",
+    marginBottom: 8,
   },
 
   statusDot: {
@@ -425,84 +735,251 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  statsRow: {
-    backgroundColor: "#f0ffdedb",
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+  filterWrap: {
+    position: "relative",
+    zIndex: 99,
+    minWidth: 104,
+  },
+
+  filterButton: {
+    minHeight: 34,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: C.border,
+    backgroundColor: C.surface,
+    paddingHorizontal: 10,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 14,
+    justifyContent: "space-between",
+    gap: 8,
   },
 
-  primaryMetric: {
-    flex: 1,
+  filterButtonPressed: {
+    opacity: 0.9,
   },
 
-  divider: {
-    width: 1,
-    height: 34,
-    backgroundColor: C.border,
-    marginHorizontal: 12,
-  },
-
-  metricValue: {
-    fontSize: 24,
-    lineHeight: 28,
-    fontWeight: "900",
-    color: C.text,
-    marginBottom: 4,
-    letterSpacing: -0.5,
-  },
-
-  metricLabel: {
-    fontSize: 11,
+  filterButtonText: {
+    fontSize: 12,
     fontWeight: "700",
-    color: C.textSoft,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+    color: C.text,
   },
 
-  footerRow: {
+  filterDropdown: {
+    position: "absolute",
+    top: 38,
+    right: 0,
+    width: 118,
+    backgroundColor: C.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+    zIndex: 999,
+  },
+
+  filterItem: {
+    minHeight: 34,
+    paddingHorizontal: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
 
-  insightChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    marginRight: 10,
+  filterItemActive: {
+    backgroundColor: C.primarySoft,
   },
 
-  insightValue: {
-    fontSize: 13,
-    fontWeight: "900",
-    marginLeft: 7,
-    marginRight: 6,
+  filterItemPressed: {
+    opacity: 0.85,
   },
 
-  insightLabel: {
-    flex: 1,
+  filterItemText: {
     fontSize: 12,
     fontWeight: "600",
     color: C.textSoft,
   },
 
-  arrowWrap: {
-    width: 42,
-    height: 42,
+  filterItemTextActive: {
+    color: C.primary,
+    fontWeight: "800",
+  },
+
+  loaderWrap: {
+    minHeight: 108,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+
+  loadingText: {
+    fontSize: 12,
+    color: C.textSoft,
+    fontWeight: "600",
+  },
+
+  errorWrap: {
+    minHeight: 88,
     borderRadius: 14,
+    padding: 12,
+    backgroundColor: C.dangerSoft,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+
+  errorLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  errorText: {
+    flex: 1,
+    fontSize: 12,
+    color: C.danger,
+    fontWeight: "600",
+  },
+
+  retryBtn: {
+    backgroundColor: C.white,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+  },
+
+  retryBtnText: {
+    color: C.danger,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+
+  heroMetricRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 10,
+  },
+
+  heroMetricCard: {
+    flex: 1,
+    minHeight: 72,
     backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  heroMetricIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
+  },
+
+  heroMetricContent: {
+    flex: 1,
+  },
+
+  heroMetricValue: {
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: "900",
+    color: C.text,
+    marginBottom: 2,
+  },
+
+  heroMetricLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: C.textSoft,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+  },
+
+  metricsGrid: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 10,
+  },
+
+  metricBox: {
+    flex: 1,
+    minHeight: 58,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.border,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
+  metricBoxPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
+  },
+
+  metricIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  metricContent: {
+    flex: 1,
+  },
+
+  metricBoxValue: {
+    fontSize: 15,
+    lineHeight: 18,
+    fontWeight: "900",
+    color: C.text,
+    marginBottom: 2,
+  },
+
+  metricBoxLabel: {
+    fontSize: 11,
+    color: C.textSoft,
+    fontWeight: "700",
+  },
+
+  bottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingTop: 2,
+  },
+
+  bottomMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    flex: 1,
+  },
+
+  bottomMetaText: {
+    fontSize: 11,
+    color: C.textMute,
+    fontWeight: "700",
+    textTransform: "capitalize",
   },
 });

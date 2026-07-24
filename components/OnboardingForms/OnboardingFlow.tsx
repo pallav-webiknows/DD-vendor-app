@@ -61,7 +61,7 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
       .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
       .filter(Boolean);
   }, [steps, flow]);
-
+  console.log(steps);
   useEffect(() => {
     if (!flow) return;
 

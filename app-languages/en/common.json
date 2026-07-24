@@ -144,5 +144,18 @@
   "select_catering_menus": "Select Catering Menus",
   "no_items_available": "No items available",
   "no_dishes_available": "No dishes available",
-  "no_meals_available": "No meals available"
+  "no_meals_available": "No meals available",
+  "workingMode": {
+    "title": "Choose Business Mode",
+    "subtitle": "Select the business you want to manage. You can change it later from settings.",
+    "hint": "💡 You can switch your working mode anytime from your Profile settings.",
+    "restaurant": {
+      "title": "Restaurant",
+      "description": "Manage dine-in, takeaway, delivery orders and menus."
+    },
+    "catering": {
+      "title": "Catering",
+      "description": "Manage event bookings, packages and catering requests."
+    }
+  }
 }

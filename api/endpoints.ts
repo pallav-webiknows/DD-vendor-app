@@ -77,6 +77,12 @@ export const ENDPOINTS = {
   VENDOR: {
     GET_VENDOR_PROFILE: `${vendorApi}/vendor`,
     GET_VENDOR_BRANCH: `${vendorApi}/branches`,
+    GET_VENDOR_DASHBOARD: (
+      branchId: number,
+      filter: "daily" | "weekly" | "monthly" | "yearly",
+      dashboardFor: string,
+    ) =>
+      `${vendorApi}/dashboard?branch_id=${branchId}&filter=${filter}&dashboardFor=${dashboardFor}`,
   },
   VENDOR_ORDER_FLOW: {
     NEW_ORDER_DECISION: `/vendor-order/decision`,

@@ -1,6 +1,11 @@
-import React, { useEffect, useTransition } from "react";
+import { profileFlow } from "@/api/profile";
+import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -17,67 +22,119 @@ import {
 import { router } from "expo-router";
 import CommonHeader from "@/components/common/stackHeader";
 import { clearBranch, getBranch } from "@/utils/storage";
-import RatingBreakdownCard from "@/components/Reviews/RatingBreakdownCard";
 import { useTranslation } from "react-i18next";
 import { vendorCards } from "@/constants/vendorHomeCards";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { connectVendorSocket, joinBranch } from "@/service/socket";
 import PremiumVendorDashboard from "@/components/common/HomeAnalytic";
+import { useProfileManagementStore } from "@/store/profile.store";
 
 const CARD_RADIUS = 20;
 const H_PADDING = 20 * 2;
 const GAP = 14;
 
+type BranchData = {
+  address?: string;
+  id?: number;
+  isOnline?: number | boolean;
+  name?: string;
+  vendorId?: number;
+};
+
+type VendorType = "restaurant" | "catering" | "tiffin" | "homeChef";
+
+const modeToVendorType: Record<number, VendorType> = {
+  1: "restaurant",
+  2: "catering",
+  3: "tiffin",
+  4: "homeChef",
+};
+
 export default function MenuInsightsScreen() {
   const { width } = useWindowDimensions();
   const { activeModeId, getSelectedWorkingMode } = useOnboardingStore();
   const { t } = useTranslation();
-  const isSmallScreen = width < 360;
-  const menuItems = [
-    {
-      label: t("track_inventory"),
-      icon: "cube-outline",
-      onPress: () => router.push("/(stack)/inventory"),
-    },
-    {
-      label: t("pricing_discount"),
-      icon: "pricetag-outline",
-      onPress: () => router.push("/(stack)/price"),
-    },
-  ];
-  const vendorTypeId = activeModeId;
 
-  console.log(activeModeId, "activeModeId");
+  const [branch, setBranch] = useState<BranchData | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const { businessData, loading, getBusinessInfo } = useProfileManagementStore(
+    useShallow((state) => ({
+      businessData: state.businessData,
+      loading: state.loading,
+      getBusinessInfo: state.getBusinessInfo,
+    })),
+  );
+
+  const menuItems = useMemo(
+    () => [
+      {
+        label: t("track_inventory"),
+        icon: "cube-outline",
+        onPress: () => router.push("/(stack)/inventory"),
+      },
+      {
+        label: t("pricing_discount"),
+        icon: "pricetag-outline",
+        onPress: () => router.push("/(stack)/price"),
+      },
+    ],
+    [t],
+  );
+
+  const vendorTypeId = activeModeId;
+  const vendorType = modeToVendorType[vendorTypeId as number] ?? "restaurant";
+  const businessName =
+    businessData?.data?.businessInfo?.restaurant_name || "My Business";
+
+  const loadBranchData = useCallback(async () => {
+    const saved = await getBranch();
+    setBranch(saved || null);
+
+    if (saved?.id) {
+      joinBranch(saved.id);
+    }
+  }, []);
+
+  const loadInitialData = useCallback(async () => {
+    await Promise.all([getBusinessInfo(), loadBranchData()]);
+  }, [getBusinessInfo, loadBranchData]);
+
+  const onRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true);
+      await loadInitialData();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadInitialData]);
+
   useEffect(() => {
     getSelectedWorkingMode();
-  }, []);
+  }, [getSelectedWorkingMode]);
 
   useEffect(() => {
     connectVendorSocket();
   }, []);
+
   useEffect(() => {
-    const loadBranch = async () => {
-      const saved = await getBranch();
+    loadInitialData();
+  }, [loadInitialData]);
 
-      if (saved?.id) {
-        joinBranch(saved?.id);
-      }
-    };
-
-    loadBranch();
-  }, []);
   const ICON_LIBS = {
     Ionicons,
     MaterialIcons,
     MaterialCommunityIcons,
     FontAwesome6,
   };
-  /* ✅ PERFECT 2-COLUMN WIDTH */
+
   const cardWidth = (width - H_PADDING - GAP - 6) / 2;
 
-  const filteredCards = vendorCards.filter(
-    (item) => item.vendorType === vendorTypeId,
+  const filteredCards = useMemo(
+    () => vendorCards.filter((item) => item.vendorType === vendorTypeId),
+    [vendorTypeId],
   );
+
   return (
     <GradientScreen>
       <View style={styles.screen}>
@@ -94,46 +151,59 @@ export default function MenuInsightsScreen() {
           menuItems={menuItems as any}
         />
 
-        {/* <RatingBreakdownCard
-          title={t("menu_score_good")}
-          subtitle="Top restaurants in your area have a menu score of 90%"
-          date="Last updated on 01/10/2004"
-          data={[
-            { label: "Cover Photo", value: 95, color: "#8EC6E8" },
-            { label: "Items Description", value: 85, color: "#F28C8C" },
-            { label: "Menu Structure", value: 75, color: "#F2B35D" },
-          ]}
-        /> */}
-        <PremiumVendorDashboard vendorType="tiffin" />
-        <View style={styles.content}>
-          {/* ================= ACTION GRID ================= */}
-          <View style={styles.actionGrid}>
-            {filteredCards.map((item, index) => {
-              const IconComponent = ICON_LIBS[item.icon.lib];
-              return (
-                <ActionCard
-                  key={index}
-                  style={{ width: cardWidth }}
-                  icon={
-                    <IconComponent
-                      name={item.icon.name as any}
-                      size={24}
-                      color={Colors.primary}
-                    />
-                  }
-                  label={t(item.label)}
-                  onPressButton={() => router.push(item.route)}
-                />
-              );
-            })}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing || loading}
+              onRefresh={onRefresh}
+            />
+          }
+        >
+          <PremiumVendorDashboard
+            vendorType={vendorType}
+            restaurantName={businessName}
+            branchId={branch?.id}
+            branchName={branch?.name}
+            isOpen={Boolean(branch?.isOnline)}
+            address={branch?.address}
+            onPress={() => router.push("/(tabs)/home")}
+            onPressLiveOrders={() => router.push("/(tabs)/orders")}
+            onPressSales={() => router.push("/(profile)/payment-screen")}
+            onPressReviews={() => router.push("/(tabs)/reviews")}
+            onPressMenuItems={() => router.push("/(stack)/edit-item")}
+            onRefresh={onRefresh}
+          />
+
+          <View style={styles.content}>
+            <View style={styles.actionGrid}>
+              {filteredCards.map((item, index) => {
+                const IconComponent = ICON_LIBS[item.icon.lib];
+
+                return (
+                  <ActionCard
+                    key={index}
+                    style={{ width: cardWidth }}
+                    icon={
+                      <IconComponent
+                        name={item.icon.name as any}
+                        size={24}
+                        color={Colors.primary}
+                      />
+                    }
+                    label={t(item.label)}
+                    onPressButton={() => router.push(item.route)}
+                  />
+                );
+              })}
+            </View>
           </View>
-        </View>
+        </ScrollView>
       </View>
     </GradientScreen>
   );
 }
-
-/* ================= COMPONENTS ================= */
 
 function ActionCard({
   icon,
@@ -161,113 +231,19 @@ function ActionCard({
   );
 }
 
-function Legend({
-  color,
-  label,
-  value,
-}: {
-  color: string;
-  label: string;
-  value: string;
-}) {
-  return (
-    <View style={styles.legendItem}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={styles.legendText}>{label}</Text>
-      <Text style={styles.legendValue}>{value}</Text>
-    </View>
-  );
-}
-
-/* ================= STYLES ================= */
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+
+  scrollContent: {
+    paddingBottom: 24,
+  },
 
   content: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: 24,
   },
 
-  insightsCard: {
-    backgroundColor: Colors.textLight,
-    padding: 24,
-    borderRadius: CARD_RADIUS,
-    marginBottom: 28,
-  },
-
-  title: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h2,
-    color: Colors.textDark,
-    marginBottom: 6,
-  },
-
-  subtitle: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    marginBottom: 6,
-  },
-
-  meta: {
-    fontSize: Typography.tiny,
-    color: Colors.gray600,
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: Colors.gray300,
-    marginVertical: 16,
-  },
-
-  scoreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 20,
-  },
-
-  centerLabel: { alignItems: "center" },
-
-  scoreText: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h2,
-    color: Colors.textDark,
-  },
-
-  scoreLabel: {
-    fontSize: Typography.tiny,
-    color: Colors.gray600,
-  },
-
-  legend: { flex: 1 },
-
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 14,
-  },
-
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 10,
-  },
-
-  legendText: {
-    flex: 1,
-    fontSize: Typography.small,
-    color: Colors.textDark,
-  },
-
-  legendValue: {
-    fontSize: Typography.small,
-    color: Colors.textDark,
-  },
-
-  /* ✅ FIXED GRID */
   actionGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -283,6 +259,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.gray300 + "40",
   },
+
   iconWrap: {
     width: 40,
     height: 40,
