@@ -4,6 +4,7 @@ import {
   View,
   Text,
   Image,
+  Alert,
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
@@ -12,10 +13,10 @@ import UploadButton from "@/components/common/UploadFile";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import Toast from "react-native-toast-message";
-import { FontAwesome6 } from "@expo/vector-icons";
-import ExcelUploadModal from "@/components/common/ExcelUploadModal";
-import { menuApi } from "@/api/menu.api";
+import { menuApi } from "@/api";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -27,9 +28,17 @@ type NormalizedFile = {
   type: string;
 };
 
-type ServiceExcelType = "restaurant" | "catering";
+type VendorServiceType = "Restaurant" | "Catering";
 
-const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
+const MAX_FILE_MB = 5;
+const MAX_MENU_CARDS = 10;
+
+const EXCEL_MIME = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel",
+};
+
+const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
   const {
     addVendorMenuSetup,
     actionLoading,
@@ -39,14 +48,13 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
 
   const [cuisine, setCuisine] = useState("");
   const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
+
+  const [restaurantExcelFile, setRestaurantExcelFile] =
+    useState<NormalizedFile | null>(null);
+  const [cateringExcelFile, setCateringExcelFile] =
+    useState<NormalizedFile | null>(null);
+
   const [error, setError] = useState("");
-
-  const [showExcelUpload, setShowExcelUpload] = useState(false);
-  const [activeExcelType, setActiveExcelType] =
-    useState<ServiceExcelType | null>(null);
-
-  const [restaurantExcelUploaded, setRestaurantExcelUploaded] = useState(false);
-  const [cateringExcelUploaded, setCateringExcelUploaded] = useState(false);
 
   useEffect(() => {
     getVendorMenuSetupStatus();
@@ -71,10 +79,38 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
     };
   };
 
-  const validateFileSize = (file: any, maxMB = 5): boolean => {
+  const normalizeExcelFile = (file: any): NormalizedFile | null => {
     const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+    if (!asset?.uri) return null;
 
-    if (asset?.fileSize && asset.fileSize > maxMB * 1024 * 1024) {
+    const rawName =
+      asset.fileName || asset.name || asset.uri.split("/").pop() || "";
+    const lowerName = rawName.toLowerCase();
+
+    const isXlsx = lowerName.endsWith(".xlsx");
+    const isXls = lowerName.endsWith(".xls");
+
+    if (!isXlsx && !isXls) {
+      Toast.show({
+        type: "error",
+        text1: "Invalid file",
+        text2: "Only Excel files (.xls, .xlsx) are allowed",
+      });
+      return null;
+    }
+
+    return {
+      uri: asset.uri.startsWith("file://") ? asset.uri : `file://${asset.uri}`,
+      name: rawName || `menu-${Date.now()}.${isXlsx ? "xlsx" : "xls"}`,
+      type: isXlsx ? EXCEL_MIME.xlsx : EXCEL_MIME.xls,
+    };
+  };
+
+  const validateFileSize = (file: any, maxMB = MAX_FILE_MB): boolean => {
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+    const size = asset?.fileSize || asset?.size || 0;
+
+    if (size > maxMB * 1024 * 1024) {
       Toast.show({
         type: "error",
         text1: "File too large",
@@ -89,11 +125,11 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
   const handleMenuCardPick = (file: any) => {
     if (!validateFileSize(file)) return;
 
-    if (menuCards.length >= 10) {
+    if (menuCards.length >= MAX_MENU_CARDS) {
       Toast.show({
         type: "error",
         text1: "Limit reached",
-        text2: "Maximum 10 menu cards allowed",
+        text2: `Maximum ${MAX_MENU_CARDS} menu cards allowed`,
       });
       return;
     }
@@ -102,8 +138,25 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
     if (!normalized) return;
 
     setMenuCards((prev) =>
-      prev.some((p) => p.uri === normalized.uri) ? prev : [...prev, normalized],
+      prev.some((item) => item.uri === normalized.uri)
+        ? prev
+        : [...prev, normalized],
     );
+    setError("");
+  };
+
+  const handleExcelPick = (file: any, serviceType: VendorServiceType) => {
+    if (!validateFileSize(file)) return;
+
+    const normalized = normalizeExcelFile(file);
+    if (!normalized) return;
+
+    if (serviceType === "Restaurant") {
+      setRestaurantExcelFile(normalized);
+    } else {
+      setCateringExcelFile(normalized);
+    }
+
     setError("");
   };
 
@@ -111,58 +164,49 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
     setMenuCards((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const openExcelUpload = (type: ServiceExcelType) => {
-    setActiveExcelType(type);
-    setShowExcelUpload(true);
+  const removeExcelFile = (serviceType: VendorServiceType) => {
+    if (serviceType === "Restaurant") {
+      setRestaurantExcelFile(null);
+      return;
+    }
+    setCateringExcelFile(null);
   };
 
-  const closeExcelUpload = () => {
-    setShowExcelUpload(false);
-    setActiveExcelType(null);
-  };
-
-  const handleExcelUpload = async (formData: FormData) => {
-    if (!activeExcelType) {
-      throw new Error("Service type not selected");
-    }
-
-    formData.append("service_type", activeExcelType);
-    return menuApi.uploadMenu(formData);
-  };
-
-  const handleExcelUploadSuccess = () => {
-    if (activeExcelType === "restaurant") {
-      setRestaurantExcelUploaded(true);
-    }
-
-    if (activeExcelType === "catering") {
-      setCateringExcelUploaded(true);
-    }
-
-    Toast.show({
-      type: "success",
-      text1: `${
-        activeExcelType === "restaurant" ? "Restaurant" : "Catering"
-      } menu uploaded successfully`,
-    });
-
-    closeExcelUpload();
-    setError("");
+  const getShortFileName = (name: string, max = 22) => {
+    if (name.length <= max) return name;
+    return `${name.slice(0, 18)}...`;
   };
 
   const canSubmit = useMemo(() => {
     return (
       cuisine.trim().length > 0 ||
       menuCards.length > 0 ||
-      restaurantExcelUploaded ||
-      cateringExcelUploaded
+      restaurantExcelFile !== null ||
+      cateringExcelFile !== null
     );
-  }, [cuisine, menuCards, restaurantExcelUploaded, cateringExcelUploaded]);
+  }, [cuisine, menuCards, restaurantExcelFile, cateringExcelFile]);
+
+  const uploadExcelByType = async (
+    file: NormalizedFile,
+    serviceType: VendorServiceType,
+  ) => {
+    const formData = new FormData();
+
+    formData.append("excel_file", {
+      uri: file.uri,
+      name: file.name,
+      type: file.type,
+    } as any);
+
+    formData.append("vendor_service_type", serviceType);
+    console.log(formData);
+    return menuApi.uploadMenu(formData);
+  };
 
   const handleProceed = async () => {
     if (!canSubmit) {
       setError(
-        "Please add Cuisine Type, Menu Card images, or upload Restaurant/Catering Excel",
+        "Please add Cuisine Type, Menu Card images, or upload Restaurant/Catering Excel files",
       );
       return;
     }
@@ -178,26 +222,46 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
         formData.append("menu_cards", card as any);
       });
 
-      formData.append(
-        "restaurant_excel_uploaded",
-        restaurantExcelUploaded ? "1" : "0",
-      );
-      formData.append(
-        "catering_excel_uploaded",
-        cateringExcelUploaded ? "1" : "0",
-      );
-
       const res = await addVendorMenuSetup(formData);
+
+      const excelUploadTasks: Promise<any>[] = [];
+
+      if (restaurantExcelFile) {
+        excelUploadTasks.push(
+          uploadExcelByType(restaurantExcelFile, "Restaurant"),
+        );
+      }
+
+      if (cateringExcelFile) {
+        excelUploadTasks.push(uploadExcelByType(cateringExcelFile, "Catering"));
+      }
+
+      if (excelUploadTasks.length > 0) {
+        const results = await Promise.allSettled(excelUploadTasks);
+        const failedCount = results.filter(
+          (item) => item.status === "rejected",
+        ).length;
+
+        if (failedCount > 0) {
+          Toast.show({
+            type: "info",
+            text1: "Menu saved",
+            text2: `${failedCount} Excel upload failed. You can upload it later.`,
+          });
+        }
+      }
 
       Toast.show({
         type: "success",
-        text1: res?.message || "Menu setup saved",
-        text2: `You earned ${res?.starsEarned?.points ?? 0} points ⭐`,
+        text1: res?.message || "Menu setup saved successfully",
+        text2: res?.starsEarned?.points
+          ? `You earned ${res.starsEarned.points} points ⭐`
+          : undefined,
       });
 
       onSuccess();
     } catch (e: any) {
-      console.log("Menu setup error:", e?.message);
+      console.log("Menu setup error:", e);
       Toast.show({
         type: "error",
         text1: e?.message || "Something went wrong",
@@ -205,144 +269,149 @@ const MenuSetupFormCR = ({ onSuccess }: StepFormProps) => {
     }
   };
 
+  const downloadExcel = async () => {
+    try {
+      const sourceUrl =
+        "https://dd-backend.webiknows.cloud/uploads/samples/excle-test-menu.xls";
+      const fileUri = `${FileSystem.documentDirectory}sample-menu-items.xls`;
+
+      await FileSystem.downloadAsync(sourceUrl, fileUri);
+
+      await Sharing.shareAsync(fileUri, {
+        mimeType: EXCEL_MIME.xls,
+        dialogTitle: "Download Excel",
+      });
+    } catch (downloadError) {
+      console.log("Download error:", downloadError);
+      Alert.alert("Error", "Failed to download Excel");
+    }
+  };
+
   return (
-    <>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+    <ScrollView contentContainerStyle={styles.container}>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {menuSetupCompleted && (
-          <View style={styles.completedBadge}>
-            <Text style={styles.completedText}>✅ Menu Setup Completed</Text>
-          </View>
-        )}
-
-        <Text style={styles.label}>Cuisine Type</Text>
-        <Text style={styles.helperText}>
-          Add cuisine type to help customers find your restaurant easily.
-        </Text>
-
-        <FloatingInput
-          label="Cuisine Type"
-          placeholder="Eg. North Indian, Chinese"
-          value={cuisine}
-          required
-          onChange={setCuisine}
-        />
-
-        <Text style={styles.sectionLabel}>
-          Menu Cards ({menuCards.length}/10)
-        </Text>
-
-        <UploadButton
-          label="Upload Menu Card"
-          bgColor={Colors.primary}
-          iconName="camera-outline"
-          iconColor={Colors.textLight}
-          textColor={Colors.textLight}
-          fileType="image"
-          onPick={handleMenuCardPick}
-        />
-
-        {menuCards.length > 0 && (
-          <View style={styles.previewContainer}>
-            {menuCards.map((card, index) => (
-              <View key={`${card.uri}-${index}`} style={styles.previewItem}>
-                <Image source={{ uri: card.uri }} style={styles.previewImage} />
-                <TouchableOpacity
-                  style={styles.removeBtn}
-                  onPress={() => removeMenuCard(index)}
-                >
-                  <Text style={styles.removeText}>✕</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-          </View>
-        )}
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionLabel}>Bulk Menu Upload</Text>
-        <Text style={styles.helperText}>
-          Upload menu Excel separately for restaurant and catering service
-          types.
-        </Text>
-
-        <View style={styles.excelButtonsContainer}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.excelButton}
-            onPress={() => openExcelUpload("restaurant")}
-          >
-            <View style={styles.excelButtonLeft}>
-              <FontAwesome6
-                name="file-arrow-up"
-                size={18}
-                color={Colors.primary}
-              />
-              <Text style={styles.excelButtonText}>
-                Upload Restaurant Excel
-              </Text>
-            </View>
-            {restaurantExcelUploaded ? (
-              <Text style={styles.uploadedTag}>Uploaded</Text>
-            ) : null}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.excelButton}
-            onPress={() => openExcelUpload("catering")}
-          >
-            <View style={styles.excelButtonLeft}>
-              <FontAwesome6
-                name="file-arrow-up"
-                size={18}
-                color={Colors.primary}
-              />
-              <Text style={styles.excelButtonText}>Upload Catering Excel</Text>
-            </View>
-            {cateringExcelUploaded ? (
-              <Text style={styles.uploadedTag}>Uploaded</Text>
-            ) : null}
-          </TouchableOpacity>
+      {menuSetupCompleted && (
+        <View style={styles.completedBadge}>
+          <Text style={styles.completedText}>✅ Menu Setup Completed</Text>
         </View>
+      )}
 
-        <PrimaryButton
-          title={
-            menuSetupCompleted
-              ? "Completed"
-              : actionLoading
-                ? "Saving..."
-                : "Save & Proceed"
-          }
-          fullWidth
-          loading={actionLoading}
-          disabled={!canSubmit || menuSetupCompleted || actionLoading}
-          onPress={handleProceed}
-          style={styles.submitBtn}
-        />
-      </ScrollView>
+      <Text style={styles.label}>Cuisine Type</Text>
+      <Text style={styles.helperText}>
+        Add cuisine type to help customers find your restaurant easily.
+      </Text>
 
-      <ExcelUploadModal
-        visible={showExcelUpload}
-        onClose={closeExcelUpload}
-        title={
-          activeExcelType === "restaurant"
-            ? "Upload Restaurant Menu Excel"
-            : "Upload Catering Menu Excel"
-        }
-        onUpload={handleExcelUpload}
-        onSuccess={handleExcelUploadSuccess}
+      <FloatingInput
+        label="Cuisine Type"
+        placeholder="Eg. North Indian, Chinese"
+        value={cuisine}
+        required
+        onChange={setCuisine}
       />
-    </>
+
+      <Text style={styles.sectionLabel}>
+        Menu Cards ({menuCards.length}/{MAX_MENU_CARDS})
+      </Text>
+
+      <UploadButton
+        label="Upload Menu Card"
+        bgColor={Colors.primary}
+        iconName="camera-outline"
+        iconColor={Colors.textLight}
+        textColor={Colors.textLight}
+        fileType="image"
+        onPick={handleMenuCardPick}
+      />
+
+      {menuCards.length > 0 && (
+        <View style={styles.previewContainer}>
+          {menuCards.map((card, index) => (
+            <View key={`${card.uri}-${index}`} style={styles.previewItem}>
+              <Image source={{ uri: card.uri }} style={styles.previewImage} />
+              <TouchableOpacity
+                style={styles.removeBtn}
+                onPress={() => removeMenuCard(index)}
+              >
+                <Text style={styles.removeText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <View style={styles.divider} />
+
+      <Text style={styles.sectionLabel}>Menu Items Excel</Text>
+      <Text style={styles.helperText}>
+        Upload Excel files separately for restaurant and catering menu items.
+      </Text>
+
+      <TouchableOpacity onPress={downloadExcel}>
+        <Text style={styles.downloadText}>Download sample File</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.subSectionTitle}>Restaurant Menu Excel</Text>
+      <UploadButton
+        label={
+          restaurantExcelFile
+            ? getShortFileName(restaurantExcelFile.name)
+            : "Upload Restaurant Excel"
+        }
+        bgColor={Colors.primary}
+        iconName="document-outline"
+        iconColor={Colors.textLight}
+        textColor={Colors.textLight}
+        fileType="excel"
+        onPick={(file: any) => handleExcelPick(file, "Restaurant")}
+      />
+
+      {restaurantExcelFile && (
+        <TouchableOpacity onPress={() => removeExcelFile("Restaurant")}>
+          <Text style={styles.removeCsv}>Remove Restaurant Excel</Text>
+        </TouchableOpacity>
+      )}
+
+      <Text style={styles.subSectionTitle}>Catering Menu Excel</Text>
+      <UploadButton
+        label={
+          cateringExcelFile
+            ? getShortFileName(cateringExcelFile.name)
+            : "Upload Catering Excel"
+        }
+        bgColor={Colors.primary}
+        iconName="document-outline"
+        iconColor={Colors.textLight}
+        textColor={Colors.textLight}
+        fileType="excel"
+        onPick={(file: any) => handleExcelPick(file, "Catering")}
+      />
+
+      {cateringExcelFile && (
+        <TouchableOpacity onPress={() => removeExcelFile("Catering")}>
+          <Text style={styles.removeCsv}>Remove Catering Excel</Text>
+        </TouchableOpacity>
+      )}
+
+      <PrimaryButton
+        title={
+          menuSetupCompleted
+            ? "Completed"
+            : actionLoading
+              ? "Uploading..."
+              : "Save & Proceed"
+        }
+        fullWidth
+        loading={actionLoading}
+        disabled={!canSubmit || menuSetupCompleted || actionLoading}
+        onPress={handleProceed}
+        style={styles.submitBtn}
+      />
+    </ScrollView>
   );
 };
 
-export default MenuSetupFormCR;
+export default MenuSetupFormRestaurant;
 
 const styles = StyleSheet.create({
   container: {
@@ -352,11 +421,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: Colors.brandRed,
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 8,
-    fontFamily: fontStyle.medium,
-    fontSize: Typography.small,
+    margin: 16,
   },
   completedBadge: {
     backgroundColor: "#d4edda",
@@ -374,21 +439,20 @@ const styles = StyleSheet.create({
     fontSize: Typography.h2,
     fontFamily: fontStyle.semiBold,
     marginHorizontal: 8,
-    color: Colors.textDark,
   },
   sectionLabel: {
     fontSize: Typography.body,
     fontFamily: fontStyle.medium,
     marginHorizontal: 8,
     marginVertical: 4,
-    color: Colors.textDark,
   },
-  helperText: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    fontFamily: fontStyle.regular,
+  subSectionTitle: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.medium,
     marginHorizontal: 8,
+    marginTop: 12,
     marginBottom: 8,
+    color: Colors.gray700,
   },
   previewContainer: {
     flexDirection: "row",
@@ -426,46 +490,26 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray300,
     marginVertical: 24,
   },
-  excelButtonsContainer: {
-    gap: 12,
-    marginTop: 8,
-  },
-  excelButton: {
-    marginHorizontal: 8,
-    minHeight: 54,
-    borderRadius: 12,
-    backgroundColor: Colors.lightBackground,
-    borderWidth: 1,
-    borderColor: Colors.gray300,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  excelButtonLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-    paddingRight: 12,
-  },
-  excelButtonText: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: Typography.small,
-    color: Colors.primary,
-  },
-  uploadedTag: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: 12,
-    color: "#15803d",
-    backgroundColor: "#dcfce7",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
   submitBtn: {
     marginTop: 24,
+  },
+  helperText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+    marginHorizontal: 8,
+    marginBottom: 4,
+  },
+  downloadText: {
+    fontSize: 13,
+    color: Colors.primary,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    textDecorationLine: "underline",
+  },
+  removeCsv: {
+    color: Colors.brandRed,
+    marginHorizontal: 16,
+    marginTop: 6,
   },
 });

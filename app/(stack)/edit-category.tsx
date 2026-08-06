@@ -112,7 +112,7 @@ const EditCategory = () => {
     <GradientScreen>
       <CommonHeader title="Edit Category" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={{ flex: 1 }}

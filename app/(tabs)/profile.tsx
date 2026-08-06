@@ -146,7 +146,8 @@ const ProfileScreen = () => {
             <Text
               style={{ color: Colors.gray600, fontFamily: fontStyle.regular }}
             >
-              Vendor Id: {businessData?.data?.businessInfo?.id || "Loading..."}
+              Vendor Id:{" "}
+              {businessData?.data?.addressDetails?.vendor_id || "Loading..."}
             </Text>
           </View>
           <TouchableOpacity

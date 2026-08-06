@@ -50,11 +50,11 @@ export default function OnboardStep1() {
 
   const scale = useSharedValue(1);
   const bottomSheetRef = useRef<BottomSheet>(null);
-  const snapPoints = useMemo(() => ["45%", "60%"], []);
+  const snapPoints = useMemo(() => ["40%", "50%"], []);
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
   const columns = isTablet ? 3 : 2;
-  const logoSize = Math.min(width * (isTablet ? 0.4 : 0.65), 300);
+  const logoSize = Math.min(width * (isTablet ? 0.4 : 0.6), 300);
   const {
     fetchAllWorkingModes,
     workingModes,
@@ -145,7 +145,9 @@ export default function OnboardStep1() {
   }
   return (
     <GradientScreen>
-      <View style={{ flex: 1, justifyContent: "center" }}>
+      <View
+        style={{ flex: 1, justifyContent: "flex-start", paddingVertical: 20 }}
+      >
         <View style={styles.header}>
           <Image
             source={require("@/assets/png/AppLogo.png")}
@@ -156,34 +158,27 @@ export default function OnboardStep1() {
             resizeMode="contain"
           />
         </View>
+
         {vendorId && showVendorChip && (
-          <Animated.View
-            entering={FadeInDown.duration(350)}
-            exiting={FadeOutUp.duration(250)}
-            style={[styles.vendorChipContainer, animatedStyle]}
-          >
+          <View style={styles.vendorChipContainer}>
             <Pressable style={styles.vendorChip} onPress={handleCopy}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.vendorLabel}>Vendor ID</Text>
-
-                <Text style={styles.vendorValue}>Id: {vendorId}</Text>
+              <View
+                style={{
+                  justifyContent: "space-between",
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={styles.vendorLabel}>Vendor ID : </Text>
+                <Text style={styles.vendorValue}>{vendorId}</Text>
               </View>
-
               <Ionicons
                 name={copied ? "checkmark-circle" : "copy-outline"}
-                size={22}
+                size={18}
                 color={copied ? Colors.primary : Colors.gray700}
               />
             </Pressable>
-
-            <Pressable
-              onPress={() => setShowVendorChip(false)}
-              hitSlop={10}
-              style={styles.closeChip}
-            >
-              <Ionicons name="close" size={14} color={Colors.gray500} />
-            </Pressable>
-          </Animated.View>
+          </View>
         )}
         <View>
           <FlatList
@@ -224,7 +219,7 @@ export default function OnboardStep1() {
       {selectedVendor && (
         <BottomSheet
           ref={bottomSheetRef}
-          index={-1}
+          index={0}
           snapPoints={snapPoints}
           enableDynamicSizing
           animateOnMount={false}
@@ -302,7 +297,7 @@ export default function OnboardStep1() {
 const styles = StyleSheet.create({
   header: {
     alignItems: "center",
-    paddingVertical: Spacing.lg,
+    marginBottom: 4,
   },
 
   gridContainer: {
@@ -449,62 +444,44 @@ const styles = StyleSheet.create({
   },
 
   vendorChipContainer: {
-    position: "absolute",
-    top: 55,
-    right: 18,
-    zIndex: 999,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   vendorChip: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
+    marginBottom: 20,
+    justifyContent: "space-between",
     backgroundColor: "#FFFFFFEE",
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    minWidth: 145,
-
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-
-    elevation: 8,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
 
     borderWidth: 1,
-    borderColor: Colors.gray100,
+    borderColor: Colors.gray200,
+    shadowColor: "#000",
+    shadowOpacity: 0.8,
+    shadowRadius: 2,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+
+    elevation: 4,
   },
 
   vendorLabel: {
-    fontSize: 10,
+    fontSize: Typography.body,
     color: Colors.gray500,
     fontFamily: fontStyle.medium,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
 
   vendorValue: {
-    marginTop: 2,
-    fontSize: 14,
+    fontSize: Typography.body,
     color: Colors.darkGreen,
     fontFamily: fontStyle.bold,
-  },
-
-  closeChip: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-
-    backgroundColor: Colors.textLight,
-
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

@@ -17,12 +17,19 @@ type OnboardingFlowProps = {
 export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
   const router = useRouter();
 
-  const { steps, onboardingCompleted, fetchOnboardStatus } =
-    useOnboardingStore();
+  const {
+    steps,
+    onboardingCompleted,
+    fetchOnboardStatus,
+    getVendorBusinessInfo,
+  } = useOnboardingStore();
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [prevCompletedIds, setPrevCompletedIds] = useState<string[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [businessType, setBusinessType] = useState<string | undefined>(
+    undefined,
+  );
 
   const flow = useMemo(() => {
     return ONBOARDING_FLOW[flowId as keyof typeof ONBOARDING_FLOW] ?? null;
@@ -37,6 +44,7 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
       try {
         setInitialLoading(true);
         await fetchOnboardStatus();
+        await getBusinessData();
       } catch (error) {
         console.error("Failed to fetch onboarding status:", error);
       } finally {
@@ -61,7 +69,7 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
       .map((s) => BACKEND_TO_UI_STEP_MAP[s.step_name])
       .filter(Boolean);
   }, [steps, flow]);
-  console.log(steps);
+
   useEffect(() => {
     if (!flow) return;
 
@@ -108,10 +116,19 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
     setActiveIndex(firstIncompleteIndex);
   }, [firstIncompleteIndex]);
 
+  const getBusinessData = async () => {
+    try {
+      const res = await getVendorBusinessInfo();
+      console.log(res?.data?.businessInfo, "dse8uk");
+      setBusinessType(res?.data?.businessInfo?.business_category);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   const handleSuccess = async (index: number) => {
     try {
-      await fetchOnboardStatus();
-
+      await Promise.all([fetchOnboardStatus(), getBusinessData()]);
       setActiveIndex((prev) => {
         const next = index + 1;
         return flow && next < flow.steps.length ? next : null;
@@ -170,6 +187,8 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
           const isExpanded = activeIndex === index;
           const isCompleted = completedUiStepIds.includes(step.id);
           const Form = step.Form;
+          const isMenuStep = step.id === "menus";
+          const shouldBlockMenu = flowId === 1 && isMenuStep && !businessType;
 
           return (
             <StepAccordion
@@ -190,6 +209,14 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
                   return;
                 }
 
+                if (shouldBlockMenu) {
+                  Toast.show({
+                    type: "info",
+                    text1: "Complete Business Information first",
+                  });
+                  return;
+                }
+
                 setActiveIndex((prev) => (prev === index ? null : index));
               }}
             >
@@ -198,7 +225,15 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
                   display: isExpanded && !isCompleted ? "flex" : "none",
                 }}
               >
-                <Form onSuccess={() => handleSuccess(index)} />
+                {step.id === "menus" && flowId === 1 ? (
+                  <Form
+                    onSuccess={() => handleSuccess(index)}
+                    businessType={businessType}
+                  />
+                ) : (
+                  <Form onSuccess={() => handleSuccess(index)} />
+                )}
+                {/* <Form onSuccess={() => handleSuccess(index)} /> */}
               </View>
 
               <View

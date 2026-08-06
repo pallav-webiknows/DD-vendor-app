@@ -1,9 +1,11 @@
 import { Slot } from "expo-router";
-import { InteractionManager, View } from "react-native";
+import { View } from "react-native";
 import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
+import * as SplashScreen from "expo-splash-screen";
+
 import { initI18n } from "@/i18n";
 import {
   useFonts,
@@ -12,6 +14,7 @@ import {
   Poppins_600SemiBold,
   Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
+
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import GradientSplashScreen from "@/components/layout/gradientSplashScreen";
 import VideoSplashScreen from "@/components/layout/VideoSplashScreen";
@@ -21,7 +24,6 @@ import { useAuthStore } from "@/store/auth.store";
 import { Colors } from "@/theme";
 import { usePendingOrderSound } from "@/hooks/usePendingOrderSound";
 
-import * as SplashScreen from "expo-splash-screen";
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
@@ -31,27 +33,35 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
-  const [isConnected, setIsConnected] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [phase, setPhase] = useState<"boot" | "gradient" | "video" | "app">(
-    "boot",
-  );
-  const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
-  const [splashHidden, setSplashHidden] = useState(false);
+
   const hydrateAuth = useAuthStore((s) => s.hydrate);
+
   usePendingOrderSound();
 
+  const [isConnected, setIsConnected] = useState(true);
+
+  const [phase, setPhase] = useState<"gradient" | "video" | "app">("gradient");
+
+  const [bootFinished, setBootFinished] = useState(false);
+  const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
+  const [nativeHidden, setNativeHidden] = useState(false);
+
   /* ---------------- NETWORK ---------------- */
+
   useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
       setIsConnected(Boolean(state.isConnected));
     });
+
     return unsub;
   }, []);
 
   /* ---------------- BOOTSTRAP ---------------- */
+
   useEffect(() => {
     if (!fontsLoaded) return;
+
+    let cancelled = false;
 
     const bootstrap = async () => {
       try {
@@ -59,51 +69,57 @@ export default function RootLayout() {
 
         const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
 
+        if (cancelled) return;
+
         setShouldPlayVideo(!firstLaunch);
 
         if (!firstLaunch) {
           await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
         }
-
-        setReady(true);
-        setPhase("gradient");
       } catch (e) {
         console.log("Bootstrap Error", e);
-        setReady(true);
-        setPhase("gradient");
+      } finally {
+        if (!cancelled) {
+          setBootFinished(true);
+        }
       }
     };
 
     bootstrap();
-  }, [fontsLoaded]);
 
-  const onGradientLayout = useCallback(async () => {
-    if (splashHidden) return;
-    try {
-      await SplashScreen.hideAsync();
-      setSplashHidden(true);
-    } catch {}
-  }, [splashHidden]);
+    return () => {
+      cancelled = true;
+    };
+  }, [fontsLoaded, hydrateAuth]);
+
+  /* ---------------- HIDE NATIVE SPLASH ---------------- */
+
+  const onGradientLayout = useCallback(() => {
+    if (nativeHidden) return;
+
+    requestAnimationFrame(async () => {
+      try {
+        await SplashScreen.hideAsync();
+        setNativeHidden(true);
+      } catch {}
+    });
+  }, [nativeHidden]);
+
   /* ---------------- SPLASH FLOW ---------------- */
+
   const onGradientFinish = useCallback(() => {
+    if (!bootFinished) return;
+
     if (shouldPlayVideo) {
       setPhase("video");
     } else {
       setPhase("app");
     }
-  }, [shouldPlayVideo]);
+  }, [bootFinished, shouldPlayVideo]);
 
   const onVideoFinish = useCallback(() => {
     setPhase("app");
   }, []);
-
-  if (!ready || phase === "boot") {
-    return (
-      <View style={{ flex: 1 }} onLayout={onGradientLayout}>
-        <GradientSplashScreen />
-      </View>
-    );
-  }
 
   if (phase === "gradient") {
     return (
@@ -116,10 +132,17 @@ export default function RootLayout() {
   if (phase === "video") {
     return <VideoSplashScreen onFinish={onVideoFinish} />;
   }
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {!isConnected && <OfflineScreen />}
-      <View style={{ flex: 1, backgroundColor: Colors.primary }}>
+
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: Colors.primary,
+        }}
+      >
         <Slot />
         <Toast config={toastConfig} />
       </View>

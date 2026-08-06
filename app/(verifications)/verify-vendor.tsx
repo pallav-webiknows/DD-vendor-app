@@ -1,35 +1,90 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Image } from "react-native";
-import GradientScreen from "@/components/layout/ScreenLayout";
-import { Colors, fontStyle, Radius, Shadows, Spacing, Typography } from "@/theme";
-import { useAuthStore } from "@/store/auth.store";
 import { useRouter } from "expo-router";
 import { ms } from "react-native-size-matters";
 
+import GradientScreen from "@/components/layout/ScreenLayout";
+import {
+  Colors,
+  fontStyle,
+  Radius,
+  Shadows,
+  Spacing,
+  Typography,
+} from "@/theme";
+
+import { useAuthStore } from "@/store/auth.store";
+import { useOnboardingStore } from "@/store/onboarding.store";
+
 const ApprovalPendingScreen = () => {
   const router = useRouter();
+
   const { user, fetchVendorProfile } = useAuthStore();
 
-  const [approved, setApproved] = useState(false);
+  const { getSelectedWorkingMode, setActiveModeId } = useOnboardingStore();
 
+  const [navigating, setNavigating] = useState(false);
+
+  // Poll profile every 5 seconds until approved
   useEffect(() => {
-    if (approved) return;
+    if (user?.isAdminVerified === 1) return;
 
-    const interval = setInterval(fetchVendorProfile, 5000);
+    const interval = setInterval(() => {
+      fetchVendorProfile();
+    }, 5000);
+
     return () => clearInterval(interval);
-  }, [approved]);
+  }, [user?.isAdminVerified, fetchVendorProfile]);
 
+  // Navigate after approval
   useEffect(() => {
-    if (!approved && user?.isAdminVerified === 1) {
-      setApproved(true);
+    if (user?.isAdminVerified !== 1 || navigating) return;
 
-      const timeout = setTimeout(() => {
-        router.replace("/(branch)");
-      }, 4000);
+    setNavigating(true);
 
-      return () => clearTimeout(timeout);
-    }
-  }, [user?.isAdminVerified]);
+    const goNext = async () => {
+      try {
+        // Refresh latest profile & working modes
+        await fetchVendorProfile();
+        await getSelectedWorkingMode();
+
+        const rawModeId =
+          useOnboardingStore.getState().selectedWorkingMode?.[0]?.mode_id;
+
+        const modeIds = Array.isArray(rawModeId)
+          ? rawModeId
+          : rawModeId != null
+            ? [rawModeId]
+            : [];
+
+        if (modeIds.length === 1) {
+          setActiveModeId(modeIds[0]);
+          router.replace("/(branch)");
+          return;
+        }
+
+        if (modeIds.length > 1) {
+          router.replace("/(working-mode)");
+          return;
+        }
+
+        // No working mode found
+        router.replace("/(onboarding)/onboardStep1");
+      } catch (error) {
+        console.error("Navigation after approval failed:", error);
+        setNavigating(false);
+      }
+    };
+
+    goNext();
+  }, [
+    user?.isAdminVerified,
+    navigating,
+    fetchVendorProfile,
+    getSelectedWorkingMode,
+    setActiveModeId,
+    router,
+  ]);
 
   return (
     <GradientScreen>
@@ -43,8 +98,8 @@ const ApprovalPendingScreen = () => {
           </View>
 
           <Text allowFontScaling={false} style={styles.message}>
-            {approved
-              ? "🎉 Your account has been approved!\nRedirecting to dashboard..."
+            {user?.isAdminVerified === 1
+              ? "🎉 Your account has been approved!\nRedirecting..."
               : "Please wait while we verify your details.\nThis usually takes 48 hours."}
           </Text>
         </View>
@@ -55,7 +110,6 @@ const ApprovalPendingScreen = () => {
 
 export default ApprovalPendingScreen;
 
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -63,10 +117,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: Spacing.lg,
   },
-logo:{
-  width:ms(100),
-  height:ms(100)
-},
+  logo: {
+    width: ms(100),
+    height: ms(100),
+  },
   card: {
     backgroundColor: Colors.textLight,
     borderRadius: Radius.lg,
@@ -75,15 +129,13 @@ logo:{
     alignItems: "center",
     ...Shadows.lg,
   },
-
   logoCircle: {
     backgroundColor: Colors.primary,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: Spacing.lg,
-    borderRadius:Radius.round
+    borderRadius: Radius.round,
   },
-
   message: {
     textAlign: "center",
     fontSize: Typography.body,

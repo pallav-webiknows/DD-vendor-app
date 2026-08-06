@@ -8,7 +8,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
-// import RNOtpVerify from "react-native-otp-verify";
+import RNOtpVerify from "react-native-otp-verify";
 
 import { router } from "expo-router";
 import React, {
@@ -75,18 +75,18 @@ const OtpBasedLoginForm = ({
 
   const startListening = async () => {
     try {
-      // RNOtpVerify.removeListener();
-      // await RNOtpVerify.getOtp();
-      // RNOtpVerify.addListener((message) => {
-      //   const match = message.match(/\d{6}/);
-      //   if (!match) return;
-      //   const code = match[0];
-      //   if (code) {
-      //     setOtp(code.split(""));
-      //     handleVerifyOtp(code);
-      //     RNOtpVerify.removeListener();
-      //   }
-      // });
+      RNOtpVerify.removeListener();
+      await RNOtpVerify.getOtp();
+      RNOtpVerify.addListener((message) => {
+        const match = message.match(/\d{6}/);
+        if (!match) return;
+        const code = match[0];
+        if (code) {
+          setOtp(code.split(""));
+          // handleVerifyOtp(code);
+          RNOtpVerify.removeListener();
+        }
+      });
     } catch (e) {
       console.log(e);
     }
@@ -186,14 +186,6 @@ const OtpBasedLoginForm = ({
   const handleOtpChange = useCallback(
     (value: string[]) => {
       setOtp(value);
-
-      const finalOtp = value.join("");
-      const complete = value.every((d) => d !== "");
-
-      if (complete && finalOtp.length === 6 && !isVerifyingOtp) {
-        Keyboard.dismiss();
-        handleVerifyOtp(finalOtp);
-      }
     },
     [handleVerifyOtp, isVerifyingOtp],
   );
@@ -224,11 +216,11 @@ const OtpBasedLoginForm = ({
     }
   };
 
-  // useEffect(() => {
-  //   return () => {
-  //     RNOtpVerify.removeListener();
-  //   };
-  // }, []);
+  useEffect(() => {
+    return () => {
+      RNOtpVerify.removeListener();
+    };
+  }, []);
 
   return (
     <View style={styles.loginWrapper}>
@@ -283,7 +275,12 @@ const OtpBasedLoginForm = ({
           </Text>
 
           <View style={styles.otpBox}>
-            <OtpInput length={6} value={otp} onChange={handleOtpChange} />
+            <OtpInput
+              length={6}
+              value={otp}
+              onChange={handleOtpChange}
+              onComplete={handleVerifyOtp}
+            />
           </View>
 
           <Text allowFontScaling={false} style={styles.resendText}>

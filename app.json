@@ -2,28 +2,26 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.15",
+    "version": "1.0.18",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "config": {
-        "googleMapsApiKey": "AIzaSyDv5eWEBYKF1hYsbbR2-N1UFW9Ysl-qApA"
-      },
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Allow access to pick your location",
         "ITSAppUsesNonExemptEncryption": false
       },
       "bundleIdentifier": "com.ddbba.vendor",
+        "googleServicesFile": "./GoogleService-Info.plist",
       "buildNumber": "1"
     },
     "android": {
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyDv5eWEBYKF1hYsbbR2-N1UFW9Ysl-qApA"
+          "apiKey": "AIzaSyCQeNrFN9nQBL5XYr6CVIeLyV7CYzXYCvc"
         }
       },
       "adaptiveIcon": {
@@ -35,7 +33,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
-      "versionCode": 18,
+      "versionCode": 21,
       "package": "com.ddbba.vendor",
       "permissions": [
         "android.permission.INTERNET",
@@ -56,6 +54,7 @@
       "favicon": "./assets/images/adaptive-icon-temp.png"
     },
     "plugins": [
+      "@react-native-firebase/app",
       [
         "expo-image-picker",
         {
@@ -72,7 +71,14 @@
         {
           "android": {
             "usesCleartextTraffic": true
-          }
+          },
+                "ios": {
+        "useFrameworks": "static",
+           "forceStaticLinking": [
+        "RNFBApp",
+        "RNFBMessaging"
+      ]
+      }
         }
       ],
       [

@@ -232,6 +232,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     overflow: "hidden",
     elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   sectionHeader: {

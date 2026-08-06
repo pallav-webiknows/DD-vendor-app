@@ -84,7 +84,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     label: string;
     value: string;
   } | null>(null);
-  console.log(addressData);
+
   const [cateringPercentage, setCateringPercentage] = useState<{
     label: string;
     value: string;

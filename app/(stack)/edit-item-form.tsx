@@ -160,7 +160,7 @@ const EditItemForm = () => {
     );
 
     if (parsedItem.product_image) {
-      const BASE_URL = "https://deardabba.webiknows.cloud/";
+      const BASE_URL = "https://dd-backend.webiknows.cloud/";
       setExistingImageUrl(
         `${BASE_URL}${parsedItem.product_image.replace(/\\/g, "/")}`,
       );
@@ -304,13 +304,13 @@ const EditItemForm = () => {
   }));
 
   const previewUri = image?.uri || existingImageUrl;
-
+  console.log(existingImageUrl);
   /* ------------------------------- UI -------------------------------------- */
 
   return (
     <GradientScreen>
       <CommonHeader title="Edit Menu Item" />
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
           <SectionHeader title="Basic Details" />
 
@@ -338,7 +338,7 @@ const EditItemForm = () => {
           />
 
           {previewUri && (
-            <Image source={{ uri: previewUri }} style={styles.preview} />
+            <Image source={{ uri: `${previewUri}` }} style={styles.preview} />
           )}
 
           <Divider />
@@ -385,14 +385,14 @@ const EditItemForm = () => {
                 label: "In Stock",
                 activeBg: Colors.lightBackground,
                 activeBorder: Colors.darkGreen,
-                activeText:Colors.darkGreen,
+                activeText: Colors.darkGreen,
               },
               {
                 value: "out_of_stock",
                 label: "Out of Stock",
-                activeBg: Colors.brandRed+ 30,
+                activeBg: Colors.brandRed + 30,
                 activeBorder: Colors.brandRed,
-                activeText:Colors.brandRed,
+                activeText: Colors.brandRed,
               },
             ].map((opt) => {
               const isActive = availability === opt.value;

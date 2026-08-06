@@ -100,8 +100,13 @@ export default function OnboardStep2() {
     );
   }
 
+  useEffect(() => {
+    if (!selectedWorkingModeLoading && !modeId) {
+      router.replace("/(onboarding)/onboardStep1");
+    }
+  }, [selectedWorkingModeLoading, modeId]);
+
   if (!modeId) {
-    router.replace("/(onboarding)/onboardStep1");
     return null;
   }
   /* ---------------- READY ---------------- */

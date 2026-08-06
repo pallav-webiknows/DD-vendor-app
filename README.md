@@ -16,3 +16,14 @@ make release prod build aab
 ./gradlew bundleRelease
 
 keytool -list -v -keystore android/app/upload-key.keystoren
+
+================EAS APP BUILD AND DEPLOYE IN TEST FLIGHT==============
+
+====> eas login
+
+====> eas build --platform ios --profile production
+
+====> eas submit --platform ios --profile production
+
+alias name == upload-key
+password == DD_Vendor

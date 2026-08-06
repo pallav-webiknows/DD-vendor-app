@@ -1,14 +1,17 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Keyboard,
+  KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
-  TouchableWithoutFeedback,
   View,
   useWindowDimensions,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   Colors,
@@ -19,79 +22,133 @@ import {
   Typography,
 } from "@/theme";
 
-interface BottomDrawerProps {
+interface BottomSheetProps {
   children: React.ReactNode;
   headerTitle?: string;
-  heightPercent?: number;
+  heightPercent?: any;
+
+  disableScroll?: boolean;
 }
 
-export default function BottomDrawer({
+export default function BottomSheet({
   children,
-  heightPercent = 0.7,
   headerTitle,
-}: BottomDrawerProps) {
+  heightPercent = 0.78,
+
+  disableScroll = false,
+}: BottomSheetProps) {
   const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   const isTablet = width >= 768;
+  const isSmallPhone = height < 700;
 
-  // responsive height
-  const drawerHeight =
-    height * (isTablet ? heightPercent * 0.8 : heightPercent);
+  const sheetHeight = useMemo(() => {
+    const usableHeight = height - insets.top;
+    const percent = isTablet ? 0.68 : isSmallPhone ? 0.88 : heightPercent;
+
+    const calculated = usableHeight * percent;
+    const minHeight = Math.min(320, usableHeight * 0.45);
+    const maxHeight = isTablet ? 640 : usableHeight * 0.92;
+
+    return Math.max(minHeight, Math.min(calculated, maxHeight));
+  }, [height, insets.top, isTablet, isSmallPhone, heightPercent]);
 
   return (
-    <View style={[styles.wrapper, Shadows.lg]}>
-      {headerTitle && (
-        <View style={styles.header}>
-          <Text allowFontScaling={false} style={styles.headerTitle}>
-            {headerTitle}
-          </Text>
-        </View>
-      )}
-
-      <View style={[styles.drawer, { height: drawerHeight }]}>
-        <KeyboardAwareScrollView
-          enableOnAndroid
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-          extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
-          contentContainerStyle={[styles.content, { flexGrow: 1 }]}
-        >
-          {children}
-        </KeyboardAwareScrollView>
-      </View>
+    <View style={styles.root}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
+        style={styles.keyboardLayer}
+      >
+        <Pressable onPress={Keyboard.dismiss} style={{}}>
+          <View
+            style={[
+              styles.sheet,
+              Shadows.lg,
+              {
+                height: sheetHeight,
+                paddingBottom: Math.max(insets.bottom, Spacing.lg),
+              },
+            ]}
+          >
+            {disableScroll ? (
+              <View style={styles.contentStatic}>{children}</View>
+            ) : (
+              <KeyboardAwareScrollView
+                enableOnAndroid
+                extraHeight={Platform.OS === "ios" ? 120 : 100}
+                extraScrollHeight={Platform.OS === "ios" ? 24 : 16}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+                contentContainerStyle={styles.contentContainer}
+              >
+                {children}
+              </KeyboardAwareScrollView>
+            )}
+          </View>
+          {headerTitle ? (
+            <View style={styles.header}>
+              <Text allowFontScaling={false} style={styles.headerTitle}>
+                {headerTitle}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </KeyboardAvoidingView>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  wrapper: {
+  root: {
     flex: 1,
     justifyContent: "flex-end",
   },
 
-  // overlay: {
-  //   ...StyleSheet.absoluteFillObject,
-  //   backgroundColor: Colors.overlay, // nicer dim effect
-  // },
+  keyboardLayer: {
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: Radius.lg,
+    borderTopRightRadius: Radius.lg,
+    overflow: "hidden",
+    maxWidth: 900,
+    width: "100%",
+    alignSelf: "center",
+    position: "relative",
+  },
+  handleWrapper: {
+    alignItems: "center",
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
+  },
 
   header: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
+    paddingTop: Spacing.xs,
+    position: "absolute",
+    top: -48,
+    left: 0,
   },
   headerTitle: {
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h2,
     color: Colors.textDark,
   },
-  drawer: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: Radius.xxl,
-    borderTopRightRadius: Radius.xxl,
-    paddingTop: Spacing.sm,
-  },
-
-  content: {
+  contentContainer: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.xl,
+  },
+  contentStatic: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xs,
   },
 });

@@ -55,7 +55,7 @@ const Index = () => {
   return (
     <GradientScreen>
       <View style={{ flex: 1 }}>
-        <BottomDrawer heightPercent={0.8} headerTitle={t("select_branch")}>
+        <BottomDrawer heightPercent={0.86} headerTitle={t("select_branch")}>
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
@@ -107,7 +107,6 @@ const styles = StyleSheet.create({
 
   scrollContent: {
     paddingBottom: 80,
-    paddingTop: 20,
   },
   /* Card styles */
   card: {

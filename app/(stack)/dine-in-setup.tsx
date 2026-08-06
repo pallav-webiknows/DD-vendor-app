@@ -283,7 +283,7 @@ const DineInSetup = () => {
     <GradientScreen>
       <CommonHeader title="Dining Setup" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView
           style={styles.container}
           contentContainerStyle={styles.content}

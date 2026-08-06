@@ -92,7 +92,7 @@ const AddDishScreen = () => {
       Toast.show({
         type: "success",
         text1: "Plan Added 🍽️",
-        text2: `${res?.message}`|| "The new plan has been added successfully."
+        text2: `${res?.message}` || "The new plan has been added successfully.",
       });
 
       // reset
@@ -115,7 +115,7 @@ const AddDishScreen = () => {
     <GradientScreen>
       <CommonHeader title="Add Dish" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.container}

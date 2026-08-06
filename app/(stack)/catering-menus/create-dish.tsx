@@ -118,7 +118,7 @@ const AddDishScreen = () => {
     <GradientScreen>
       <CommonHeader title="Add Dish" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.container}

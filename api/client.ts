@@ -9,7 +9,6 @@ export const api = axios.create({
   timeout: 150000,
 });
 
-
 api.interceptors.request.use(async (config) => {
   const fullUrl = `${config.baseURL}${config.url}`;
   console.log("🚀 API Request:", fullUrl);
@@ -21,8 +20,6 @@ api.interceptors.request.use(async (config) => {
   }
   return config;
 });
-
-
 
 export const uploadApi = axios.create({
   baseURL: API_BASE_URL,

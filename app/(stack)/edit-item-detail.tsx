@@ -21,6 +21,8 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import Toast from "react-native-toast-message";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import { useFocusEffect } from "expo-router";
+import { useOnboardingStore } from "@/store/onboarding.store";
+import { getVendorServiceType } from "@/constants/vendorService";
 
 /* -------------------- Screen -------------------- */
 
@@ -31,6 +33,9 @@ const EditItemDetail = () => {
   }>();
 
   const { fetchMenuItems, items, loading, deleteMenuItem } = useMenuFlowStore();
+  const activeModeId = useOnboardingStore((s) => s.activeModeId);
+  const vendorServiceType = getVendorServiceType(activeModeId);
+
   const {
     subCategories,
     dishTypes,
@@ -64,11 +69,11 @@ const EditItemDetail = () => {
   useFocusEffect(
     React.useCallback(() => {
       if (!categoryId) return;
-
       fetchMenuItems({
         category: Number(categoryId),
         sub_category: selectedSubCategory ?? undefined,
         dish_type: selectedDishType ?? undefined,
+        vendor_service_type: vendorServiceType,
       });
     }, [categoryId, selectedSubCategory, selectedDishType]),
   );

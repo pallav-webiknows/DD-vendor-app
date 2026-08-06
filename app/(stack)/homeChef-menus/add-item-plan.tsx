@@ -128,7 +128,7 @@ const AddItemsPlan = () => {
     <GradientScreen>
       <CommonHeader title="Add Items in Weekly Plan" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.container}

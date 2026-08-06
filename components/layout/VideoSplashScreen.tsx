@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { View, StyleSheet } from "react-native";
 import Video from "react-native-video";
 import * as SecureStore from "expo-secure-store";
+import { Colors } from "@/theme";
 
 type Props = {
   onFinish: () => void;
@@ -41,9 +42,12 @@ export default function VideoSplashScreen({ onFinish }: Props) {
         controls={false}
         playInBackground={false}
         playWhenInactive={false}
-        ignoreSilentSwitch="obey"
+        ignoreSilentSwitch="ignore"
         onEnd={finishOnce}
         onError={finishOnce}
+        renderLoader={() => (
+          <View style={{ flex: 1, backgroundColor: Colors.primary }} />
+        )}
       />
     </View>
   );

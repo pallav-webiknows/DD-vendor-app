@@ -1,4 +1,9 @@
 import CateringBusinessInfoForm from "@/components/OnboardingForms/CateringServices/BusinessInfoForm";
+import TiffinBusinessInfoForm from "@/components/OnboardingForms/TiffinServices/BusinessInfoForm";
+import HomeChefBusinessInfoForm from "@/components/OnboardingForms/HomeChefs/BusinessInfoForm";
+import CateringBranchSetup from "@/components/OnboardingForms/CateringServices/BranchInfoForm";
+import CateringMenuSetup from "@/components/OnboardingForms/CateringServices/MenuSetupForm";
+import CateringLegalSetup from "@/components/OnboardingForms/CateringServices/LegalDocForm";
 import BanknPayForm from "@/components/OnboardingForms/Restaurants/BanknPayForm";
 import BranchInfoForm from "@/components/OnboardingForms/Restaurants/BranchInfoForm";
 import BrandingForm from "@/components/OnboardingForms/Restaurants/BrandingForm";
@@ -14,8 +19,12 @@ type Step = {
   shortDisc?: string;
   title: string;
   points?: number;
-  Form: ComponentType<{ onSuccess: () => void }>;
+  Form: ComponentType<{
+    onSuccess: () => void;
+    businessType?: string;
+  }>;
   lockUntilPrevComplete?: boolean;
+  requiresBusinessType?: boolean;
 };
 
 type OnboardingFlowConfig = {
@@ -54,6 +63,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         points: 10,
         Form: MenuSetupForm,
         lockUntilPrevComplete: true,
+        requiresBusinessType: true,
       },
       {
         id: "legal",
@@ -102,7 +112,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
         points: 20,
-        Form: BusinessInfoForm,
+        Form: TiffinBusinessInfoForm,
         lockUntilPrevComplete: false,
       },
       {
@@ -120,7 +130,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Menu Setup",
         shortDisc: "Add your restaurant menu details",
         points: 10,
-        Form: MenuSetupForm,
+        Form: CateringMenuSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -129,7 +139,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Legal Documentation",
         shortDisc: "Location/ Owners details/ closing & oping hrs.",
         points: 5,
-        Form: LegalDocForm,
+        Form: CateringLegalSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -180,7 +190,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Branch Information",
         shortDisc: "Add your restaurant branches Details",
         points: 10,
-        Form: BranchInfoForm,
+        Form: CateringBranchSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -189,7 +199,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Menu Setup",
         shortDisc: "Add your restaurant menu details",
         points: 10,
-        Form: MenuSetupForm,
+        Form: CateringMenuSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -198,7 +208,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Legal Documentation",
         shortDisc: "Location/ Owners details/ closing & oping hrs.",
         points: 5,
-        Form: LegalDocForm,
+        Form: CateringLegalSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -241,7 +251,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         shortDisc:
           "Food Safety License (FSSAI)/ Pan & GSTIN details/Trade License/ Owner ID Proof",
         points: 20,
-        Form: BusinessInfoForm,
+        Form: HomeChefBusinessInfoForm,
         lockUntilPrevComplete: false,
       },
       {
@@ -259,7 +269,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Menu Setup",
         shortDisc: "Add your restaurant menu details",
         points: 10,
-        Form: MenuSetupForm,
+        Form: CateringMenuSetup,
         lockUntilPrevComplete: true,
       },
       {
@@ -268,7 +278,7 @@ export const ONBOARDING_FLOW: Record<number, OnboardingFlowConfig> = {
         title: "Legal Documentation",
         shortDisc: "Location/ Owners details/ closing & oping hrs.",
         points: 5,
-        Form: LegalDocForm,
+        Form: CateringLegalSetup,
         lockUntilPrevComplete: true,
       },
       {

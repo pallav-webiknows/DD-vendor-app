@@ -135,7 +135,7 @@ const EditDishScreen = () => {
     <GradientScreen>
       <CommonHeader title="Edit Dish" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView contentContainerStyle={styles.container}>
           <Text style={styles.label}>Dish Name</Text>
           <FloatingInput

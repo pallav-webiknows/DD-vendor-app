@@ -129,6 +129,7 @@ export const OtpInput = ({
           return (
             <TextInput
               key={index}
+              maxLength={index === 0 ? length : 1}
               ref={(ref) => (inputs.current[index] = ref)}
               value={value[index] || ""}
               style={[
@@ -141,7 +142,9 @@ export const OtpInput = ({
               ]}
               keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
               textContentType="oneTimeCode"
-              autoComplete="sms-otp"
+              autoComplete={
+                Platform.OS === "android" ? "sms-otp" : "one-time-code"
+              }
               importantForAutofill="yes"
               secureTextEntry={secure}
               returnKeyType="done"

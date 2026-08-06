@@ -11,6 +11,7 @@ interface MenuFlowState {
     sub_category?: number;
     dish_type?: number;
     search?: string;
+    vendor_service_type?: string;
   }) => Promise<void>;
   updateMenuItem: (id: number, formData: FormData) => Promise<void>;
   deleteMenuItem: (id: number) => Promise<void>;

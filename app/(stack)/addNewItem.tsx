@@ -391,7 +391,7 @@ const AddNewItem = () => {
     <GradientScreen>
       <CommonHeader title="Add New Item" />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 24 }}

@@ -79,7 +79,7 @@ const TransferOwnerShip = () => {
         onBackPress={() => router.push("/(tabs)/profile")}
       />
 
-      <BottomDrawer heightPercent={0.9}>
+      <BottomDrawer heightPercent={0.86}>
         {/* -------- OWNER DETAILS -------- */}
         <View style={{ padding: 8 }}>
           <Text style={styles.sectionTitle}>
