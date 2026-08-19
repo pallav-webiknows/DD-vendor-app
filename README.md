@@ -27,3 +27,17 @@ keytool -list -v -keystore android/app/upload-key.keystoren
 
 alias name == upload-key
 password == DD_Vendor
+
+MYAPP_UPLOAD_STORE_FILE=upload-key.keystore
+MYAPP_UPLOAD_KEY_ALIAS=upload-key
+MYAPP_UPLOAD_STORE_PASSWORD=DD_Vendor
+MYAPP_UPLOAD_KEY_PASSWORD=DD_Vendor
+
+        release {
+            if (project.hasProperty('MYAPP_UPLOAD_STORE_FILE')) {
+                storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+            }
+        }
