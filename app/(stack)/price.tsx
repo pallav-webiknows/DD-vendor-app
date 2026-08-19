@@ -81,17 +81,29 @@ const PriceDiscountPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<DiscountItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [branchLoading, setBranchLoading] = useState(true);
 
-  const branchId = branch?.id;
   useEffect(() => {
     const loadBranch = async () => {
-      const savedBranch = await getBranch();
-      setBranch(savedBranch);
+      try {
+        const savedBranch = await getBranch();
+
+        if (savedBranch?.id) {
+          setBranch(savedBranch);
+        } else {
+          console.warn("No branch found");
+        }
+      } catch (error) {
+        console.log("Load branch error:", error);
+      } finally {
+        setBranchLoading(false);
+      }
     };
 
     loadBranch();
   }, []);
 
+  const branchId = branch?.id;
   const resetForm = useCallback(() => {
     setDiscount(20);
     setDiscountFor("food");
@@ -120,13 +132,22 @@ const PriceDiscountPage = () => {
   };
 
   const fetchDiscounts = useCallback(async () => {
+    if (!branchId) return;
+
     try {
       setListLoading(true);
+
       const res = await menuApi.getVendorDiscount(branchId);
+
       const list = normalizeDiscountList(res);
+
       setDiscounts(list);
     } catch (error: any) {
-      setDiscounts([]);
+      console.log(
+        "Fetch discounts error:",
+        error?.response?.data || error?.message,
+      );
+
       Toast.show({
         type: "error",
         text1:
@@ -138,7 +159,6 @@ const PriceDiscountPage = () => {
       setListLoading(false);
     }
   }, [branchId]);
-
   useEffect(() => {
     fetchDiscounts();
   }, [fetchDiscounts]);

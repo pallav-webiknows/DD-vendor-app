@@ -119,7 +119,7 @@ const EditProfile = () => {
   return (
     <GradientScreen>
       <CommonHeader
-        title="Edit Profile"
+        title="Your Details"
         onBackPress={() => router.push("/(tabs)/profile")}
       />
 

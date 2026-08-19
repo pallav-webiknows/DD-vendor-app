@@ -258,6 +258,11 @@ const styles = StyleSheet.create({
     marginBottom: GAP,
     borderWidth: 1,
     borderColor: Colors.gray300 + "40",
+    shadowColor: "#202020",
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
 
   iconWrap: {

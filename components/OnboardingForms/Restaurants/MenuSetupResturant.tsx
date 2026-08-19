@@ -30,7 +30,7 @@ type NormalizedFile = {
   type: string;
 };
 
-const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
+const MenuSetupForm = ({ onSuccess }: StepFormProps) => {
   const {
     addVendorMenuSetup,
     actionLoading,
@@ -42,6 +42,9 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
   const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
   const [excelFile, setExcelFile] = useState<NormalizedFile | null>(null);
   const [error, setError] = useState<string>("");
+  const [vendorDocument, setVendorDocument] = useState<NormalizedFile | null>(
+    null,
+  );
 
   useEffect(() => {
     getVendorMenuSetupStatus();
@@ -90,6 +93,29 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
     return true;
   };
 
+  const handleVendorDocumentPick = (file: any) => {
+    if (!validateFileSize(file, 10)) return;
+
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+    if (!asset?.uri) return;
+
+    const uri = asset.uri.startsWith("file://")
+      ? asset.uri
+      : `file://${asset.uri}`;
+
+    setVendorDocument({
+      uri,
+      name:
+        asset.fileName ||
+        asset.name ||
+        uri.split("/").pop() ||
+        `menu-document-${Date.now()}`,
+      type: asset.mimeType || asset.type || "application/octet-stream",
+    });
+
+    setError("");
+  };
   const handleMenuCardPick = (file: any) => {
     if (!validateFileSize(file)) return;
     if (menuCards.length >= 10) {
@@ -170,6 +196,13 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
         formData.append("menu_cards", card as any);
       });
 
+      if (vendorDocument) {
+        formData.append("vendor_menu_document", {
+          uri: vendorDocument.uri,
+          name: vendorDocument.name,
+          type: vendorDocument.type,
+        } as any);
+      }
       const res = await addVendorMenuSetup(formData);
       if (excelFile) {
         try {
@@ -312,6 +345,40 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
         </TouchableOpacity>
       )}
 
+      <View style={styles.divider} />
+
+      <Text style={styles.sectionLabel}>Existing Menu File (Optional)</Text>
+
+      <Text style={styles.optionalNote}>
+        Already have your menu in a document that isn't compatible with our
+        Excel format? Upload it here and we'll use it for reference.
+      </Text>
+      <Text style={styles.formatNote}>
+        Supported formats: PDF, DOC, XLSX, CSV, JPG, PNG etc. (Max 5MB, 1 file
+        only)
+      </Text>
+
+      <UploadButton
+        label={
+          vendorDocument
+            ? vendorDocument.name.length > 22
+              ? vendorDocument.name.slice(0, 18) + "..."
+              : vendorDocument.name
+            : "Upload Existing Menu"
+        }
+        bgColor={Colors.primary}
+        iconName="document-attach-outline"
+        iconColor={Colors.textLight}
+        textColor={Colors.textLight}
+        fileType="any"
+        onPick={handleVendorDocumentPick}
+      />
+
+      {vendorDocument && (
+        <TouchableOpacity onPress={() => setVendorDocument(null)}>
+          <Text style={styles.removeCsv}>Remove Document</Text>
+        </TouchableOpacity>
+      )}
       <PrimaryButton
         title={
           menuSetupCompleted
@@ -330,7 +397,7 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
   );
 };
 
-export default MenuSetupFormRestaurant;
+export default MenuSetupForm;
 
 const styles = StyleSheet.create({
   container: {
@@ -370,6 +437,21 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     marginHorizontal: 16,
     marginVertical: 10,
+  },
+  optionalNote: {
+    fontSize: 12,
+    marginHorizontal: 8,
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+
+  formatNote: {
+    fontSize: 11,
+    color: Colors.gray600,
+    fontFamily: fontStyle.bold,
+    marginHorizontal: 8,
+    marginBottom: 12,
+    lineHeight: 17,
   },
   previewItem: {
     position: "relative",
@@ -412,15 +494,15 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   downloadText: {
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.primary,
-    marginHorizontal: 16,
+    marginHorizontal: 8,
     marginBottom: 12,
     textDecorationLine: "underline",
   },
   removeCsv: {
     color: Colors.brandRed,
-    marginHorizontal: 16,
+    marginHorizontal: 8,
     marginTop: 6,
   },
 });

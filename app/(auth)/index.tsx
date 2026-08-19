@@ -8,7 +8,6 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
 import { maskPhone } from "@/utils/maskPhoneNumber";
 import { Validators } from "@/utils/validator";
-import RNOtpVerify from "react-native-otp-verify";
 
 import { router } from "expo-router";
 import React, {
@@ -59,6 +58,16 @@ const OtpBasedLoginForm = ({
   const [token, setToken] = useState<string | null>(null);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
+  let RNOtpVerify: any = null;
+
+  if (Platform.OS === "android") {
+    try {
+      RNOtpVerify = require("react-native-otp-verify").default;
+    } catch (error) {
+      console.log("react-native-otp-verify is not available:", error);
+    }
+  }
+
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.trim().length === 10;
@@ -74,21 +83,32 @@ const OtpBasedLoginForm = ({
   }, []);
 
   const startListening = async () => {
+    // OTP auto-read is Android only
+    if (Platform.OS !== "android" || !RNOtpVerify) {
+      return;
+    }
+
     try {
       RNOtpVerify.removeListener();
+
       await RNOtpVerify.getOtp();
-      RNOtpVerify.addListener((message) => {
-        const match = message.match(/\d{6}/);
+
+      RNOtpVerify.addListener((message: any) => {
+        const text =
+          typeof message === "string" ? message : message?.message || "";
+
+        const match = text.match(/\d{6}/);
+
         if (!match) return;
+
         const code = match[0];
-        if (code) {
-          setOtp(code.split(""));
-          // handleVerifyOtp(code);
-          RNOtpVerify.removeListener();
-        }
+
+        setOtp(code.split(""));
+
+        RNOtpVerify.removeListener();
       });
-    } catch (e) {
-      console.log(e);
+    } catch (error) {
+      console.log("OTP auto-read error:", error);
     }
   };
   const clearOtpTimer = useCallback(() => {
@@ -218,7 +238,9 @@ const OtpBasedLoginForm = ({
 
   useEffect(() => {
     return () => {
-      RNOtpVerify.removeListener();
+      if (Platform.OS === "android" && RNOtpVerify) {
+        RNOtpVerify.removeListener();
+      }
     };
   }, []);
 

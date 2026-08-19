@@ -69,8 +69,8 @@ const C = {
   border: "#E2E8F0",
   surface: "#F8FAFC",
 
-  primary: "#F97316",
-  primarySoft: "#FFF7ED",
+  primary: "#208e05",
+  primarySoft: "#eeffed",
 
   success: "#16A34A",
   successSoft: "#ECFDF3",
@@ -419,7 +419,7 @@ function VendorCompactLiveCardComponent({
           </View>
 
           <View style={styles.topRight}>
-            <View
+            {/* <View
               style={[
                 styles.statusChip,
                 {
@@ -445,7 +445,7 @@ function VendorCompactLiveCardComponent({
               >
                 {derivedIsOpen ? "Live" : "Closed"}
               </Text>
-            </View>
+            </View> */}
 
             <View style={styles.filterWrap}>
               <Pressable
@@ -642,13 +642,13 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: C.white,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 14,
     borderWidth: 1,
     borderColor: C.border,
     shadowColor: "#0F172A",
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 8 },
     elevation: 3,
     position: "relative",
@@ -690,20 +690,20 @@ const styles = StyleSheet.create({
   },
 
   vendorBadgeText: {
-    fontSize: 11,
-    fontWeight: "800",
+    fontSize: 12,
+    fontWeight: "600",
     color: C.primary,
   },
 
   restaurantName: {
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
     color: C.text,
     marginBottom: 2,
   },
 
   branchText: {
-    fontSize: 12,
+    fontSize: 10,
     color: C.textSoft,
     fontWeight: "700",
   },
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
 
   filterButton: {
     minHeight: 34,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: C.border,
     backgroundColor: C.surface,
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 16,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
     flexDirection: "row",
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
   metricBox: {
     flex: 1,
     minHeight: 58,
-    borderRadius: 14,
+    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 10,
     backgroundColor: C.white,

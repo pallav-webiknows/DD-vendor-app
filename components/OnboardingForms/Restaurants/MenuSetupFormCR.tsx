@@ -48,6 +48,9 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
 
   const [cuisine, setCuisine] = useState("");
   const [menuCards, setMenuCards] = useState<NormalizedFile[]>([]);
+  const [vendorDocument, setVendorDocument] = useState<NormalizedFile | null>(
+    null,
+  );
 
   const [restaurantExcelFile, setRestaurantExcelFile] =
     useState<NormalizedFile | null>(null);
@@ -145,6 +148,30 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
     setError("");
   };
 
+  const handleVendorDocumentPick = (file: any) => {
+    if (!validateFileSize(file, 10)) return;
+
+    const asset = Array.isArray(file?.assets) ? file.assets[0] : file;
+
+    if (!asset?.uri) return;
+
+    const uri = asset.uri.startsWith("file://")
+      ? asset.uri
+      : `file://${asset.uri}`;
+
+    setVendorDocument({
+      uri,
+      name:
+        asset.fileName ||
+        asset.name ||
+        uri.split("/").pop() ||
+        `menu-document-${Date.now()}`,
+      type: asset.mimeType || asset.type || "application/octet-stream",
+    });
+
+    setError("");
+  };
+
   const handleExcelPick = (file: any, serviceType: VendorServiceType) => {
     if (!validateFileSize(file)) return;
 
@@ -221,6 +248,13 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
       menuCards.forEach((card) => {
         formData.append("menu_cards", card as any);
       });
+      if (vendorDocument) {
+        formData.append("vendor_menu_document", {
+          uri: vendorDocument.uri,
+          name: vendorDocument.name,
+          type: vendorDocument.type,
+        } as any);
+      }
 
       const res = await addVendorMenuSetup(formData);
 
@@ -313,6 +347,17 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
       <Text style={styles.sectionLabel}>
         Menu Cards ({menuCards.length}/{MAX_MENU_CARDS})
       </Text>
+      <Text
+        style={{
+          fontSize: 12,
+          color: Colors.gray600,
+          marginHorizontal: 8,
+          marginBottom: 4,
+        }}
+      >
+        You can upload multiple images (Max 10). minimum 1 image is required for
+        menu setup.
+      </Text>
 
       <UploadButton
         label="Upload Menu Card"
@@ -371,7 +416,7 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
           <Text style={styles.removeCsv}>Remove Restaurant Excel</Text>
         </TouchableOpacity>
       )}
-
+      <View style={{ height: 16 }} />
       <Text style={styles.subSectionTitle}>Catering Menu Excel</Text>
       <UploadButton
         label={
@@ -390,6 +435,41 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
       {cateringExcelFile && (
         <TouchableOpacity onPress={() => removeExcelFile("Catering")}>
           <Text style={styles.removeCsv}>Remove Catering Excel</Text>
+        </TouchableOpacity>
+      )}
+
+      <View style={styles.divider} />
+
+      <Text style={styles.sectionLabel}>Existing Menu File (Optional)</Text>
+
+      <Text style={styles.optionalNote}>
+        Already have your menu in a document that isn't compatible with our
+        Excel format? Upload it here and we'll use it for reference.
+      </Text>
+      <Text style={styles.formatNote}>
+        Supported formats: PDF, DOC, XLSX, CSV, JPG, PNG etc. (Max 5MB, 1 file
+        only)
+      </Text>
+
+      <UploadButton
+        label={
+          vendorDocument
+            ? vendorDocument.name.length > 22
+              ? vendorDocument.name.slice(0, 18) + "..."
+              : vendorDocument.name
+            : "Upload Existing Menu"
+        }
+        bgColor={Colors.primary}
+        iconName="document-attach-outline"
+        iconColor={Colors.textLight}
+        textColor={Colors.textLight}
+        fileType="any"
+        onPick={handleVendorDocumentPick}
+      />
+
+      {vendorDocument && (
+        <TouchableOpacity onPress={() => setVendorDocument(null)}>
+          <Text style={styles.removeCsv}>Remove Document</Text>
         </TouchableOpacity>
       )}
 
@@ -480,6 +560,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  optionalNote: {
+    fontSize: 12,
+    marginHorizontal: 8,
+    marginBottom: 12,
+    lineHeight: 18,
+  },
+
+  formatNote: {
+    fontSize: 11,
+    color: Colors.gray600,
+    fontFamily: fontStyle.bold,
+    marginHorizontal: 8,
+    marginBottom: 12,
+    lineHeight: 17,
+  },
   removeText: {
     color: "#fff",
     fontSize: 18,
@@ -501,9 +596,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   downloadText: {
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.primary,
-    marginHorizontal: 16,
+    marginHorizontal: 8,
     marginBottom: 12,
     textDecorationLine: "underline",
   },

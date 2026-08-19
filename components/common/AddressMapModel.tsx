@@ -20,6 +20,7 @@ import { useAddressStore } from "@/store/address.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 import SearchBar from "./SearchBar";
+import { Ionicons } from "@expo/vector-icons";
 
 const DEFAULT_REGION = {
   latitude: 19.2183, // Thane
@@ -90,18 +91,24 @@ export default function AddressPickerModal({
   // ================= SEARCH (AUTOCOMPLETE) =================
 
   const handleSearch = (text: string) => {
+    const clean = text.replace(/\s+/g, " ").trim();
+
     setSearchText(text);
 
     if (searchTimeout.current) {
       clearTimeout(searchTimeout.current);
     }
 
-    searchTimeout.current = setTimeout(async () => {
-      if (text.length < 2) {
-        setSuggestions([]);
-        return;
-      }
+    if (
+      clean.length < 3 ||
+      isRepeatedCharacters(clean) ||
+      !/[a-zA-Z0-9]/.test(clean)
+    ) {
+      setSuggestions([]);
+      return;
+    }
 
+    searchTimeout.current = setTimeout(async () => {
       try {
         if (controllerRef.current) {
           controllerRef.current.abort();
@@ -120,7 +127,7 @@ export default function AddressPickerModal({
       } catch (err) {
         console.log("Autocomplete error:", err);
       }
-    }, 400);
+    }, 500);
   };
 
   // ================= SELECT PLACE =================
@@ -178,7 +185,48 @@ export default function AddressPickerModal({
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
+  const normalizeAddressText = (value: string) =>
+    value.replace(/\s+/g, " ").trim();
 
+  const isRepeatedCharacters = (value: string) => {
+    const cleaned = value.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+
+    if (cleaned.length < 4) return false;
+
+    // "aaaaaa", "111111", "zzzzzz"
+    return /^(.)(\1)+$/.test(cleaned);
+  };
+
+  const hasTooManyRepeatedWords = (value: string) => {
+    const words = value.toLowerCase().split(/\s+/).filter(Boolean);
+
+    if (words.length < 3) return false;
+
+    const counts: Record<string, number> = {};
+
+    words.forEach((word) => {
+      counts[word] = (counts[word] || 0) + 1;
+    });
+
+    return Object.values(counts).some((count) => count >= 3);
+  };
+
+  const isMeaningfulAddressText = (value: string, minLength = 2): boolean => {
+    const cleaned = normalizeAddressText(value);
+
+    if (cleaned.length < minLength) return false;
+
+    // Only symbols / punctuation
+    if (!/[a-zA-Z0-9]/.test(cleaned)) return false;
+
+    // Obvious repeated-character spam
+    if (isRepeatedCharacters(cleaned)) return false;
+
+    // "test test test test"
+    if (hasTooManyRepeatedWords(cleaned)) return false;
+
+    return true;
+  };
   const resetManualForm = () => {
     setManualAddress({
       shop: "",
@@ -317,22 +365,59 @@ export default function AddressPickerModal({
     (field: keyof ManualAddress, value: string, nextAddress: ManualAddress) => {
       let error: string | undefined;
 
+      const cleanValue = normalizeAddressText(value);
+
       switch (field) {
         case "shop":
-          if (!value) error = "Shop number required";
+          if (!cleanValue) {
+            error = "Shop / plot number is required";
+          } else if (cleanValue.length > 30) {
+            error = "Shop / plot number is too long";
+          } else if (!isMeaningfulAddressText(cleanValue)) {
+            error = "Please enter a valid shop / plot number";
+          }
           break;
+
         case "building":
-          if (!value) error = "Building / Complex name is required";
+          if (!cleanValue) {
+            error = "Building / complex name is required";
+          } else if (cleanValue.length < 2) {
+            error = "Please enter a valid building name";
+          } else if (cleanValue.length > 100) {
+            error = "Building name is too long";
+          } else if (!isMeaningfulAddressText(cleanValue)) {
+            error = "Please enter a valid building / complex name";
+          }
           break;
 
         case "landmark":
-          if (!value) error = "Please enter a nearby landmark";
+          if (!cleanValue) {
+            error = "Please enter a nearby landmark";
+          } else if (cleanValue.length < 2) {
+            error = "Please enter a valid landmark";
+          } else if (cleanValue.length > 100) {
+            error = "Landmark is too long";
+          } else if (!isMeaningfulAddressText(cleanValue)) {
+            error = "Please enter a valid landmark";
+          }
+          break;
+
+        case "floor":
+          if (cleanValue.length > 30) {
+            error = "Floor details are too long";
+          } else if (cleanValue && !/^[a-zA-Z0-9\s./#-]+$/.test(cleanValue)) {
+            error = "Please enter valid floor details";
+          }
           break;
 
         case "pincode":
-          if (!value) error = "Pincode is required";
-          else if (!/^\d{6}$/.test(value))
+          if (!cleanValue) {
+            error = "Pincode is required";
+          } else if (!/^\d{6}$/.test(cleanValue)) {
             error = "Pincode must be exactly 6 digits";
+          } else if (/^(\d)\1{5}$/.test(cleanValue)) {
+            error = "Please enter a valid pincode";
+          }
           break;
       }
 
@@ -340,9 +425,9 @@ export default function AddressPickerModal({
         const nextErrors = { ...prev, [field]: error };
 
         const hasEmptyRequired =
-          !nextAddress.building ||
-          !nextAddress.landmark ||
-          !nextAddress.pincode;
+          !normalizeAddressText(nextAddress.building) ||
+          !normalizeAddressText(nextAddress.landmark) ||
+          !/^\d{6}$/.test(nextAddress.pincode);
 
         const hasErrors = Object.values(nextErrors).some(Boolean);
 
@@ -353,15 +438,28 @@ export default function AddressPickerModal({
     },
     [],
   );
-
   const handleManualInputChange = useCallback(
     (field: keyof ManualAddress, value: string) => {
-      const clean = field === "pincode" ? value.replace(/\D/g, "") : value;
+      let clean = value;
+
+      if (field === "pincode") {
+        clean = value.replace(/\D/g, "").slice(0, 6);
+      } else {
+        clean = value.replace(/\s+/g, " ").replace(/^\s+/, "");
+
+        // Prevent extremely long pasted text
+        if (field === "shop") clean = clean.slice(0, 30);
+        if (field === "floor") clean = clean.slice(0, 30);
+        if (field === "building") clean = clean.slice(0, 100);
+        if (field === "landmark") clean = clean.slice(0, 100);
+      }
 
       setManualAddress((prev) => {
-        const nextAddress = { ...prev, [field]: clean };
+        const nextAddress = {
+          ...prev,
+          [field]: clean,
+        };
 
-        // validate immediately using next values
         validateField(field, clean, nextAddress);
 
         return nextAddress;
@@ -398,24 +496,64 @@ export default function AddressPickerModal({
   const handleDoneWithMap = () => {
     if (!selectedLocation) return;
 
-    // ❗ If not filled → open form
     if (!selectedLocation.isComplete) {
       setShowManualForm(true);
       return;
     }
 
+    const building = normalizeAddressText(manualAddress.building);
+    const landmark = normalizeAddressText(manualAddress.landmark);
+    const pincode = manualAddress.pincode.trim();
+
+    if (!isMeaningfulAddressText(building, 2)) {
+      setErrors((prev) => ({
+        ...prev,
+        building: "Please enter a valid building / complex name",
+      }));
+      setShowManualForm(true);
+      return;
+    }
+
+    if (!isMeaningfulAddressText(landmark, 2)) {
+      setErrors((prev) => ({
+        ...prev,
+        landmark: "Please enter a valid landmark",
+      }));
+      setShowManualForm(true);
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pincode) || /^(\d)\1{5}$/.test(pincode)) {
+      setErrors((prev) => ({
+        ...prev,
+        pincode: "Please enter a valid 6-digit pincode",
+      }));
+      setShowManualForm(true);
+      return;
+    }
+
+    const fullAddress = [
+      manualAddress.shop,
+      manualAddress.floor,
+      building,
+      landmark,
+      pincode,
+      "India",
+    ]
+      .filter(Boolean)
+      .join(", ");
+
     setAddressData({
-      address: selectedLocation.fullAddress,
+      address: fullAddress,
       latitude: selectedLocation.latitude.toString(),
       longitude: selectedLocation.longitude.toString(),
-
-      // 🔥 structured data
       shop: manualAddress.shop,
       floor: manualAddress.floor,
-      building: manualAddress.building,
-      pincode: manualAddress.pincode,
-      landmark: manualAddress.landmark,
+      building,
+      pincode,
+      landmark,
     });
+
     onClose();
   };
   if (loading) {
@@ -591,7 +729,11 @@ export default function AddressPickerModal({
                       resetManualForm();
                     }}
                   >
-                    <Text style={styles.cancelHeaderText}>Close</Text>
+                    <Ionicons
+                      style={styles.cancelHeaderText}
+                      name="close"
+                      size={24}
+                    />
                   </TouchableOpacity>
                 </View>
 
@@ -607,7 +749,7 @@ export default function AddressPickerModal({
                       placeholder="Shop / Plot No."
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.shop}
-                      placeholderTextColor="#464646"
+                      placeholderTextColor="#918f8f"
                       onChangeText={(text) =>
                         handleManualInputChange("shop", text)
                       }
@@ -617,7 +759,7 @@ export default function AddressPickerModal({
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
-                      placeholderTextColor="#373737"
+                      placeholderTextColor="#918f8f"
                       onChangeText={(text) =>
                         handleManualInputChange("floor", text)
                       }
@@ -633,7 +775,7 @@ export default function AddressPickerModal({
                         errors.building && styles.inputError,
                       ]}
                       value={manualAddress.building}
-                      placeholderTextColor="#424242"
+                      placeholderTextColor="#918f8f"
                       onChangeText={(text) =>
                         handleManualInputChange("building", text)
                       }
@@ -654,7 +796,7 @@ export default function AddressPickerModal({
                         errors.pincode && styles.inputError,
                       ]}
                       value={manualAddress.pincode}
-                      placeholderTextColor="#414141"
+                      placeholderTextColor="#918f8f"
                       onChangeText={(text) =>
                         handleManualInputChange("pincode", text)
                       }
@@ -673,7 +815,7 @@ export default function AddressPickerModal({
                         errors.landmark && styles.inputError,
                       ]}
                       value={manualAddress.landmark}
-                      placeholderTextColor="#626262"
+                      placeholderTextColor="#918f8f"
                       onChangeText={(text) =>
                         handleManualInputChange("landmark", text)
                       }
@@ -918,9 +1060,7 @@ const styles = StyleSheet.create({
   },
 
   cancelHeaderText: {
-    color: Colors.brandRed,
-    fontSize: Typography.small,
-    fontFamily: fontStyle.semiBold,
+    color: Colors.gray600,
   },
 
   /* ================= FORM ================= */
@@ -940,12 +1080,13 @@ const styles = StyleSheet.create({
 
   input: {
     backgroundColor: "#ffffff",
-    borderRadius: 12,
+    borderRadius: 8,
     paddingVertical: 14,
     paddingHorizontal: 14,
+    marginBottom: 4,
     fontSize: 14,
-    borderWidth: 1,
-    borderColor: "#c0c0c0",
+    borderWidth: 0.7,
+    borderColor: "#a9a9a9",
   },
 
   halfInput: {
@@ -970,6 +1111,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     marginTop: 20,
+    marginBottom: 20,
   },
 
   saveBtnDisabled: {
