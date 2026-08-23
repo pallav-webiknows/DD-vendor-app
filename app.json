@@ -2,7 +2,7 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.19",
+    "version": "1.0.20",
     "orientation": "portrait",
     "icon": "./assets/images/adaptive-icon.png",
     "scheme": "dd-vendor",
@@ -16,7 +16,10 @@
       },
       "bundleIdentifier": "com.ddbba.vendor",
         "googleServicesFile": "./GoogleService-Info.plist",
-      "buildNumber": "1"
+      "buildNumber": "3",
+        "entitlements": {
+    "aps-environment": "production"
+  }
     },
     "android": {
       "config": {

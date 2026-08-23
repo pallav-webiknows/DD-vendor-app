@@ -64,39 +64,128 @@ export default function Index() {
   }, [user?.onboarding_completed, selectedWorkingMode, activeModeId]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || fcmInitialized) {
+      return;
+    }
+
+    let cancelled = false;
+
+    let unsubscribeForeground: (() => void) | undefined;
+    let unsubscribeNotificationOpened: (() => void) | undefined;
+    let unsubscribeTokenRefresh: (() => void) | undefined;
 
     const setupFCM = async () => {
-      console.log("🚀 Setting up FCM after login");
-      if (fcmInitialized) return; // 👈 move inside
+      try {
+        console.log("🚀 Starting FCM setup...");
 
-      const permission = await FirebaseMessagingService.requestPermission();
+        /* -------------------------------------------------------------- */
+        /* REQUEST NOTIFICATION PERMISSION                                */
+        /* -------------------------------------------------------------- */
 
-      if (!permission) {
-        console.log("❌ Notification permission denied");
-        return;
+        const permission = await FirebaseMessagingService.requestPermission();
+
+        if (!permission) {
+          console.log("ℹ️ Notification permission not granted");
+
+          if (!cancelled) {
+            setFcmInitialized(true);
+          }
+
+          return;
+        }
+
+        console.log("✅ FCM permission granted");
+
+        /* -------------------------------------------------------------- */
+        /* GET FCM TOKEN                                                   */
+        /* -------------------------------------------------------------- */
+
+        const fcmToken = await FirebaseMessagingService.getFCMToken();
+
+        if (!fcmToken) {
+          console.log("⚠️ FCM token unavailable");
+
+          if (!cancelled) {
+            setFcmInitialized(true);
+          }
+
+          return;
+        }
+
+        console.log("✅ FCM token received");
+
+        /* -------------------------------------------------------------- */
+        /* SAVE TOKEN                                                      */
+        /* -------------------------------------------------------------- */
+
+        await FCMTokenStorage.saveToken(fcmToken);
+
+        /* -------------------------------------------------------------- */
+        /* UPDATE BACKEND                                                  */
+        /* -------------------------------------------------------------- */
+
+        try {
+          await updateFcmToken({
+            fcm_token: fcmToken,
+          });
+
+          console.log("✅ FCM token synced with backend");
+        } catch (error) {
+          /*
+           * Backend token sync failure should NOT
+           * prevent the app from opening.
+           */
+          console.log("⚠️ Failed to sync FCM token:", error);
+        }
+
+        /* -------------------------------------------------------------- */
+        /* NOTIFICATION LISTENERS                                         */
+        /* -------------------------------------------------------------- */
+
+        if (!cancelled) {
+          unsubscribeForeground = FirebaseMessagingService.listenForeground();
+
+          unsubscribeNotificationOpened =
+            FirebaseMessagingService.listenNotificationOpened();
+
+          unsubscribeTokenRefresh =
+            FirebaseMessagingService.listenTokenRefresh();
+
+          await FirebaseMessagingService.checkInitialNotification();
+        }
+
+        if (!cancelled) {
+          setFcmInitialized(true);
+        }
+
+        console.log("✅ FCM setup completed");
+      } catch (error: any) {
+        /*
+         * VERY IMPORTANT:
+         *
+         * FCM is NOT a startup dependency.
+         *
+         * Even if Firebase/APNs fails,
+         * the vendor must still enter the app.
+         */
+        console.log("⚠️ FCM setup failed:", error?.message || error);
+
+        if (!cancelled) {
+          setFcmInitialized(true);
+        }
       }
-
-      const fcmToken = await FirebaseMessagingService.getFCMToken();
-
-      if (!fcmToken) return;
-      console.log;
-      const storedToken = await FCMTokenStorage.getToken();
-
-      if (!storedToken || storedToken !== fcmToken) {
-        await updateFcmToken({ fcm_token: fcmToken });
-      } else {
-        // 🔥 ALSO SEND if user just logged in
-        await updateFcmToken({ fcm_token: fcmToken });
-      }
-      FirebaseMessagingService.listenForeground();
-      FirebaseMessagingService.listenNotificationOpened();
-      FirebaseMessagingService.listenTokenRefresh();
-      FirebaseMessagingService.checkInitialNotification();
-      setFcmInitialized(true); // ✅ prevent re-run
     };
+
     setupFCM();
-  }, [token, fcmInitialized]);
+
+    return () => {
+      cancelled = true;
+
+      unsubscribeForeground?.();
+      unsubscribeNotificationOpened?.();
+      unsubscribeTokenRefresh?.();
+    };
+  }, [token, fcmInitialized, updateFcmToken]);
   /* ---------------- HARD GATE ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
