@@ -308,11 +308,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.lightBackground,
     borderColor: Colors.primary,
     borderWidth: 1,
+
+    // iOS
+    shadowColor: Colors.gray400,
     shadowOpacity: 0.4,
     shadowRadius: 6,
+
+    // Android
     elevation: 4,
   },
-
   chipText: {
     color: Colors.textLight,
     fontFamily: fontStyle.medium,

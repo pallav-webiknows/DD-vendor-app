@@ -318,6 +318,7 @@ const EditItemForm = () => {
           <FloatingInput
             label="Description"
             multiline
+            type="message"
             value={description}
             onChange={setDescription}
           />
