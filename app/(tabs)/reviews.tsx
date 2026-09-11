@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import { Ionicons } from "@expo/vector-icons";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width * 0.75;
@@ -52,7 +53,7 @@ export default function Reviews() {
     orderCount: Number(item.total_orders),
     rating: item.rating ?? 0, // fallback if null
     discount: item.discount,
-    image: `https://dd-backend.webiknows.cloud/${item.image?.replace(/\\/g, "/")}`,
+    image: `${BASE_URL}${item.image?.replace(/\\/g, "/")}`,
   }));
   const breakdownData = [
     {
@@ -91,7 +92,7 @@ export default function Reviews() {
           ? "neutral"
           : "negative",
     foods: item.items?.map((food: any) => ({
-      image: `https://dd-backend.webiknows.cloud/${food.item_image}`,
+      image: `${BASE_URL}${food.item_image}`,
       itemName: food.item_name,
     })),
     reply: item.reply_message || "",

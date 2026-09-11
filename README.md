@@ -21,7 +21,7 @@ keytool -list -v -keystore android/app/upload-key.keystoren
 
 ====> eas login
 
-====> eas build --platform ios --profile production
+====>npx eas build --platform ios --profile production
 
 ====> eas submit --platform ios --profile production
 

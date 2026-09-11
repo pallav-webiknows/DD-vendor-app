@@ -21,14 +21,14 @@ const normalizeStatus = (status: string) => {
       return status;
   }
 };
-
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 export const connectVendorSocket = () => {
   if (socket?.connected) {
     console.log("🔄 Socket already connected:", socket.id);
     return socket;
   }
   const token = useAuthStore.getState().token;
-  socket = io("https://dd-backend.webiknows.cloud", {
+  socket = io(`${API_BASE_URL}`, {
     auth: {
       token: token,
     },

@@ -3,8 +3,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
 
 type FoodCardProps = {
-  image: any;
+  image?: any;
   title: string;
+  titleIcon?: React.ReactNode;
   description?: string;
   price: number;
   oldPrice?: number;
@@ -22,6 +23,7 @@ type FoodCardProps = {
 export default function FoodCard({
   image,
   title,
+  titleIcon,
   description,
   price,
   oldPrice,
@@ -38,9 +40,15 @@ export default function FoodCard({
   return (
     <TouchableOpacity activeOpacity={0.9}>
       <View style={styles.card}>
-        {/* LEFT — 30% */}
+        {/* LEFT */}
         <View style={styles.left}>
-          <Image source={image} style={styles.image} />
+          {image ? (
+            <Image source={image} style={styles.image} />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Ionicons name="image-outline" size={32} color={Colors.gray600} />
+            </View>
+          )}
 
           {discountText && (
             <View style={styles.badge}>
@@ -49,29 +57,45 @@ export default function FoodCard({
           )}
 
           <View style={styles.priceRow}>
-            {oldPrice && <Text style={styles.oldPrice}>₹{oldPrice}</Text>}
+            {oldPrice !== undefined && (
+              <Text style={styles.oldPrice}>₹{oldPrice}</Text>
+            )}
+
             <Text style={styles.price}>₹{price}</Text>
           </View>
 
-          <View style={styles.metaRow}>
-            {time && <Text style={styles.metaText}>{time}</Text>}
-            {distance && <Text style={styles.metaText}> • {distance}</Text>}
-          </View>
+          {(time || distance) && (
+            <View style={styles.metaRow}>
+              {time && <Text style={styles.metaText}>{time}</Text>}
+
+              {time && distance && <Text style={styles.metaText}> • </Text>}
+
+              {distance && <Text style={styles.metaText}>{distance}</Text>}
+            </View>
+          )}
         </View>
 
-        {/* RIGHT — 70% */}
+        {/* RIGHT */}
         <View style={styles.right}>
           <View>
-            <Text style={styles.title} numberOfLines={1}>
-              {title}
-            </Text>
+            {/* TITLE */}
+            <View style={styles.titleRow}>
+              {titleIcon && <View style={styles.titleIcon}>{titleIcon}</View>}
 
-            <Text style={styles.description} numberOfLines={2}>
-              {description}
-            </Text>
+              <Text style={styles.title} numberOfLines={1}>
+                {title}
+              </Text>
+            </View>
+
+            {description && (
+              <Text style={styles.description} numberOfLines={2}>
+                {description}
+              </Text>
+            )}
           </View>
 
           <View>
+            {/* RATING */}
             <View style={styles.ratingRow}>
               <View style={styles.iconWrapper}>
                 <Ionicons name="star" size={14} color={Colors.primary} />
@@ -80,17 +104,29 @@ export default function FoodCard({
               <Text style={styles.ratingText}>
                 {Number(rating || 0).toFixed(1)}
               </Text>
-              <Text style={styles.ratingCount}>({ratingCount})</Text>
+
+              {ratingCount > 0 && (
+                <Text style={styles.ratingCount}>({ratingCount})</Text>
+              )}
             </View>
 
+            {/* ACTIONS */}
             <View style={styles.actions}>
-              <TouchableOpacity onPress={onSecondaryPress}>
-                <Text style={styles.deleteText}>{secondaryActionText}</Text>
-              </TouchableOpacity>
+              {secondaryActionText && (
+                <TouchableOpacity onPress={onSecondaryPress} hitSlop={8}>
+                  <Text style={styles.deleteText}>{secondaryActionText}</Text>
+                </TouchableOpacity>
+              )}
 
-              <TouchableOpacity style={styles.editBtn} onPress={onPrimaryPress}>
-                <Text style={styles.editText}>{primaryActionText}</Text>
-              </TouchableOpacity>
+              {primaryActionText && (
+                <TouchableOpacity
+                  style={styles.editBtn}
+                  onPress={onPrimaryPress}
+                  hitSlop={8}
+                >
+                  <Text style={styles.editText}>{primaryActionText}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </View>
@@ -98,6 +134,7 @@ export default function FoodCard({
     </TouchableOpacity>
   );
 }
+
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
@@ -108,7 +145,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  /* LEFT */
   left: {
     flex: 3,
     backgroundColor: Colors.lightBackground,
@@ -118,7 +154,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     elevation: 10,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
     shadowOpacity: 0.1,
     shadowRadius: 4,
   },
@@ -130,6 +169,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.primary,
+  },
+
+  imagePlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.gray300,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.gray100,
   },
 
   badge: {
@@ -176,7 +226,6 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
   },
 
-  /* RIGHT */
   right: {
     flex: 7,
     paddingVertical: 14,
@@ -184,12 +233,25 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    marginBottom: 6,
+  },
+
+  titleIcon: {
+    marginRight: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   title: {
+    flex: 1,
     fontSize: Typography.h3,
     lineHeight: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom: 6,
   },
 
   description: {
@@ -203,12 +265,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+
   iconWrapper: {
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 4,
-  },
-  star: {
     marginRight: 4,
   },
 
@@ -218,7 +278,7 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.medium,
     color: Colors.primary,
     marginRight: 4,
-    lineHeight: 16, // 👈 important
+    lineHeight: 16,
   },
 
   ratingCount: {

@@ -20,7 +20,7 @@ import ConfirmModal from "@/components/ui/ConfirmModel";
 import Toast from "react-native-toast-message";
 
 /* ================= BASE URL ================= */
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 /* ================= SCREEN ================= */
 

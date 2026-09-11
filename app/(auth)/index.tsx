@@ -24,6 +24,7 @@ import {
   Image,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -43,6 +44,10 @@ const { width, height } = Dimensions.get("window");
 const isSmallDevice = height < 700;
 const horizontalPadding = width < 360 ? 12 : 16;
 const cardRadius = width < 360 ? 28 : 36;
+
+const TERMS_URL = "https://deardabba.com/vendor-terms-and-conditions";
+const PRIVACY_URL = "https://deardabba.com/vendor-privacy-policy";
+const DISCLAIMER_URL = "https://deardabba.com/vendor-disclaimer";
 
 const OtpBasedLoginForm = ({
   setIsMpinLogin,
@@ -335,14 +340,31 @@ const OtpBasedLoginForm = ({
             />
           </View>
           <Text allowFontScaling={false} style={styles.bottomText}>
-            {t("agree_terms")}{" "}
-            <TouchableOpacity
-              onPress={() => router.push("/(auth)/termCondition")}
+            By continuing, I agree to
+            <Text
+              allowFontScaling={false}
+              style={styles.termCondi}
+              onPress={() => Linking.openURL(TERMS_URL)}
             >
-              <Text allowFontScaling={false} style={styles.termCondi}>
-                {t("terms_conditions")}
-              </Text>
-            </TouchableOpacity>
+              {t("terms_conditions")}
+            </Text>
+            {", "}
+            <Text
+              allowFontScaling={false}
+              style={styles.termCondi}
+              onPress={() => Linking.openURL(PRIVACY_URL)}
+            >
+              Privacy Policy
+            </Text>
+            {", and "}
+            <Text
+              allowFontScaling={false}
+              style={styles.termCondi}
+              onPress={() => Linking.openURL(DISCLAIMER_URL)}
+            >
+              {t("disclaimer")}
+            </Text>
+            {""} of DearDabba
           </Text>
         </>
       )}
@@ -620,12 +642,11 @@ const styles = StyleSheet.create({
   },
 
   bottomText: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    fontFamily: fontStyle.regular,
+    fontSize: 12,
+    color: Colors.gray500,
+    fontFamily: fontStyle.semiBold,
     textAlign: "center",
     marginTop: 18,
-    lineHeight: 20,
     textTransform: "capitalize",
     alignSelf: "center",
     maxWidth: 360,
@@ -635,7 +656,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.small,
+    fontSize: 12.5,
   },
 
   resendText: {

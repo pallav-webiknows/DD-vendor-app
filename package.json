@@ -27,6 +27,7 @@
     "dayjs": "^1.11.21",
     "exceljs": "^4.4.0",
     "expo": "~54.0.37",
+    "expo-application": "~7.0.8",
     "expo-av": "^16.0.8",
     "expo-blur": "~15.0.8",
     "expo-build-properties": "~1.0.10",

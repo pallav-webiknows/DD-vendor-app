@@ -27,7 +27,7 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import Divider from "@/components/common/Divider";
 import ImageUploadButton from "@/components/common/ImageUploadButton";
 
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 export default function DiningRequest() {
   const [activeTab, setActiveTab] = useState("setup");

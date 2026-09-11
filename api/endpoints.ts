@@ -6,6 +6,8 @@ export const ENDPOINTS = {
     TERM_CONDITION: `${vendorApi}/accept-terms`,
     GET_TERM_CONDITION: (id: number) => `${vendorApi}/accept-terms/${id}`,
     LOGIN_WITH_MPIN: `${vendorApi}/mpin/login`,
+    EMAIL_OTP: `/email-otp/send`,
+    VERIFY_EMAIL_OTP: `/email-otp/verify`,
   },
   WORKING_MODE: {
     SET_VENDOR_WORKING_MODE: `/working-modes/vendor`,
@@ -242,4 +244,5 @@ export const ENDPOINTS = {
       HISTORY: `/vendors/homechef-order/history`,
     },
   },
+  GET_APP_VERSION: "/app-versions?app_for=vendor",
 };

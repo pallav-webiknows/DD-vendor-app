@@ -16,9 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { usePreventScreenCapture } from "expo-screen-capture";
 
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
-
-const screenWidth = Dimensions.get("window").width;
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 /* ---------------- FIELD ---------------- */
 

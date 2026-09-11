@@ -2,9 +2,9 @@
   "expo": {
     "name": "DD Vendor",
     "slug": "dd-vendor",
-    "version": "1.0.20",
+    "version": "1.0.23",
     "orientation": "portrait",
-    "icon": "./assets/images/adaptive-icon.png",
+    "icon": "./assets/images/dd_vendor.png",
     "scheme": "dd-vendor",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -36,7 +36,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
-      "versionCode": 22,
+      "versionCode": 24,
       "package": "com.ddbba.vendor",
       "permissions": [
         "android.permission.INTERNET",
@@ -94,10 +94,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/app-new-logo.png",
+          "image": "./assets/images/app-splash-light.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#cdffb7"
+          "backgroundColor": "#b1f691"
         }
       ],
       "expo-localization"

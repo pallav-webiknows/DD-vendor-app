@@ -21,6 +21,9 @@ import Toast from "react-native-toast-message";
 import { useAuthStore } from "@/store/auth.store";
 import TimeWheelField from "@/components/common/TimePickerSheet";
 import { convert24To12Hour, convertTimeForApi } from "@/utils/timeConvertor";
+import EmailVerificationModal from "@/components/common/EmailVerificationModal";
+import { authApi } from "@/api";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 const ALL_DAYS = [
   "Monday",
@@ -77,6 +80,8 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
   // Contact
   const [email, setEmail] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [showEmailModal, setShowEmailModal] = useState(false);
   const [mobile, setMobile] = useState("");
   const [whatsappSame, setWhatsappSame] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState("");
@@ -130,8 +135,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
         const { businessInfo, addressDetails, workingDays } = res.data;
 
-        // ---------- BUSINESS INFO ----------
-        setEmail((prev) => prev || businessInfo?.email || "");
+        if (!user?.email) {
+          setEmail((prev) => prev || businessInfo?.email || "");
+        }
         setOwnerName((prev) => prev || businessInfo?.owner_full_name || "");
         setRestaurantName(
           (prev) => prev || businessInfo?.restaurant_name || "",
@@ -186,6 +192,9 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     // Default WhatsApp = same as mobile
     setWhatsappNumber((prev) => prev || user.mobile_number || "");
+    if (user.email) {
+      setEmail(user.email);
+    }
   }, [user]);
 
   useEffect(() => {
@@ -404,6 +413,30 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     }
   };
 
+  const handleSendEmailOtp = async (email: string, type: "vendor") => {
+    const response = await authApi.sendEmailOtp({
+      email,
+      type,
+    });
+
+    return response.data;
+  };
+
+  const handleVerifyEmailOtp = async (
+    email: string,
+    type: "vendor",
+    otp: string,
+    sessionId: string,
+  ) => {
+    const response = await authApi.verifyEmailOtp({
+      email,
+      type,
+      otp,
+      session_id: sessionId,
+    });
+
+    return response.data;
+  };
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
@@ -463,19 +496,40 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
-      <FloatingInput
-        label="Email Address"
-        required
-        value={email}
-        error={errors.email}
-        onChange={(v) => {
-          setEmail(v);
-          if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={() => {
+          if (!emailVerified) {
+            setShowEmailModal(true);
+          }
         }}
-      />
-      <Text allowFontScaling={false} style={styles.successText}>
-        You will receive a verification email on this ID
-      </Text>
+      >
+        <FloatingInput
+          label="Email Address"
+          required
+          value={email}
+          error={errors.email}
+          editable={false}
+          pointerEvents="none"
+        />
+      </TouchableOpacity>
+
+      {emailVerified || user?.email ? (
+        <View style={styles.emailVerifiedRow}>
+          <Text style={styles.emailVerifiedText}>
+            <MaterialCommunityIcons
+              name="check-decagram"
+              size={20}
+              color={Colors.primary}
+            />{" "}
+            Verified
+          </Text>
+        </View>
+      ) : (
+        <Text style={styles.emailVerifyHint}>
+          Tap your email address to verify your email.
+        </Text>
+      )}
 
       <FloatingInput
         label="Mobile Number"
@@ -712,6 +766,18 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           setMediaData(data);
         }}
       />
+      <EmailVerificationModal
+        visible={showEmailModal}
+        initialEmail={email}
+        onClose={() => setShowEmailModal(false)}
+        onVerified={(verifiedEmail) => {
+          setEmail(verifiedEmail);
+          setEmailVerified(true);
+          setShowEmailModal(false);
+        }}
+        sendEmailOtp={handleSendEmailOtp}
+        verifyEmailOtp={handleVerifyEmailOtp}
+      />
     </ScrollView>
   );
 };
@@ -765,5 +831,33 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
+  },
+  emailVerifyHint: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    marginTop: -6,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+
+  emailVerifiedText: {
+    fontSize: Typography.small,
+    color: Colors.primary,
+    fontFamily: fontStyle.medium,
+    marginTop: -6,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+
+  emailVerifiedRow: {
+    marginTop: -2,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+
+  verifiedEmailText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    marginTop: 2,
   },
 });

@@ -11,7 +11,6 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import Toast from "react-native-toast-message";
-
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import BottomDrawer from "@/components/ui/BottomDrawer";
@@ -20,11 +19,12 @@ import Divider from "@/components/common/Divider";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import UploadButton from "@/components/common/UploadFile";
-
 import { Validators } from "@/utils/validator";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { Colors, fontStyle, Typography } from "@/theme";
+
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -73,7 +73,6 @@ const EditItemForm = () => {
   const [specialInstruction, setSpecialInstruction] = useState("");
   const [ingredients, setIngredients] = useState("");
   const [tags, setTags] = useState("");
-
   const [availability, setAvailability] = useState<"in_stock" | "out_of_stock">(
     "in_stock",
   );
@@ -160,7 +159,6 @@ const EditItemForm = () => {
     );
 
     if (parsedItem.product_image) {
-      const BASE_URL = "https://dd-backend.webiknows.cloud/";
       setExistingImageUrl(
         `${BASE_URL}${parsedItem.product_image.replace(/\\/g, "/")}`,
       );
@@ -303,141 +301,141 @@ const EditItemForm = () => {
     value: String(d.id),
   }));
 
-  const previewUri = image?.uri || existingImageUrl;
-  console.log(existingImageUrl);
+  const previewUri =
+    image?.uri || existingImageUrl || "https://placehold.co/600x400";
+
   /* ------------------------------- UI -------------------------------------- */
 
   return (
     <GradientScreen>
       <CommonHeader title="Edit Menu Item" />
-      <BottomDrawer heightPercent={0.86}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-          <SectionHeader title="Basic Details" />
+      <BottomDrawer heightPercent={0.86} headerTitle="Basic Details">
+        <FloatingInput label="Dish Name" value={title} onChange={setTitle} />
+        <FloatingInput
+          label="Description"
+          multiline
+          type="message"
+          value={description}
+          onChange={setDescription}
+        />
+        <FloatingInput label="Price" value={price} onChange={setPrice} />
+        <FloatingInput
+          label="Sale Price"
+          value={salePrice}
+          onChange={setSalePrice}
+        />
 
-          <FloatingInput label="Dish Name" value={title} onChange={setTitle} />
-          <FloatingInput
-            label="Description"
-            multiline
-            type="message"
-            value={description}
-            onChange={setDescription}
-          />
-          <FloatingInput label="Price" value={price} onChange={setPrice} />
-          <FloatingInput
-            label="Sale Price"
-            value={salePrice}
-            onChange={setSalePrice}
-          />
+        <UploadButton
+          label="Upload Dish Image"
+          fileType="image"
+          bgColor={Colors.primary}
+          textColor={Colors.textLight}
+          iconColor={Colors.textLight}
+          onPick={(file) => {
+            setImage(file);
+            setExistingImageUrl(null);
+          }}
+        />
 
-          <UploadButton
-            label="Upload Dish Image"
-            fileType="image"
-            onPick={(file) => {
-              setImage(file);
-              setExistingImageUrl(null);
-            }}
-          />
+        {previewUri && (
+          <Image source={{ uri: `${previewUri}` }} style={styles.preview} />
+        )}
 
-          {previewUri && (
-            <Image source={{ uri: `${previewUri}` }} style={styles.preview} />
-          )}
+        <Divider />
 
-          <Divider />
+        <SectionHeader title="Category" />
+        <CommonDropdown
+          label="Select Category"
+          value={category}
+          options={categoryOptions}
+          onSelect={setCategory}
+        />
 
-          <SectionHeader title="Category" />
-          <CommonDropdown
-            label="Select Category"
-            value={category}
-            options={categoryOptions}
-            onSelect={setCategory}
-          />
+        <SectionHeader title="Sub Category" />
+        <CommonDropdown
+          label="Select Sub Category"
+          value={subCategory}
+          options={subCategoryOptions}
+          onSelect={setSubCategory}
+        />
 
-          <SectionHeader title="Sub Category" />
-          <CommonDropdown
-            label="Select Sub Category"
-            value={subCategory}
-            options={subCategoryOptions}
-            onSelect={setSubCategory}
-          />
+        <SectionHeader title="Dish Type" />
+        <CommonDropdown
+          label="Select Dish Type"
+          value={dishType}
+          options={dishTypeOptions}
+          onSelect={setDishType}
+        />
 
-          <SectionHeader title="Dish Type" />
-          <CommonDropdown
-            label="Select Dish Type"
-            value={dishType}
-            options={dishTypeOptions}
-            onSelect={setDishType}
-          />
+        <SectionHeader title="Dietary Type" />
+        <CommonDropdown
+          label="Select Dietary Type"
+          value={dietaryType}
+          options={dietaryTypeOptions}
+          onSelect={setDietaryType}
+        />
 
-          <SectionHeader title="Dietary Type" />
-          <CommonDropdown
-            label="Select Dietary Type"
-            value={dietaryType}
-            options={dietaryTypeOptions}
-            onSelect={setDietaryType}
-          />
+        <Divider />
 
-          <Divider />
+        <SectionHeader title="Availability" />
+        <View style={styles.toggleGroup}>
+          {[
+            {
+              value: "in_stock",
+              label: "In Stock",
+              activeBg: Colors.lightBackground,
+              activeBorder: Colors.darkGreen,
+              activeText: Colors.darkGreen,
+            },
+            {
+              value: "out_of_stock",
+              label: "Out of Stock",
+              activeBg: Colors.brandRed + 30,
+              activeBorder: Colors.brandRed,
+              activeText: Colors.brandRed,
+            },
+          ].map((opt) => {
+            const isActive = availability === opt.value;
 
-          <SectionHeader title="Availability" />
-          <View style={styles.toggleGroup}>
-            {[
-              {
-                value: "in_stock",
-                label: "In Stock",
-                activeBg: Colors.lightBackground,
-                activeBorder: Colors.darkGreen,
-                activeText: Colors.darkGreen,
-              },
-              {
-                value: "out_of_stock",
-                label: "Out of Stock",
-                activeBg: Colors.brandRed + 30,
-                activeBorder: Colors.brandRed,
-                activeText: Colors.brandRed,
-              },
-            ].map((opt) => {
-              const isActive = availability === opt.value;
-
-              return (
-                <TouchableOpacity
-                  key={opt.value}
-                  onPress={() => setAvailability(opt.value as any)}
-                  activeOpacity={0.8}
+            return (
+              <TouchableOpacity
+                key={opt.value}
+                onPress={() => setAvailability(opt.value as any)}
+                activeOpacity={0.8}
+                style={[
+                  styles.toggleButton,
+                  {
+                    backgroundColor: isActive ? opt.activeBg : Colors.gray100,
+                    borderColor: isActive ? opt.activeBorder : Colors.gray300,
+                  },
+                ]}
+              >
+                <Text
                   style={[
-                    styles.toggleButton,
+                    styles.toggleButtonText,
                     {
-                      backgroundColor: isActive ? opt.activeBg : Colors.gray100,
-                      borderColor: isActive ? opt.activeBorder : Colors.gray300,
+                      color: isActive ? opt.activeText : Colors.textDark,
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.toggleButtonText,
-                      {
-                        color: isActive ? opt.activeText : Colors.textDark,
-                      },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-          <View style={styles.switchContainer}>
-            <Text style={styles.switchLabel}>Veg</Text>
-            <Switch value={isVeg} onValueChange={setIsVeg} />
-          </View>
+        <View style={styles.switchContainer}>
+          <Text style={styles.switchLabel}>Veg</Text>
+          <Switch value={isVeg} onValueChange={setIsVeg} />
+        </View>
 
-          <PrimaryButton
-            fullWidth
-            title={loading ? "Updating..." : "Update Menu Item"}
-            loading={loading}
-            onPress={handleSubmit}
-          />
-        </ScrollView>
+        <PrimaryButton
+          fullWidth
+          title={loading ? "Updating..." : "Update Menu Item"}
+          loading={loading}
+          onPress={handleSubmit}
+        />
       </BottomDrawer>
     </GradientScreen>
   );

@@ -152,7 +152,7 @@ const HighLightItems = () => {
 
   /* -------------------- Render -------------------- */
 
-  const BASE_URL = "https://dd-backend.webiknows.cloud/";
+  const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
   return (
     <GradientScreen>

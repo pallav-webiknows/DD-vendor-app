@@ -16,15 +16,26 @@ import UploadButton from "@/components/common/UploadFile";
 import CommonDropdown from "@/components/common/CommonDropDown";
 import BottomDrawer from "@/components/ui/BottomDrawer";
 import Toast from "react-native-toast-message";
-import { useCateringStore } from "@/store/cateringStore";
+
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Switch } from "react-native";
 import { useTiffinStore } from "@/store/tiffinStore";
 
+const normalizeBoolean = (value: unknown): boolean => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+
+  if (typeof value === "string") {
+    return ["1", "true"].includes(value.toLowerCase());
+  }
+
+  return false;
+};
+
 /* ================= TYPES ================= */
 type Option = { label: string; value: string };
 
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 const EditDishScreen = () => {
   const { item } = useLocalSearchParams<{ item: string }>();
@@ -47,7 +58,7 @@ const EditDishScreen = () => {
       name: parsedItem.tiffin_name,
       price: String(parsedItem.price),
       mealType: mealOptions.find((m) => m.value === parsedItem.type) || null,
-      isVeg: parsedItem.is_veg === 1,
+      isVeg: normalizeBoolean(parsedItem.is_veg),
       availability: parsedItem.is_available ? "in_stock" : "out_of_stock",
       image: parsedItem.image_url
         ? {
@@ -79,6 +90,8 @@ const EditDishScreen = () => {
       return;
     }
 
+    console.log("isVeg state:", values.isVeg);
+    console.log("is_veg being sent:", values.isVeg ? "1" : "0");
     try {
       const formData = new FormData();
 

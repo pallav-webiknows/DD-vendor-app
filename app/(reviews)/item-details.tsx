@@ -22,6 +22,7 @@ import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useReviewReportStore } from "@/store/reviewReport.store";
 import { router } from "expo-router";
 
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 export default function MostOrderedItems() {
   const { width } = useWindowDimensions();
 
@@ -111,7 +112,7 @@ export default function MostOrderedItems() {
     name: item.title,
     orderCount: Number(item.total_orders),
     rating: item.rating ?? 0,
-    image: `https://dd-backend.webiknows.cloud/${item.image}`,
+    image: `${BASE_URL}${item.image}`,
   }));
 
   /* ---------------- UI ---------------- */

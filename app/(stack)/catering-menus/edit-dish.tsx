@@ -22,8 +22,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 /* ================= TYPES ================= */
 type Option = { label: string; value: string };
 
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
-
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 const EditDishScreen = () => {
   const { item } = useLocalSearchParams<{ item: string }>();
   const parsedItem = item ? JSON.parse(item) : null;

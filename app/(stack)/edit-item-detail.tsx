@@ -23,7 +23,7 @@ import ConfirmModal from "@/components/ui/ConfirmModel";
 import { useFocusEffect } from "expo-router";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { getVendorServiceType } from "@/constants/vendorService";
-
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 /* -------------------- Screen -------------------- */
 
 const EditItemDetail = () => {
@@ -66,17 +66,35 @@ const EditItemDetail = () => {
   }, [categoryId]);
 
   /* -------------------- Fetch Items -------------------- */
-  useFocusEffect(
-    React.useCallback(() => {
-      if (!categoryId) return;
-      fetchMenuItems({
-        category: Number(categoryId),
-        sub_category: selectedSubCategory ?? undefined,
-        dish_type: selectedDishType ?? undefined,
-        vendor_service_type: vendorServiceType,
-      });
-    }, [categoryId, selectedSubCategory, selectedDishType]),
-  );
+
+  useEffect(() => {
+    if (!categoryId) return;
+    const category = Number(categoryId);
+    if (!Number.isFinite(category)) return;
+    const params: {
+      category: number;
+      vendor_service_type?: string;
+      sub_category?: number;
+      dish_type?: number;
+    } = {
+      category,
+    };
+
+    if (selectedSubCategory !== null) {
+      params.sub_category = selectedSubCategory;
+    }
+
+    if (selectedDishType !== null) {
+      params.dish_type = selectedDishType;
+    }
+
+    if (vendorServiceType) {
+      params.vendor_service_type = vendorServiceType;
+    }
+
+    fetchMenuItems(params);
+  }, [categoryId, selectedSubCategory, selectedDishType, vendorServiceType]);
+
   /* -------------------- Tabs -------------------- */
   const subCategoryTabs = useMemo(
     () => [
@@ -111,7 +129,7 @@ const EditItemDetail = () => {
         item?.title && item.title.toLowerCase().includes(query.toLowerCase()),
     );
   }, [items, searchText]);
-  const BASE_URL = "https://dd-backend.webiknows.cloud/";
+
   /* -------------------- Render -------------------- */
   return (
     <GradientScreen>

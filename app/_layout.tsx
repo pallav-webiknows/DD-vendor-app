@@ -23,6 +23,8 @@ import { toastConfig } from "@/components/toast/toastConfig";
 import { useAuthStore } from "@/store/auth.store";
 import { Colors } from "@/theme";
 import { usePendingOrderSound } from "@/hooks/usePendingOrderSound";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
+import AppUpdateModal from "@/components/common/AppUpdateModle";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -45,7 +47,7 @@ export default function RootLayout() {
   const [bootFinished, setBootFinished] = useState(false);
   const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const [nativeHidden, setNativeHidden] = useState(false);
-
+  const { updateInfo, closeUpdate } = useAppUpdate();
   /* ---------------- NETWORK ---------------- */
 
   useEffect(() => {
@@ -145,6 +147,14 @@ export default function RootLayout() {
       >
         <Slot />
         <Toast config={toastConfig} />
+        {updateInfo && (
+          <AppUpdateModal
+            visible={true}
+            forceUpdate={updateInfo.forceUpdate}
+            appUrl={updateInfo.appUrl}
+            onClose={closeUpdate}
+          />
+        )}
       </View>
     </GestureHandlerRootView>
   );

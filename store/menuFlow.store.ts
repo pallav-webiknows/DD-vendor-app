@@ -39,14 +39,17 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
       throw error;
     }
   },
+
   fetchMenuItems: async (params) => {
     try {
       set({ loading: true });
 
       const res = await menuApi.getMenuItems(params);
 
+      const items = res.data?.data ?? res.data ?? [];
+
       set({
-        items: res.data?.data || res.data || [],
+        items: Array.isArray(items) ? items : [],
         loading: false,
       });
     } catch (error) {
@@ -54,23 +57,54 @@ export const useMenuFlowStore = create<MenuFlowState>((set, get) => ({
       throw error;
     }
   },
+
+  // updateMenuItem: async (id: number, formData: FormData) => {
+  //   try {
+  //     set({ loading: true });
+  //     await menuApi.updateMenuItem(id, formData);
+
+  //     const { items } = get();
+  //     set({
+  //       items: items.map((item: any) =>
+  //         item.id === id ? { ...item, ...formData } : item,
+  //       ),
+  //       loading: false,
+  //     });
+  //   } catch (error) {
+  //     set({ loading: false });
+  //     throw error;
+  //   }
+  // },
+
   updateMenuItem: async (id: number, formData: FormData) => {
     try {
       set({ loading: true });
-      await menuApi.updateMenuItem(id, formData);
 
-      const { items } = get();
-      set({
-        items: items.map((item) =>
-          item.id === id ? { ...item, ...formData } : item,
+      const res = await menuApi.updateMenuItem(id, formData);
+
+      const updatedItem = res.data?.data ?? res.data;
+      console.log(updatedItem, "updated items");
+      // if (!updatedItem || updatedItem.id == null) {
+      //   throw new Error("Invalid update response from server");
+      // }
+
+      set((state) => ({
+        items: state.items.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                ...updatedItem,
+              }
+            : item,
         ),
         loading: false,
-      });
+      }));
     } catch (error) {
       set({ loading: false });
       throw error;
     }
   },
+
   deleteMenuItem: async (id) => {
     try {
       set({ loading: true });

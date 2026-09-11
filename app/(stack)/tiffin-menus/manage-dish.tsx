@@ -19,9 +19,10 @@ import ConfirmModal from "@/components/ui/ConfirmModel";
 import Toast from "react-native-toast-message";
 import { useTiffinStore } from "@/store/tiffinStore";
 import { useAuthStore } from "@/store/auth.store";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 /* ================= BASE URL ================= */
-const BASE_URL = "https://dd-backend.webiknows.cloud/";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 /* ================= SCREEN ================= */
 
@@ -114,30 +115,41 @@ const ManageDishScreen = () => {
             data={filteredData}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={styles.list}
-            renderItem={({ item }) => (
-              <FoodCard
-                image={
-                  item.image_url
-                    ? { uri: getImageUrl(item.image_url) }
-                    : undefined
-                }
-                title={item?.tiffin_name}
-                description={`${item.type} • ${item.is_veg ? "Veg" : "Non-Veg"}`}
-                price={Number(item.price)}
-                rating={Number(item.rating || 0)}
-                primaryActionText="Edit"
-                secondaryActionText="Delete"
-                onPrimaryPress={() =>
-                  router.push({
-                    pathname: "/(stack)/tiffin-menus/edit-dish",
-                    params: {
-                      item: JSON.stringify(item),
-                    },
-                  })
-                }
-                onSecondaryPress={() => setDeleteId(item.id)}
-              />
-            )}
+            renderItem={({ item }) => {
+              const isVeg = Number(item.is_veg) === 1;
+
+              return (
+                <FoodCard
+                  image={
+                    item.image_url
+                      ? { uri: getImageUrl(item.image_url) }
+                      : undefined
+                  }
+                  title={item?.tiffin_name}
+                  titleIcon={
+                    <MaterialCommunityIcons
+                      name="square-circle"
+                      size={16}
+                      color={isVeg ? "#16A34A" : "#DC2626"}
+                    />
+                  }
+                  description={item.type}
+                  price={Number(item.price)}
+                  rating={Number(item.rating || 0)}
+                  primaryActionText="Edit"
+                  secondaryActionText="Delete"
+                  onPrimaryPress={() =>
+                    router.push({
+                      pathname: "/(stack)/tiffin-menus/edit-dish",
+                      params: {
+                        item: JSON.stringify(item),
+                      },
+                    })
+                  }
+                  onSecondaryPress={() => setDeleteId(item.id)}
+                />
+              );
+            }}
           />
         )}
 
@@ -181,5 +193,24 @@ const styles = StyleSheet.create({
 
   loadingText: {
     fontFamily: fontStyle.medium,
+  },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
+  foodIndicator: {
+    width: 16,
+    height: 16,
+    borderWidth: 1.5,
+    borderRadius: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  vegIndicator: { borderColor: "#15803d" },
+  nonVegIndicator: { borderColor: "#dc2626" },
+  foodDot: { width: 7, height: 7, borderRadius: 4 },
+  vegDot: { backgroundColor: "#15803d" },
+  nonVegDot: { backgroundColor: "#dc2626" },
+  foodTitle: {
+    flex: 1,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 });

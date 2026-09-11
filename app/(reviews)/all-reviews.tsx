@@ -18,6 +18,7 @@ import {
 
 import { useReviewReportStore } from "@/store/reviewReport.store";
 import { router } from "expo-router";
+const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 export default function AllReviews() {
   const { width } = useWindowDimensions();
@@ -69,7 +70,7 @@ export default function AllReviews() {
             ? "neutral"
             : "negative",
       foods: item.items?.map((food) => ({
-        image: `https://dd-backend.webiknows.cloud/${food.item_image}`,
+        image: `${BASE_URL}${food.item_image}`,
         itemName: food.item_name,
       })),
       reply: item.reply_message || "",

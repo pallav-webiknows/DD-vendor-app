@@ -119,7 +119,6 @@ export default function OnboardingFlow({ flowId }: OnboardingFlowProps) {
   const getBusinessData = async () => {
     try {
       const res = await getVendorBusinessInfo();
-      console.log(res?.data?.businessInfo, "dse8uk");
       setBusinessType(res?.data?.businessInfo?.business_category);
     } catch (error) {
       console.log(error);
