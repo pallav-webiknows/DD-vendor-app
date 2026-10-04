@@ -437,6 +437,9 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
         label={t("vendor_id")}
         value={vendorID}
         required
+        maxLength={10}
+        returnKeyType="done"
+        onSubmitEditing={handleMpinLogin}
         error={!isVendorValid && vendorID ? "Invalid Vendor ID" : undefined}
         onChange={(text) => {
           setVendorID(text);
@@ -507,8 +510,8 @@ const Index = () => {
 
   const cardMinHeight = useMemo(() => {
     if (isKeyboardVisible) return height * 0.76;
-    if (isMpinLogin) return Math.max(500, height * 0.52);
-    return Math.max(420, height * 0.46);
+    if (isMpinLogin) return Math.max(460, height * 0.52);
+    return Math.max(380, height * 0.46);
   }, [isKeyboardVisible, isMpinLogin]);
 
   return (

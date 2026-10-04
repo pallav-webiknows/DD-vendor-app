@@ -8,7 +8,8 @@ import {
   Pressable,
   StyleSheet,
   Dimensions,
-  Animated, // Added for error shake animation
+  Animated,
+  Keyboard, // Added for error shake animation
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
@@ -91,6 +92,7 @@ export default function CommonDropdown({
   // Open dropdown (measure button)
   // -------------------------------
   const openDropdown = () => {
+    Keyboard.dismiss();
     if (disabled) return;
     buttonRef.current?.measureInWindow((x, y, width, height) => {
       setPosition({

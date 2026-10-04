@@ -15,11 +15,11 @@
         "ITSAppUsesNonExemptEncryption": false
       },
       "bundleIdentifier": "com.ddbba.vendor",
-        "googleServicesFile": "./GoogleService-Info.plist",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "buildNumber": "3",
-        "entitlements": {
-    "aps-environment": "production"
-  }
+      "entitlements": {
+        "aps-environment": "production"
+      }
     },
     "android": {
       "config": {
@@ -44,9 +44,17 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO"
       ],
@@ -75,13 +83,13 @@
           "android": {
             "usesCleartextTraffic": true
           },
-                "ios": {
-        "useFrameworks": "static",
-           "forceStaticLinking": [
-        "RNFBApp",
-        "RNFBMessaging"
-      ]
-      }
+          "ios": {
+            "useFrameworks": "static",
+            "forceStaticLinking": [
+              "RNFBApp",
+              "RNFBMessaging"
+            ]
+          }
         }
       ],
       [
@@ -111,6 +119,12 @@
       "eas": {
         "projectId": "6ae3dacf-60c5-4372-9e63-ed33c3a720a7"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6ae3dacf-60c5-4372-9e63-ed33c3a720a7"
     }
   }
 }

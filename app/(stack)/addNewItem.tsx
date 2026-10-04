@@ -7,7 +7,6 @@ import {
   Switch,
   Image,
   StyleSheet,
-  Alert,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 
@@ -18,13 +17,13 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import Divider from "@/components/common/Divider";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import CommonDropdown from "@/components/common/CommonDropDown";
-import { Validators, FileValidators } from "@/utils/validator";
+import { Validators } from "@/utils/validator";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import UploadButton from "@/components/common/UploadFile";
 import Toast from "react-native-toast-message";
-import { FontAwesome6, Ionicons } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import ExcelUploadModal from "@/components/common/ExcelUploadModal";
 import { menuApi } from "@/api/menu.api";
 
@@ -391,273 +390,272 @@ const AddNewItem = () => {
     <GradientScreen>
       <CommonHeader title="Add New Item" />
 
-      <BottomDrawer heightPercent={0.86}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          keyboardShouldPersistTaps="handled"
+      <BottomDrawer heightPercent={0.9} headerTitle="New item details">
+        {/* BASIC DETAILS */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            alignItems: "center",
+          }}
         >
-          {/* BASIC DETAILS */}
-          <View
+          <TouchableOpacity
+            onPress={() => setShowUpload(true)}
             style={{
               flexDirection: "row",
-              justifyContent: "space-between",
               alignItems: "center",
+              gap: 4,
+              backgroundColor: Colors.lightBackground,
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              borderRadius: 6,
+              elevation: 2,
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.2,
+              shadowRadius: 0.5,
             }}
           >
-            <SectionHeader title="New Item Details" />
-            <TouchableOpacity
-              onPress={() => setShowUpload(true)}
+            <FontAwesome6
+              name="file-arrow-up"
+              size={16}
+              color={Colors.primary}
+            />
+            <Text
               style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 4,
-                backgroundColor: Colors.lightBackground,
-                padding: 8,
-                borderRadius: 8,
+                fontFamily: fontStyle.semiBold,
+                fontSize: Typography.tiny,
+                includeFontPadding: false,
+                color: Colors.primary,
               }}
             >
-              <FontAwesome6
-                name="file-arrow-up"
-                size={18}
-                color={Colors.primary}
-              />
+              Excel
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <FloatingInput
+          label="Dish Name"
+          required
+          value={title}
+          error={errors.title || undefined}
+          onChange={handleTitleChange}
+        />
+
+        <FloatingInput
+          label="Description"
+          multiline
+          numberOfLines={3}
+          required
+          value={description}
+          error={errors.description || undefined}
+          onChange={handleDescriptionChange}
+        />
+
+        <FloatingInput
+          label="Price (₹)"
+          keyboardType="number-pad"
+          required
+          value={price}
+          error={errors.price || undefined}
+          onChange={handlePriceChange}
+        />
+
+        <FloatingInput
+          label="Sale Price (₹)"
+          keyboardType="number-pad"
+          value={salePrice}
+          error={errors.salePrice || undefined}
+          onChange={handleSalePriceChange}
+        />
+
+        {/* IMAGE UPLOAD */}
+        <UploadButton
+          textColor={Colors.primary}
+          bgColor={Colors.lightBackground}
+          iconColor={Colors.primary}
+          label="Upload Dish Image"
+          iconName="camera-outline"
+          fileType="image"
+          onPick={handleImagePick} // ✅ Fixed: proper handler
+        />
+
+        {previewUri && (
+          <Image source={{ uri: previewUri }} style={styles.preview} />
+        )}
+
+        <Divider />
+
+        {/* CATEGORIES */}
+        <SectionHeader title="Category" />
+        {categoryOptions.length ? (
+          <CommonDropdown
+            label="Select Category"
+            value={category}
+            options={categoryOptions}
+            onSelect={(option) => {
+              setCategory(option);
+              setErrors((prev) => ({ ...prev, category: null }));
+            }}
+            error={errors.category || undefined}
+          />
+        ) : (
+          <EmptyDropdown label="Loading categories..." />
+        )}
+
+        {/* SUB CATEGORY */}
+        <SectionHeader title="Sub Category" />
+        {subCategoryOptions.length ? (
+          <CommonDropdown
+            label="Select Sub Category *"
+            value={subCategory}
+            options={subCategoryOptions}
+            onSelect={(option) => {
+              setSubCategory(option);
+              setErrors((prev) => ({ ...prev, subCategory: null })); // ✅ Fixed: clear error
+            }}
+            error={errors.subCategory || undefined}
+          />
+        ) : category ? (
+          <EmptyDropdown label="Select category first" />
+        ) : (
+          <EmptyDropdown label="No sub-categories" />
+        )}
+
+        {/* DISH TYPE */}
+        <SectionHeader title="Dish Type" />
+        {dishTypeOptions.length ? (
+          <CommonDropdown
+            label="Select Dish Type *"
+            value={dishType}
+            options={dishTypeOptions}
+            onSelect={(option) => {
+              setDishType(option);
+              setErrors((prev) => ({ ...prev, dishType: null })); // ✅ Fixed: clear error
+            }}
+            error={errors.dishType || undefined}
+          />
+        ) : category ? (
+          <EmptyDropdown label="Select category first" />
+        ) : (
+          <EmptyDropdown label="No dish types" />
+        )}
+
+        {/* DIETARY TYPE */}
+        <SectionHeader title="Dietary Type" />
+        {dietaryTypeOptions.length ? (
+          <CommonDropdown
+            label="Select Dietary Type *"
+            value={dietaryType}
+            options={dietaryTypeOptions}
+            onSelect={(option) => {
+              setDietaryType(option);
+              setErrors((prev) => ({ ...prev, dietaryType: null })); // ✅ Fixed: clear error
+            }}
+            error={errors.dietaryType || undefined}
+          />
+        ) : category ? (
+          <EmptyDropdown label="Select category first" />
+        ) : (
+          <EmptyDropdown label="No dietary types" />
+        )}
+
+        <Divider />
+
+        {/* ADDITIONAL INFO */}
+        <SectionHeader title="Additional Info" />
+        <FloatingInput
+          label="Special Instructions"
+          type="message"
+          numberOfLines={3}
+          value={specialInstruction}
+          onChange={setSpecialInstruction}
+        />
+        <FloatingInput
+          label="Ingredients"
+          type="message"
+          numberOfLines={3}
+          value={ingredients}
+          onChange={setIngredients}
+        />
+        <FloatingInput
+          label="Tags (comma separated)"
+          value={tags}
+          onChange={setTags}
+        />
+
+        {/* 🔥 AVAILABILITY SECTION */}
+        <Divider />
+
+        <SectionHeader title="Availability" />
+        <View style={styles.toggleGroup}>
+          {[
+            {
+              value: "in_stock" as const,
+              label: "In Stock",
+              bgColor: "#dcfce7",
+              borderColor: "#22c55e",
+              textColor: "#15803d",
+            },
+            {
+              value: "out_of_stock" as const,
+              label: "Out of Stock",
+              bgColor: "#fee2e2",
+              borderColor: "#ef4444",
+              textColor: "#dc2626",
+            },
+          ].map(({ value, label, bgColor, borderColor, textColor }) => (
+            <TouchableOpacity
+              key={value}
+              onPress={() => setAvailability(value)}
+              style={[
+                styles.toggleButton,
+                availability === value && [
+                  styles.toggleButtonActive,
+                  {
+                    backgroundColor: bgColor,
+                    borderColor: borderColor,
+                  },
+                ],
+              ]}
+              activeOpacity={0.7}
+            >
               <Text
-                style={{
-                  fontFamily: fontStyle.semiBold,
-                  fontSize: Typography.small,
-                  color: Colors.primary,
-                  lineHeight: 18,
-                }}
-              >
-                Excel
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <FloatingInput
-            label="Dish Name"
-            required
-            value={title}
-            error={errors.title || undefined}
-            onChange={handleTitleChange}
-          />
-
-          <FloatingInput
-            label="Description"
-            multiline
-            numberOfLines={3}
-            required
-            value={description}
-            error={errors.description || undefined}
-            onChange={handleDescriptionChange}
-          />
-
-          <FloatingInput
-            label="Price (₹)"
-            keyboardType="number-pad"
-            required
-            value={price}
-            error={errors.price || undefined}
-            onChange={handlePriceChange}
-          />
-
-          <FloatingInput
-            label="Sale Price (₹)"
-            keyboardType="number-pad"
-            value={salePrice}
-            error={errors.salePrice || undefined}
-            onChange={handleSalePriceChange}
-          />
-
-          {/* IMAGE UPLOAD */}
-          <UploadButton
-            textColor={Colors.primary}
-            bgColor={Colors.lightBackground}
-            iconColor={Colors.primary}
-            label="Upload Dish Image"
-            iconName="camera-outline"
-            fileType="image"
-            onPick={handleImagePick} // ✅ Fixed: proper handler
-          />
-
-          {previewUri && (
-            <Image source={{ uri: previewUri }} style={styles.preview} />
-          )}
-
-          <Divider />
-
-          {/* CATEGORIES */}
-          <SectionHeader title="Category" />
-          {categoryOptions.length ? (
-            <CommonDropdown
-              label="Select Category"
-              value={category}
-              options={categoryOptions}
-              onSelect={(option) => {
-                setCategory(option);
-                setErrors((prev) => ({ ...prev, category: null }));
-              }}
-              error={errors.category || undefined}
-            />
-          ) : (
-            <EmptyDropdown label="Loading categories..." />
-          )}
-
-          {/* SUB CATEGORY */}
-          <SectionHeader title="Sub Category" />
-          {subCategoryOptions.length ? (
-            <CommonDropdown
-              label="Select Sub Category *"
-              value={subCategory}
-              options={subCategoryOptions}
-              onSelect={(option) => {
-                setSubCategory(option);
-                setErrors((prev) => ({ ...prev, subCategory: null })); // ✅ Fixed: clear error
-              }}
-              error={errors.subCategory || undefined}
-            />
-          ) : category ? (
-            <EmptyDropdown label="Select category first" />
-          ) : (
-            <EmptyDropdown label="No sub-categories" />
-          )}
-
-          {/* DISH TYPE */}
-          <SectionHeader title="Dish Type" />
-          {dishTypeOptions.length ? (
-            <CommonDropdown
-              label="Select Dish Type *"
-              value={dishType}
-              options={dishTypeOptions}
-              onSelect={(option) => {
-                setDishType(option);
-                setErrors((prev) => ({ ...prev, dishType: null })); // ✅ Fixed: clear error
-              }}
-              error={errors.dishType || undefined}
-            />
-          ) : category ? (
-            <EmptyDropdown label="Select category first" />
-          ) : (
-            <EmptyDropdown label="No dish types" />
-          )}
-
-          {/* DIETARY TYPE */}
-          <SectionHeader title="Dietary Type" />
-          {dietaryTypeOptions.length ? (
-            <CommonDropdown
-              label="Select Dietary Type *"
-              value={dietaryType}
-              options={dietaryTypeOptions}
-              onSelect={(option) => {
-                setDietaryType(option);
-                setErrors((prev) => ({ ...prev, dietaryType: null })); // ✅ Fixed: clear error
-              }}
-              error={errors.dietaryType || undefined}
-            />
-          ) : category ? (
-            <EmptyDropdown label="Select category first" />
-          ) : (
-            <EmptyDropdown label="No dietary types" />
-          )}
-
-          <Divider />
-
-          {/* ADDITIONAL INFO */}
-          <SectionHeader title="Additional Info" />
-          <FloatingInput
-            label="Special Instructions"
-            type="message"
-            numberOfLines={3}
-            value={specialInstruction}
-            onChange={setSpecialInstruction}
-          />
-          <FloatingInput
-            label="Ingredients"
-            type="message"
-            numberOfLines={3}
-            value={ingredients}
-            onChange={setIngredients}
-          />
-          <FloatingInput
-            label="Tags (comma separated)"
-            value={tags}
-            onChange={setTags}
-          />
-
-          {/* 🔥 AVAILABILITY SECTION */}
-          <Divider />
-
-          <SectionHeader title="Availability" />
-          <View style={styles.toggleGroup}>
-            {[
-              {
-                value: "in_stock" as const,
-                label: "In Stock",
-                bgColor: "#dcfce7",
-                borderColor: "#22c55e",
-                textColor: "#15803d",
-              },
-              {
-                value: "out_of_stock" as const,
-                label: "Out of Stock",
-                bgColor: "#fee2e2",
-                borderColor: "#ef4444",
-                textColor: "#dc2626",
-              },
-            ].map(({ value, label, bgColor, borderColor, textColor }) => (
-              <TouchableOpacity
-                key={value}
-                onPress={() => setAvailability(value)}
                 style={[
-                  styles.toggleButton,
+                  styles.toggleButtonText,
                   availability === value && [
-                    styles.toggleButtonActive,
-                    {
-                      backgroundColor: bgColor,
-                      borderColor: borderColor,
-                    },
+                    styles.toggleButtonTextActive,
+                    { color: textColor },
                   ],
                 ]}
-                activeOpacity={0.7}
               >
-                <Text
-                  style={[
-                    styles.toggleButtonText,
-                    availability === value && [
-                      styles.toggleButtonTextActive,
-                      { color: textColor },
-                    ],
-                  ]}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-          <Divider />
+        <Divider />
 
-          {/* VEG/NON-VEG */}
-          <View style={styles.switchContainer}>
-            <Text style={styles.switchLabel}>Veg</Text>
-            <Switch
-              value={isVeg}
-              onValueChange={setIsVeg}
-              trackColor={{ true: Colors.primary, false: Colors.gray300 }}
-              thumbColor={isVeg ? "#fff" : Colors.gray300}
-            />
-          </View>
-
-          {/* SUBMIT BUTTON */}
-          <PrimaryButton
-            title={loading ? "Creating..." : "Create Menu Item"}
-            fullWidth
-            loading={loading}
-            disabled={loading || !isFormValid}
-            onPress={handleSubmit}
+        {/* VEG/NON-VEG */}
+        <View style={styles.switchContainer}>
+          <Text style={styles.switchLabel}>Veg</Text>
+          <Switch
+            value={isVeg}
+            onValueChange={setIsVeg}
+            trackColor={{ true: Colors.primary, false: Colors.gray300 }}
+            thumbColor={isVeg ? "#fff" : Colors.gray300}
           />
-        </ScrollView>
+        </View>
+
+        {/* SUBMIT BUTTON */}
+        <PrimaryButton
+          title={loading ? "Creating..." : "Create Menu Item"}
+          fullWidth
+          loading={loading}
+          disabled={loading || !isFormValid}
+          onPress={handleSubmit}
+        />
       </BottomDrawer>
       <ExcelUploadModal
         visible={showUpload}

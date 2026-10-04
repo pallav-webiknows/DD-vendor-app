@@ -170,7 +170,7 @@ export default function MenuInsightsScreen() {
             address={branch?.address}
             onPress={() => router.push("/(tabs)/home")}
             onPressLiveOrders={() => router.push("/(tabs)/orders")}
-            onPressSales={() => router.push("/(profile)/payment-screen")}
+            onPressSales={() => router.push("/payment-screen")}
             onPressReviews={() => router.push("/(tabs)/reviews")}
             onPressMenuItems={() => router.push("/(stack)/edit-item")}
             onRefresh={onRefresh}

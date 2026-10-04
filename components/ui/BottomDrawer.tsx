@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -37,79 +37,199 @@ export default function BottomSheet({
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
   const isTablet = width >= 768;
   const isSmallPhone = height < 700;
 
-  const safeHeight = Math.max(0, height - insets.top);
+  /**
+   * We DON'T subtract keyboard height here.
+   *
+   * The drawer itself must stay anchored.
+   * Only the content area reacts to the keyboard.
+   */
+  const safeHeight = Math.max(0, height - insets.top - insets.bottom);
 
+  /**
+   * Drawer height.
+   */
   const sheetHeight = useMemo(() => {
     const percent = isTablet
       ? 0.68
       : isSmallPhone
-        ? 0.88
-        : Math.min(Math.max(heightPercent, 0.5), 0.92);
+        ? Math.min(Math.max(heightPercent, 0.84), 0.92)
+        : Math.min(Math.max(heightPercent, 0.5), 0.94);
 
     const calculatedHeight = safeHeight * percent;
 
     const minHeight = Math.min(320, safeHeight * 0.45);
 
     const maxHeight = isTablet
-      ? Math.min(640, safeHeight * 0.92)
-      : safeHeight * 0.92;
+      ? Math.min(680, safeHeight * 0.94)
+      : safeHeight * 0.94;
 
     return Math.max(minHeight, Math.min(calculatedHeight, maxHeight));
   }, [safeHeight, isTablet, isSmallPhone, heightPercent]);
 
+  /**
+   * Track keyboard height.
+   *
+   * This is used ONLY to give the scroll content
+   * enough bottom space.
+   */
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const frameEvent = Platform.OS === "ios" ? "keyboardWillChangeFrame" : null;
+
+    const handleKeyboardShow = (event: any) => {
+      const keyboard = event?.endCoordinates?.height ?? 0;
+
+      setKeyboardHeight(keyboard);
+    };
+
+    const handleKeyboardHide = () => {
+      setKeyboardHeight(0);
+    };
+
+    const showSubscription = Keyboard.addListener(
+      showEvent,
+      handleKeyboardShow,
+    );
+
+    const hideSubscription = Keyboard.addListener(
+      hideEvent,
+      handleKeyboardHide,
+    );
+
+    const frameSubscription = frameEvent
+      ? Keyboard.addListener(frameEvent, handleKeyboardShow)
+      : null;
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+      frameSubscription?.remove();
+    };
+  }, []);
+
+  /**
+   * Extra bottom space inside the scroll view.
+   *
+   * This is important for fields near the bottom
+   * of a long form.
+   */
+  const bottomPadding = useMemo(() => {
+    if (!keyboardHeight) {
+      return Spacing.xl + 50;
+    }
+
+    const keyboardSpace = Math.max(0, keyboardHeight - insets.bottom);
+
+    return keyboardSpace + 80;
+  }, [keyboardHeight, insets.bottom]);
+
   return (
     <View style={styles.root}>
-      <KeyboardAvoidingView
-        style={styles.keyboardLayer}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
+      {/* =====================================================
+          FIXED DRAWER
+          ===================================================== */}
+
+      <View
+        style={[
+          styles.sheet,
+          Shadows.lg,
+          {
+            height: sheetHeight,
+            paddingBottom: Math.max(insets.bottom, Spacing.sm),
+          },
+        ]}
       >
+        {/* ===================================================
+            HEADER
+            =================================================== */}
+
         {headerTitle ? (
           <View style={styles.header}>
-            <Text allowFontScaling={false} style={styles.headerTitle}>
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={styles.headerTitle}
+            >
               {headerTitle}
             </Text>
           </View>
         ) : null}
-        <View
-          style={[
-            styles.sheet,
-            Shadows.lg,
-            {
-              height: sheetHeight,
-              paddingBottom: Math.max(insets.bottom, Spacing.lg),
-            },
-          ]}
+
+        {/* ===================================================
+            CONTENT KEYBOARD LAYER
+
+            IMPORTANT:
+            KeyboardAvoidingView is INSIDE the drawer.
+
+            Therefore:
+            - drawer doesn't move
+            - header doesn't move
+            - content viewport adjusts
+            - focused input can scroll into view
+            =================================================== */}
+
+        <KeyboardAvoidingView
+          style={styles.keyboardContainer}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
         >
           {disableScroll ? (
-            <View style={styles.contentStatic}>{children}</View>
+            <View
+              style={[
+                styles.contentStatic,
+                {
+                  paddingBottom: bottomPadding,
+                },
+              ]}
+            >
+              {children}
+            </View>
           ) : (
             <KeyboardAwareScrollView
               style={styles.scroll}
-              contentContainerStyle={styles.contentContainer}
+              contentContainerStyle={[
+                styles.contentContainer,
+                {
+                  paddingBottom: bottomPadding,
+                },
+              ]}
               enableOnAndroid
               enableAutomaticScroll
-              extraHeight={Platform.OS === "ios" ? 120 : 100}
-              extraScrollHeight={Platform.OS === "ios" ? 24 : 16}
+              enableResetScrollToCoords={false}
+              extraHeight={Platform.OS === "ios" ? 30 : 80}
+              extraScrollHeight={Platform.OS === "ios" ? 30 : 40}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={
                 Platform.OS === "ios" ? "interactive" : "on-drag"
               }
               showsVerticalScrollIndicator={false}
+              showsHorizontalScrollIndicator={false}
               bounces={false}
-              nestedScrollEnabled
+              alwaysBounceVertical={false}
+              nestedScrollEnabled={false}
               keyboardOpeningTime={0}
+              scrollEventThrottle={16}
             >
               {children}
             </KeyboardAwareScrollView>
           )}
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </View>
 
-      {/* Tap outside to dismiss keyboard */}
+      {/* =====================================================
+          OUTSIDE TAP → DISMISS KEYBOARD
+          ===================================================== */}
+
       <Pressable
         pointerEvents="box-none"
         onPress={Keyboard.dismiss}
@@ -122,56 +242,95 @@ export default function BottomSheet({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: "flex-end",
-  },
-
-  keyboardLayer: {
     width: "100%",
     justifyContent: "flex-end",
-
-    position: "relative",
   },
 
+  /**
+   * The drawer NEVER moves when keyboard opens.
+   */
   sheet: {
+    width: "100%",
+    maxWidth: 900,
+
+    alignSelf: "center",
+
     backgroundColor: Colors.textLight,
+
     borderTopLeftRadius: Radius.lg,
     borderTopRightRadius: Radius.lg,
+
     overflow: "hidden",
-    maxWidth: 900,
-    width: "100%",
-    alignSelf: "center",
+
+    flexDirection: "column",
   },
 
-  scroll: {
-    flex: 1,
-  },
-
-  contentContainer: {
-    flexGrow: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.xl + 40,
-  },
-
-  contentStatic: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xs,
-  },
-
+  /**
+   * Header is INSIDE the drawer.
+   *
+   * Never use:
+   * top: -40
+   *
+   * because that can move the title into the
+   * iOS status-bar area.
+   */
   header: {
+    minHeight: 50,
+
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-    paddingTop: Spacing.xs,
-    position: "absolute",
-    top: -40,
-    left: 0,
-    zIndex: 20,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
+
+    justifyContent: "center",
+
+    backgroundColor: Colors.textLight,
+
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.gray100,
+
+    zIndex: 10,
   },
 
   headerTitle: {
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h2,
+    lineHeight: 24,
     color: Colors.textDark,
+  },
+
+  /**
+   * KeyboardAvoidingView occupies ONLY the content area.
+   */
+  keyboardContainer: {
+    flex: 1,
+    width: "100%",
+  },
+
+  /**
+   * KeyboardAwareScrollView.
+   */
+  scroll: {
+    flex: 1,
+    width: "100%",
+  },
+
+  /**
+   * Scroll content.
+   */
+  contentContainer: {
+    flexGrow: 1,
+
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+  },
+
+  /**
+   * Used when scrolling is disabled.
+   */
+  contentStatic: {
+    flex: 1,
+
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
   },
 });
