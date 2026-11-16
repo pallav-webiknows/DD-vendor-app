@@ -1,437 +1,358 @@
-import React, { memo, useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
-  useWindowDimensions,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { isAxiosError } from "axios";
 import { router } from "expo-router";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { reportsApi } from "@/api/reports.api";
+import type {
+  PayoutDetails,
+  PayoutListFilters,
+  PayoutListItem,
+  PayoutTransaction,
+} from "@/api/reports.api";
 import {
-  generatePaymentPdfHtml,
-  PaymentPdfData,
-  PaymentStatus,
-  PaymentType,
+  generatePayoutInvoiceHtml,
+  getPayoutInvoiceLogoDataUri,
 } from "@/service/export/paymentPdfTemplate";
+import { getBranch } from "@/utils/storage";
 
-type PaymentItem = PaymentPdfData;
-
-const FILTER_TYPES = [
-  { label: "All", value: "all" },
-  { label: "Weekly", value: "weekly" },
-  { label: "Fortnight", value: "fortnight" },
-  { label: "Monthly", value: "monthly" },
-] as const;
-
-const STATUS_FILTERS = [
-  { label: "All", value: "all" },
-  { label: "Paid", value: "Paid" },
-  { label: "Processing", value: "Processing" },
-  { label: "Failed", value: "Failed" },
-] as const;
-
-const MONTHS = [
-  "All",
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-] as const;
-
-const PAYMENTS: PaymentItem[] = [
-  {
-    id: "SET-2026-06-001",
-    status: "Paid",
-    type: "monthly",
-    month: "June",
-    settlementDate: "30 Jun 2026",
-    periodLabel: "1 Jun - 30 Jun",
-    orders: 312,
-    grossAmount: 58420,
-    fees: 2600,
-    taxes: 820,
-    discounts: 450,
-    netAmount: 54550,
-    bankRef: "HDFC •••• 1208",
-    vendorName: "Panda Fresh Supplies",
-    vendorCode: "VND-2048",
-    companyName: "VendorPay",
-    supportEmail: "support@vendorpay.com",
-  },
-  {
-    id: "SET-2026-06-002",
-    status: "Processing",
-    type: "fortnight",
-    month: "June",
-    settlementDate: "15 Jun 2026",
-    periodLabel: "1 Jun - 15 Jun",
-    orders: 148,
-    grossAmount: 28200,
-    fees: 1200,
-    taxes: 380,
-    discounts: 170,
-    netAmount: 26450,
-    bankRef: "HDFC •••• 1208",
-    vendorName: "Panda Fresh Supplies",
-    vendorCode: "VND-2048",
-    companyName: "VendorPay",
-    supportEmail: "support@vendorpay.com",
-  },
-  {
-    id: "SET-2026-05-001",
-    status: "Paid",
-    type: "monthly",
-    month: "May",
-    settlementDate: "31 May 2026",
-    periodLabel: "1 May - 31 May",
-    orders: 295,
-    grossAmount: 54100,
-    fees: 2400,
-    taxes: 760,
-    discounts: 300,
-    netAmount: 50640,
-    bankRef: "HDFC •••• 1208",
-    vendorName: "Panda Fresh Supplies",
-    vendorCode: "VND-2048",
-    companyName: "VendorPay",
-    supportEmail: "support@vendorpay.com",
-  },
-];
-
-const formatINR = (value: number) =>
-  new Intl.NumberFormat("en-IN", {
+const formatINR = (value: string | number | null | undefined) => {
+  const amount = Number(value);
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
-
-const getStatusTone = (status: PaymentStatus) => {
-  switch (status) {
-    case "Paid":
-      return { bg: "#EAF8EF", text: "#177245", dot: "#1E9E5A" };
-    case "Processing":
-      return { bg: "#FFF4D8", text: "#946200", dot: "#F5A524" };
-    case "Failed":
-      return { bg: "#FDECEC", text: "#C13C35", dot: "#E5484D" };
-    default:
-      return { bg: "#EEF2F6", text: "#667085", dot: "#98A2B3" };
-  }
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(amount) ? amount : 0);
 };
 
-const TopFilterChip = memo(
-  ({
-    label,
-    active,
-    onPress,
-  }: {
-    label: string;
-    active?: boolean;
-    onPress: () => void;
-  }) => (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.primaryChip,
-        active && styles.primaryChipActive,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        style={[styles.primaryChipText, active && styles.primaryChipTextActive]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  ),
-);
+const formatDate = (value: string | null | undefined) => {
+  if (!value) return "Not available";
+  const date = new Date(value.includes("T") ? value : value.replace(" ", "T"));
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
-const SoftFilterChip = memo(
-  ({
-    label,
-    active,
-    onPress,
-  }: {
-    label: string;
-    active?: boolean;
-    onPress: () => void;
-  }) => (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.softChip,
-        active && styles.softChipActive,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.softChipText, active && styles.softChipTextActive]}>
-        {label}
-      </Text>
-    </Pressable>
-  ),
-);
+const formatDateOnly = (value: string | null | undefined) => {
+  if (!value) return "Not available";
+  const date = new Date(value.includes("T") ? value : value.replace(" ", "T"));
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
 
-const StatMini = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) => {
+const formatFilterDate = (date: Date | null) =>
+  date
+    ? date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "Select date";
+
+const toApiDate = (date: Date | null) =>
+  date
+    ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+    : undefined;
+
+const formatStatus = (status: string) =>
+  status
+    .replace(/[_-]/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const PAYOUT_STATUS_FILTERS = [
+  { label: "All", value: "" },
+  { label: "Completed", value: "completed" },
+  { label: "Pending", value: "pending" },
+  { label: "Processing", value: "processing" },
+  { label: "Failed", value: "failed" },
+] as const;
+
+const getStatusTone = (status: string) => {
+  const normalized = status.toLowerCase();
+  if (["completed", "processed", "success", "successful"].includes(normalized)) {
+    return { background: "#EAF8EF", foreground: "#177245", dot: "#1E9E5A" };
+  }
+  if (["failed", "rejected", "cancelled"].includes(normalized)) {
+    return { background: "#FDECEC", foreground: "#C13C35", dot: "#E5484D" };
+  }
+  return { background: "#FFF4D8", foreground: "#946200", dot: "#F5A524" };
+};
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+};
+
+const maskAccountNumber = (accountNumber: string | null | undefined) => {
+  if (!accountNumber) return "Not available";
+  return `•••• ${accountNumber.slice(-4)}`;
+};
+
+const StatusBadge = ({ status }: { status: string }) => {
+  const tone = getStatusTone(status);
   return (
-    <View style={styles.statMini}>
-      <Text style={styles.statMiniLabel}>{label}</Text>
-      <Text style={styles.statMiniValue}>{value}</Text>
+    <View style={[styles.statusBadge, { backgroundColor: tone.background }]}>
+      <View style={[styles.statusDot, { backgroundColor: tone.dot }]} />
+      <Text style={[styles.statusText, { color: tone.foreground }]}>
+        {formatStatus(status)}
+      </Text>
     </View>
   );
 };
 
-const PaymentCard = memo(
-  ({
-    item,
-    onPress,
-    compact,
-  }: {
-    item: PaymentItem;
-    onPress: (item: PaymentItem) => void;
-    compact: boolean;
-  }) => {
-    const tone = getStatusTone(item.status);
-
-    return (
-      <Pressable
-        onPress={() => onPress(item)}
-        style={({ pressed }) => [
-          styles.card,
-          compact && styles.cardCompact,
-          pressed && styles.cardPressed,
-        ]}
-      >
-        <View style={styles.cardTopRow}>
-          <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
-            <View style={[styles.statusDot, { backgroundColor: tone.dot }]} />
-            <Text style={[styles.statusText, { color: tone.text }]}>
-              {item.status}
-            </Text>
-          </View>
-
-          <Text style={styles.cardDate}>{item.settlementDate}</Text>
-        </View>
-
-        <Text style={styles.cardAmount}>{formatINR(item.netAmount)}</Text>
-        <Text style={styles.cardSubText}>Net payout</Text>
-
-        <View style={styles.cardBottomRow}>
-          <StatMini label="Cycle" value={item.type} />
-          <StatMini label="Orders" value={item.orders} />
-          <StatMini label="Ref" value={item.id.slice(-6)} />
-        </View>
-      </Pressable>
-    );
-  },
+const PayoutCard = ({
+  payout,
+  onPress,
+}: {
+  payout: PayoutListItem;
+  onPress: (payout: PayoutListItem) => void;
+}) => (
+  <Pressable
+    onPress={() => onPress(payout)}
+    style={({ pressed }) => [styles.payoutCard, pressed && styles.pressed]}
+    accessibilityRole="button"
+    accessibilityLabel={`Payout ${payout.payout_reference || payout.id}, ${formatINR(payout.amount)}`}
+  >
+    <View style={styles.cardHeader}>
+      <StatusBadge status={payout.status} />
+      <Text style={styles.cardDate}>
+        {formatDateOnly(payout.processed_at || payout.created_at)}
+      </Text>
+    </View>
+    <Text style={styles.payoutAmount}>{formatINR(payout.amount)}</Text>
+    <Text style={styles.payoutCaption}>
+      {payout.payout_reference || `Payout #${payout.id}`}
+    </Text>
+  </Pressable>
 );
 
-const BreakdownRow = ({
+const DetailRow = ({
   label,
   value,
-  positive,
-  final,
 }: {
   label: string;
-  value: number;
-  positive?: boolean;
-  final?: boolean;
+  value: string | number | null | undefined;
 }) => (
-  <View style={[styles.breakdownRow, final && styles.breakdownRowFinal]}>
-    <Text style={[styles.breakdownLabel, final && styles.breakdownLabelFinal]}>
-      {label}
-    </Text>
-    <Text
-      style={[
-        styles.breakdownValue,
-        positive && styles.breakdownValuePositive,
-        final && styles.breakdownValueFinal,
-      ]}
-    >
-      {positive ? "" : "- "}
-      {formatINR(value)}
+  <View style={styles.detailRow}>
+    <Text style={styles.detailLabel}>{label}</Text>
+    <Text style={styles.detailValue}>{value || "Not available"}</Text>
+  </View>
+);
+
+const TransactionCard = ({ transaction }: { transaction: PayoutTransaction }) => (
+  <View style={styles.transactionCard}>
+    <View style={styles.transactionHeader}>
+      <Text style={styles.transactionTitle}>
+        {transaction.order_id
+          ? `Order #${transaction.order_id}`
+          : "Order earnings"}
+      </Text>
+      <Text style={styles.transactionAmount}>{formatINR(transaction.amount)}</Text>
+    </View>
+    <Text style={styles.transactionMetaText}>
+      {formatDate(transaction.created_at)}
     </Text>
   </View>
 );
 
-const PayslipSheet = ({
-  payment,
+const PayoutDetailsSheet = ({
+  visible,
+  payout,
+  details,
+  loading,
+  error,
   onClose,
+  onRetry,
 }: {
-  payment: PaymentItem | null;
+  visible: boolean;
+  payout: PayoutListItem | null;
+  details: PayoutDetails | null;
+  loading: boolean;
+  error: string | null;
   onClose: () => void;
+  onRetry: () => void;
 }) => {
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
-  const handleDownloadPdf = async () => {
-    if (!payment || isGeneratingPdf) return;
-
+  const handleDownloadInvoice = async () => {
+    if (!payout || !details || generatingPdf) return;
     try {
-      setIsGeneratingPdf(true);
-
-      const html = generatePaymentPdfHtml(payment);
-
+      setGeneratingPdf(true);
+      const logoDataUri = await getPayoutInvoiceLogoDataUri();
       const { uri } = await Print.printToFileAsync({
-        html,
-        base64: false,
+        html: generatePayoutInvoiceHtml(payout, details, logoDataUri),
       });
-
-      const isSharingAvailable = await Sharing.isAvailableAsync();
-
-      if (!isSharingAvailable) {
-        Alert.alert("PDF created", `Saved successfully: ${uri}`);
+      if (!(await Sharing.isAvailableAsync())) {
+        Alert.alert("Invoice created", `PDF saved at ${uri}`);
         return;
       }
-
       await Sharing.shareAsync(uri, {
         UTI: ".pdf",
         mimeType: "application/pdf",
-        dialogTitle: `${payment.id}.pdf`,
+        dialogTitle: `Payout-${payout.id}-invoice.pdf`,
       });
-    } catch (error) {
-      Alert.alert("Error", "Unable to create PDF. Please try again.");
+    } catch (pdfError) {
+      Alert.alert(
+        "Unable to create invoice",
+        getErrorMessage(pdfError, "Please try again."),
+      );
     } finally {
-      setIsGeneratingPdf(false);
+      setGeneratingPdf(false);
     }
   };
 
-  if (!payment) return null;
-
-  const tone = getStatusTone(payment.status);
+  const payoutData = details?.payout;
+  const bank = payoutData?.bank_details;
 
   return (
     <Modal
-      visible={!!payment}
+      visible={visible}
       transparent
       animationType="slide"
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View style={styles.backdrop}>
-        <Pressable style={styles.backdropTapArea} onPress={onClose} />
-        <View style={styles.sheet}>
+      <View style={styles.modalBackdrop}>
+        <Pressable
+          style={styles.backdropPressable}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close payout details"
+        />
+        <View style={styles.detailsSheet}>
           <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <View>
+              <Text style={styles.sheetTitle}>Payout details</Text>
+              <Text style={styles.sheetSubtitle}>
+                {payout?.payout_reference || `Payout #${payout?.id ?? ""}`}
+              </Text>
+            </View>
+            <Pressable onPress={onClose} hitSlop={12} style={styles.closeButton}>
+              <Text style={styles.closeButtonText}>Close</Text>
+            </Pressable>
+          </View>
 
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.sheetContent}
-          >
-            <View style={styles.sheetHeaderRow}>
-              <View>
-                <Text style={styles.sheetTitle}>Payment payslip</Text>
-                <Text style={styles.sheetSubtitle}>{payment.id}</Text>
-              </View>
-
-              <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
-                <View
-                  style={[styles.statusDot, { backgroundColor: tone.dot }]}
-                />
-                <Text style={[styles.statusText, { color: tone.text }]}>
-                  {payment.status}
+          {loading ? (
+            <View style={styles.centerState}>
+              <ActivityIndicator size="large" color="#177245" />
+              <Text style={styles.stateText}>Loading payout details…</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.centerState}>
+              <Text style={styles.errorTitle}>Couldn’t load details</Text>
+              <Text style={styles.stateText}>{error}</Text>
+              <PrimaryButton title="Try again" onPress={onRetry} />
+            </View>
+          ) : payout && details && payoutData ? (
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetContent}
+            >
+              <View style={styles.detailHero}>
+                <Text style={styles.heroLabel}>Payout amount</Text>
+                <Text style={styles.heroAmount}>
+                  {formatINR(payoutData.amount)}
+                </Text>
+                <StatusBadge status={payoutData.status} />
+                <Text style={styles.heroDate}>
+                  Processed {formatDate(payoutData.processed_at)}
                 </Text>
               </View>
-            </View>
 
-            <View style={styles.heroCard}>
-              <Text style={styles.heroLabel}>Settled amount</Text>
-              <Text style={styles.heroAmount}>
-                {formatINR(payment.netAmount)}
-              </Text>
-              <Text style={styles.heroSub}>
-                Paid on {payment.settlementDate}
-              </Text>
-            </View>
-
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Payment summary</Text>
-
-              <View style={styles.summaryGrid}>
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Vendor</Text>
-                  <Text style={styles.summaryValue}>{payment.vendorName}</Text>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Vendor code</Text>
-                  <Text style={styles.summaryValue}>{payment.vendorCode}</Text>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Settlement cycle</Text>
-                  <Text style={styles.summaryValue}>{payment.type}</Text>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Orders</Text>
-                  <Text style={styles.summaryValue}>{payment.orders}</Text>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Period</Text>
-                  <Text style={styles.summaryValue}>{payment.periodLabel}</Text>
-                </View>
-
-                <View style={styles.summaryItem}>
-                  <Text style={styles.summaryLabel}>Bank account</Text>
-                  <Text style={styles.summaryValue}>{payment.bankRef}</Text>
-                </View>
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>Payment</Text>
+                <DetailRow
+                  label="Reference"
+                  value={payoutData.payout_reference}
+                />
+                {payoutData.bank_utr_no ? (
+                  <DetailRow label="Bank UTR" value={payoutData.bank_utr_no} />
+                ) : null}
+                {bank?.bank_name ? (
+                  <DetailRow label="Bank" value={bank.bank_name} />
+                ) : null}
+                {bank?.account_number ? (
+                  <DetailRow
+                    label="Account"
+                    value={maskAccountNumber(bank.account_number)}
+                  />
+                ) : null}
               </View>
-            </View>
 
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Settlement breakdown</Text>
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>
+                  Settled transactions ({details.summary.total_transactions})
+                </Text>
+                {details.transactions.length ? (
+                  details.transactions.map((transaction) => (
+                    <TransactionCard key={transaction.id} transaction={transaction} />
+                  ))
+                ) : (
+                  <Text style={styles.stateText}>
+                    No transaction items are available for this payout.
+                  </Text>
+                )}
+              </View>
 
-              <BreakdownRow
-                label="Gross sales"
-                value={payment.grossAmount}
-                positive
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>Settlement</Text>
+                <DetailRow
+                  label="Credits settled"
+                  value={formatINR(details.summary.total_credit_settled)}
+                />
+                <DetailRow
+                  label="Settlement check"
+                  value={details.summary.match ? "Matched" : "Needs review"}
+                />
+              </View>
+
+              {payout.failure_reason ? (
+                <View style={styles.failureNotice}>
+                  <Text style={styles.failureTitle}>Payout failure reason</Text>
+                  <Text style={styles.failureText}>{payout.failure_reason}</Text>
+                </View>
+              ) : null}
+
+              <PrimaryButton
+                fullWidth
+                title={generatingPdf ? "Creating invoice…" : "Download payout invoice"}
+                onPress={handleDownloadInvoice}
+                disabled={generatingPdf}
               />
-              <BreakdownRow label="Platform fees" value={payment.fees} />
-              <BreakdownRow label="Taxes & charges" value={payment.taxes} />
-              <BreakdownRow label="Discounts" value={payment.discounts} />
-
-              <View style={styles.separator} />
-
-              <BreakdownRow
-                label="Final settled amount"
-                value={payment.netAmount}
-                positive
-                final
-              />
-            </View>
-
-            <PrimaryButton
-              fullWidth
-              title={isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
-              onPress={handleDownloadPdf}
-            />
-
-            <Pressable onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeText}>Close</Text>
-            </Pressable>
-          </ScrollView>
+            </ScrollView>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -439,59 +360,224 @@ const PayslipSheet = ({
 };
 
 const MyPayments = () => {
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 390 || fontScale > 1.08;
-
-  const [cycleFilter, setCycleFilter] =
-    useState<(typeof FILTER_TYPES)[number]["value"]>("all");
-  const [statusFilter, setStatusFilter] =
-    useState<(typeof STATUS_FILTERS)[number]["value"]>("all");
-  const [monthFilter, setMonthFilter] =
-    useState<(typeof MONTHS)[number]>("All");
-  const [selectedPayment, setSelectedPayment] = useState<PaymentItem | null>(
+  const [payouts, setPayouts] = useState<PayoutListItem[]>([]);
+  const [totalPayouts, setTotalPayouts] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [paginationError, setPaginationError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [fromDate, setFromDate] = useState<Date | null>(null);
+  const [toDate, setToDate] = useState<Date | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    PayoutListFilters["status"]
+  >("completed");
+  const [showFilters, setShowFilters] = useState(false);
+  const [datePickerField, setDatePickerField] = useState<"from" | "to" | null>(
     null,
   );
+  const [filterError, setFilterError] = useState<string | null>(null);
+  const [appliedFilters, setAppliedFilters] = useState<PayoutListFilters>({
+    page: 1,
+    limit: 10,
+    status: "completed",
+    from_date: "",
+    to_date: "",
+  });
+  const [selectedPayout, setSelectedPayout] = useState<PayoutListItem | null>(
+    null,
+  );
+  const [details, setDetails] = useState<PayoutDetails | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
+  const detailsRequestRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const payoutsRequestRef = useRef(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const isFiltered =
-    cycleFilter !== "all" || statusFilter !== "all" || monthFilter !== "All";
+  const loadPayouts = useCallback(
+    async (filters: PayoutListFilters = {}, append = false) => {
+      const requestId = append
+        ? payoutsRequestRef.current
+        : ++payoutsRequestRef.current;
+      setLoading(!hasLoadedRef.current && !append);
+      setRefreshing(hasLoadedRef.current && !append);
+      setLoadingMore(append);
+      if (append) {
+        loadingMoreRef.current = true;
+        setPaginationError(null);
+      } else {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+        setListError(null);
+        setPaginationError(null);
+      }
+      try {
+        const branch = await getBranch();
+        const selectedBranchId = Number(branch?.id ?? branch?.branch_id);
+        if (!Number.isInteger(selectedBranchId) || selectedBranchId <= 0) {
+          throw new Error(
+            "No branch is selected. Select a branch and try again.",
+          );
+        }
+        const response = await reportsApi.get_all_transactions(
+          selectedBranchId,
+          filters,
+        );
+        if (requestId !== payoutsRequestRef.current) return;
+        if (!response.data.success) {
+          throw new Error(response.data.message || "Unable to load payouts.");
+        }
+        if (!Array.isArray(response.data.data)) {
+          throw new Error("The payout list response was invalid.");
+        }
+        setPayouts((current) =>
+          append
+            ? [
+                ...current,
+                ...response.data.data.filter(
+                  (next) => !current.some((item) => item.id === next.id),
+                ),
+              ]
+            : response.data.data,
+        );
+        setTotalPayouts(
+          response.data.pagination?.total ?? response.data.data.length,
+        );
+        setCurrentPage(response.data.pagination?.page ?? filters.page ?? 1);
+        setTotalPages(response.data.pagination?.totalPages ?? 1);
+      } catch (error) {
+        if (requestId !== payoutsRequestRef.current) return;
+        const message = getErrorMessage(error, "Unable to load payouts.");
+        if (append) setPaginationError(message);
+        else setListError(message);
+      } finally {
+        if (requestId === payoutsRequestRef.current) {
+          hasLoadedRef.current = true;
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+          loadingMoreRef.current = false;
+        }
+      }
+    },
+    [],
+  );
 
-  const filteredPayments = useMemo(() => {
-    return PAYMENTS.filter((item) => {
-      const matchCycle = cycleFilter === "all" || item.type === cycleFilter;
-      const matchStatus =
-        statusFilter === "all" || item.status === statusFilter;
-      const matchMonth = monthFilter === "All" || item.month === monthFilter;
-      return matchCycle && matchStatus && matchMonth;
-    });
-  }, [cycleFilter, statusFilter, monthFilter]);
+  useEffect(() => {
+    void loadPayouts();
+  }, [loadPayouts]);
 
-  const totals = useMemo(() => {
-    const paid = filteredPayments
-      .filter((item) => item.status === "Paid")
-      .reduce((sum, item) => sum + item.netAmount, 0);
+  const applyFilters = () => {
+    if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
+      setFilterError("Start date must be on or before end date.");
+      return false;
+    }
 
-    const processing = filteredPayments
-      .filter((item) => item.status === "Processing")
-      .reduce((sum, item) => sum + item.netAmount, 0);
-
-    return {
-      paid,
-      processing,
-      count: filteredPayments.length,
+    setFilterError(null);
+    const filters: PayoutListFilters = {
+      page: 1,
+      limit: 10,
+      ...(searchInput.trim() ? { search: searchInput.trim() } : {}),
+      status: statusFilter ?? "",
+      from_date: toApiDate(fromDate) ?? "",
+      to_date: toApiDate(toDate) ?? "",
     };
-  }, [filteredPayments]);
-
-  const clearFilters = () => {
-    setCycleFilter("all");
-    setStatusFilter("all");
-    setMonthFilter("All");
+    setAppliedFilters(filters);
+    void loadPayouts(filters);
+    setShowFilters(false);
+    return true;
   };
 
-  const renderItem = useCallback(
-    ({ item }: { item: PaymentItem }) => (
-      <PaymentCard item={item} onPress={setSelectedPayment} compact={compact} />
-    ),
-    [compact],
+  const clearFilters = () => {
+    setSearchInput("");
+    setFromDate(null);
+    setToDate(null);
+    setStatusFilter("");
+    setDatePickerField(null);
+    setFilterError(null);
+    const filters: PayoutListFilters = {
+      page: 1,
+      limit: 10,
+      status: "",
+      from_date: "",
+      to_date: "",
+    };
+    setAppliedFilters(filters);
+    void loadPayouts(filters);
+    setShowFilters(false);
+  };
+
+  const loadNextPage = () => {
+    if (
+      loading ||
+      refreshing ||
+      loadingMoreRef.current ||
+      currentPage >= totalPages
+    ) {
+      return;
+    }
+    loadingMoreRef.current = true;
+    setPaginationError(null);
+    void loadPayouts(
+      { ...appliedFilters, page: currentPage + 1 },
+      true,
+    );
+  };
+
+  const loadDetails = useCallback(async (payout: PayoutListItem) => {
+    const requestId = ++detailsRequestRef.current;
+    setSelectedPayout(payout);
+    setDetails(null);
+    setDetailsError(null);
+    setDetailsLoading(true);
+    try {
+      const response = await reportsApi.get_transaction_details(payout.id);
+      if (!response.data.success) {
+        throw new Error(response.data.message || "Unable to load payout details.");
+      }
+      if (
+        !response.data.data?.payout ||
+        !Array.isArray(response.data.data.transactions) ||
+        !response.data.data.summary
+      ) {
+        throw new Error("The payout details response was invalid.");
+      }
+      if (requestId === detailsRequestRef.current) {
+        setDetails(response.data.data);
+      }
+    } catch (error) {
+      if (requestId === detailsRequestRef.current) {
+        setDetailsError(
+          getErrorMessage(error, "Unable to load payout details."),
+        );
+      }
+    } finally {
+      if (requestId === detailsRequestRef.current) {
+        setDetailsLoading(false);
+      }
+    }
+  }, []);
+
+  const closeDetails = () => {
+    detailsRequestRef.current += 1;
+    setSelectedPayout(null);
+    setDetails(null);
+    setDetailsError(null);
+    setDetailsLoading(false);
+  };
+
+  const completedTotal = payouts.reduce(
+    (total, payout) =>
+      ["completed", "processed", "success", "successful"].includes(
+        payout.status.toLowerCase(),
+      )
+        ? total + Number(payout.amount || 0)
+        : total,
+    0,
   );
 
   return (
@@ -500,92 +586,310 @@ const MyPayments = () => {
         title="My Payments"
         onBackPress={() => router.push("/(tabs)/profile")}
       />
-
-      <View style={styles.filterSection}>
-        <View style={styles.filterHeader}>
-          <Text style={styles.filterTitle}>Filter payments</Text>
-
-          {isFiltered ? (
-            <Pressable onPress={clearFilters} style={styles.clearBtn}>
-              <Text style={styles.clearBtnText}>Clear</Text>
-            </Pressable>
-          ) : null}
+      <View style={styles.summaryCard}>
+        <View>
+          <Text style={styles.summaryLabel}>Payouts found</Text>
+          <Text style={styles.summaryCount}>{totalPayouts}</Text>
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.primaryFilterRow}
-        >
-          {FILTER_TYPES.map((item) => (
-            <TopFilterChip
-              key={item.value}
-              label={item.label}
-              active={cycleFilter === item.value}
-              onPress={() => setCycleFilter(item.value)}
-            />
-          ))}
-        </ScrollView>
-
-        <View style={styles.subFilterBlock}>
-          <Text style={styles.subFilterTitle}>Month</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.softFilterRow}
-          >
-            {MONTHS.map((item) => (
-              <SoftFilterChip
-                key={item}
-                label={item}
-                active={monthFilter === item}
-                onPress={() => setMonthFilter(item)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={styles.subFilterBlock}>
-          <Text style={styles.subFilterTitle}>Status</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.softFilterRow}
-          >
-            {STATUS_FILTERS.map((item) => (
-              <SoftFilterChip
-                key={item.value}
-                label={item.label}
-                active={statusFilter === item.value}
-                onPress={() => setStatusFilter(item.value)}
-              />
-            ))}
-          </ScrollView>
+        <View style={styles.summaryTotalWrap}>
+          <Text style={styles.summaryLabel}>Completed loaded</Text>
+          <Text style={styles.summaryTotal}>{formatINR(completedTotal)}</Text>
         </View>
       </View>
 
-      <FlatList
-        data={filteredPayments}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        initialNumToRender={6}
-        windowSize={7}
-        removeClippedSubviews={Platform.OS === "android"}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>No payments found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try changing month, cycle, or settlement status.
-            </Text>
-          </View>
-        }
-      />
+      <View style={styles.filterToolbar}>
+        <Text style={styles.filterSummary} numberOfLines={1}>
+          {Object.keys(appliedFilters).some((key) =>
+            ["search", "status", "from_date", "to_date"].includes(key),
+          )
+            ? [
+                appliedFilters.status
+                  ? formatStatus(appliedFilters.status)
+                  : null,
+                appliedFilters.from_date || appliedFilters.to_date
+                  ? `${appliedFilters.from_date || "Any"} – ${appliedFilters.to_date || "Any"}`
+                  : null,
+                appliedFilters.search ? `“${appliedFilters.search}”` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "All payouts"}
+        </Text>
+        <Pressable
+          onPress={() => setShowFilters(true)}
+          style={({ pressed }) => [
+            styles.filterIconButton,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Open payout filters"
+        >
+          <Ionicons name="options-outline" size={19} color="#177245" />
+          <Text style={styles.filterIconLabel}>Filter</Text>
+          {Object.keys(appliedFilters).some((key) =>
+            ["search", "status", "from_date", "to_date"].includes(key),
+          ) ? <View style={styles.activeFilterDot} /> : null}
+        </Pressable>
+      </View>
 
-      <PayslipSheet
-        payment={selectedPayment}
-        onClose={() => setSelectedPayment(null)}
+      <Modal
+        visible={showFilters}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setShowFilters(false);
+          setDatePickerField(null);
+          setFilterError(null);
+        }}
+        statusBarTranslucent
+      >
+        <View style={styles.filterModalBackdrop}>
+          <Pressable
+            style={styles.filterModalDismiss}
+            onPress={() => {
+              setShowFilters(false);
+              setDatePickerField(null);
+              setFilterError(null);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Close payout filters"
+          />
+          <View style={styles.filterSheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.filterModalHeader}>
+              <View>
+                <Text style={styles.filterModalTitle}>Filter payouts</Text>
+                <Text style={styles.filterModalSubtitle}>
+                  Choose a date range, status, or search term
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => {
+                  setShowFilters(false);
+                  setDatePickerField(null);
+                  setFilterError(null);
+                }}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close filters"
+              >
+                <Ionicons name="close-circle" size={27} color="#98A2B3" />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.filterSheetContent}
+            >
+              <TextInput
+                value={searchInput}
+                onChangeText={setSearchInput}
+                placeholder="Search payout reference"
+                placeholderTextColor="#98A2B3"
+                returnKeyType="search"
+                onSubmitEditing={applyFilters}
+                style={styles.searchInput}
+                accessibilityLabel="Search payouts"
+              />
+
+              <Text style={styles.filterLabel}>Date range</Text>
+              <View style={styles.dateFields}>
+                <Pressable
+                  onPress={() => setDatePickerField("from")}
+                  style={styles.dateField}
+                  accessibilityRole="button"
+                  accessibilityLabel="Select start date"
+                >
+                  <Text style={styles.dateFieldLabel}>From</Text>
+                  <Text style={styles.dateFieldValue}>
+                    {formatFilterDate(fromDate)}
+                  </Text>
+                </Pressable>
+                <Text style={styles.dateRangeDash}>—</Text>
+                <Pressable
+                  onPress={() => setDatePickerField("to")}
+                  style={styles.dateField}
+                  accessibilityRole="button"
+                  accessibilityLabel="Select end date"
+                >
+                  <Text style={styles.dateFieldLabel}>To</Text>
+                  <Text style={styles.dateFieldValue}>
+                    {formatFilterDate(toDate)}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {datePickerField ? (
+                <View style={styles.datePickerWrap}>
+                  <DateTimePicker
+                    value={
+                      (datePickerField === "from" ? fromDate : toDate) ||
+                      new Date()
+                    }
+                    mode="date"
+                    display={Platform.OS === "ios" ? "compact" : "default"}
+                    maximumDate={
+                      datePickerField === "from"
+                        ? toDate || undefined
+                        : undefined
+                    }
+                    minimumDate={
+                      datePickerField === "to"
+                        ? fromDate || undefined
+                        : undefined
+                    }
+                    onChange={(event, selectedDate) => {
+                      if (event.type === "dismissed") {
+                        setDatePickerField(null);
+                        return;
+                      }
+                      if (selectedDate) {
+                        if (datePickerField === "from") setFromDate(selectedDate);
+                        else setToDate(selectedDate);
+                      }
+                      if (Platform.OS !== "ios") setDatePickerField(null);
+                    }}
+                  />
+                  {Platform.OS === "ios" ? (
+                    <Pressable
+                      onPress={() => setDatePickerField(null)}
+                      style={styles.dateDoneButton}
+                    >
+                      <Text style={styles.dateDoneText}>Done</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+
+              <Text style={styles.filterLabel}>Status</Text>
+              <View style={styles.statusFilters}>
+                {PAYOUT_STATUS_FILTERS.map((item) => {
+                  const active = statusFilter === item.value;
+                  return (
+                    <Pressable
+                      key={item.label}
+                      onPress={() => setStatusFilter(item.value)}
+                      style={[
+                        styles.statusFilter,
+                        active && styles.statusFilterActive,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text
+                        style={[
+                          styles.statusFilterText,
+                          active && styles.statusFilterTextActive,
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {filterError ? (
+                <Text style={styles.filterError}>{filterError}</Text>
+              ) : null}
+            </ScrollView>
+
+            <View style={styles.filterActions}>
+              <Pressable
+                onPress={clearFilters}
+                style={styles.clearFiltersButton}
+              >
+                <Text style={styles.clearFiltersText}>Clear</Text>
+              </Pressable>
+              <Pressable
+                onPress={applyFilters}
+                style={styles.applyFiltersButton}
+                accessibilityRole="button"
+              >
+                <Text style={styles.applyFiltersText}>Apply filters</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {loading ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color="#177245" />
+          <Text style={styles.stateText}>Loading payouts…</Text>
+        </View>
+      ) : listError ? (
+        <View style={styles.centerState}>
+          <Text style={styles.errorTitle}>Couldn’t load payouts</Text>
+          <Text style={styles.stateText}>{listError}</Text>
+          <PrimaryButton
+            title="Try again"
+            onPress={() => void loadPayouts(appliedFilters)}
+          />
+        </View>
+      ) : (
+        <FlatList
+          data={payouts}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <PayoutCard payout={item} onPress={loadDetails} />
+          )}
+          onEndReached={loadNextPage}
+          onEndReachedThreshold={0.5}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.listContent,
+            payouts.length === 0 && styles.emptyListContent,
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void loadPayouts(appliedFilters)}
+              tintColor="#177245"
+              colors={["#177245"]}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>No payouts yet</Text>
+              <Text style={styles.emptySubtitle}>
+                Completed and pending payouts for this branch will appear here.
+              </Text>
+            </View>
+          }
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator
+                style={styles.listFooter}
+                color="#177245"
+                size="small"
+              />
+            ) : paginationError ? (
+              <Pressable
+                onPress={loadNextPage}
+                style={styles.listFooterError}
+                accessibilityRole="button"
+              >
+                <Text style={styles.paginationErrorText}>
+                  {paginationError} Tap to retry.
+                </Text>
+              </Pressable>
+            ) : null
+          }
+        />
+      )}
+
+      <PayoutDetailsSheet
+        visible={Boolean(selectedPayout)}
+        payout={selectedPayout}
+        details={details}
+        loading={detailsLoading}
+        error={detailsError}
+        onClose={closeDetails}
+        onRetry={() => {
+          if (selectedPayout) void loadDetails(selectedPayout);
+        }}
       />
     </GradientScreen>
   );
@@ -594,176 +898,275 @@ const MyPayments = () => {
 export default MyPayments;
 
 const styles = StyleSheet.create({
-  summaryWrap: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    gap: 10,
-  },
   summaryCard: {
-    minWidth: 136,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: "#EAECEF",
-    shadowColor: "#101828",
-    shadowOpacity: 0.04,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 16,
-    elevation: 2,
-  },
-  summaryCardCompact: {
-    minWidth: 124,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-  summaryCardLabel: {
-    fontSize: 12,
-    color: "#8B95A7",
-    marginBottom: 6,
-    fontWeight: "600",
-  },
-  summaryCardValue: {
-    fontSize: 18,
-    color: "#111827",
-    fontWeight: "800",
-  },
-
-  filterSection: {
-    marginTop: 14,
     marginHorizontal: 16,
+    marginTop: 14,
+    marginBottom: 8,
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 20,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#E9EDF2",
-    borderRadius: 22,
-    padding: 14,
   },
-  filterHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
+  summaryLabel: {
+    color: "#7B8794",
+    fontSize: 12,
+    fontWeight: "600",
   },
-  filterTitle: {
-    fontSize: 15,
-    fontWeight: "800",
+  summaryCount: {
     color: "#101828",
+    fontSize: 18,
+    fontWeight: "800",
+    marginTop: 4,
   },
-  clearBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "#F4F6F8",
+  summaryTotalWrap: {
+    alignItems: "flex-end",
   },
-  clearBtnText: {
+  summaryTotal: {
+    color: "#177245",
+    fontSize: 16,
+    fontWeight: "800",
+    marginTop: 4,
+  },
+  filterToolbar: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  filterSummary: {
+    flex: 1,
+    color: "#667085",
+    fontSize: 12,
+  },
+  filterIconButton: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#D8E9DD",
+    backgroundColor: "#FFFFFF",
+  },
+  filterIconLabel: {
+    color: "#177245",
     fontSize: 12,
     fontWeight: "700",
-    color: "#667085",
   },
-
-  primaryFilterRow: {
-    gap: 8,
-    paddingBottom: 2,
+  activeFilterDot: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#E5484D",
   },
-  primaryChip: {
-    minHeight: 42,
-    paddingHorizontal: 16,
-    justifyContent: "center",
-    borderRadius: 14,
-    backgroundColor: "#F5F7F9",
-    borderWidth: 1,
-    borderColor: "#E7EBF0",
+  filterModalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(16, 24, 40, 0.48)",
   },
-  primaryChipActive: {
-    backgroundColor: "#163A2A",
-    borderColor: "#163A2A",
+  filterModalDismiss: {
+    ...StyleSheet.absoluteFillObject,
   },
-  primaryChipText: {
-    fontSize: 13,
+  filterSheet: {
+    maxHeight: "82%",
+    paddingTop: 10,
+    paddingHorizontal: 18,
+    paddingBottom: Platform.OS === "ios" ? 28 : 18,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    backgroundColor: "#FFFFFF",
+  },
+  filterModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 14,
+  },
+  filterModalTitle: {
+    color: "#101828",
+    fontSize: 19,
     fontWeight: "800",
+  },
+  filterModalSubtitle: {
+    marginTop: 3,
     color: "#667085",
+    fontSize: 12,
   },
-  primaryChipTextActive: {
-    color: "#FFFFFF",
+  filterSheetContent: {
+    paddingBottom: 10,
   },
-
-  subFilterBlock: {
+  searchInput: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E3E8EE",
+    backgroundColor: "#FAFBFC",
+    color: "#344054",
+    fontSize: 13,
+  },
+  filterLabel: {
+    marginTop: 12,
+    marginBottom: 7,
+    color: "#667085",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  dateFields: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  dateField: {
+    flex: 1,
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E3E8EE",
+    backgroundColor: "#FAFBFC",
+  },
+  dateFieldLabel: {
+    marginBottom: 3,
+    color: "#98A2B3",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  dateFieldValue: {
+    color: "#344054",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  dateRangeDash: {
+    color: "#98A2B3",
+    fontSize: 14,
+  },
+  datePickerWrap: {
+    alignItems: "flex-end",
+    marginTop: 8,
+  },
+  dateDoneButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  dateDoneText: {
+    color: "#177245",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  statusFilters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+  statusFilter: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#E3E8EE",
+    backgroundColor: "#FAFBFC",
+  },
+  statusFilterActive: {
+    borderColor: "#B8DDBF",
+    backgroundColor: "#EAF8EF",
+  },
+  statusFilterText: {
+    color: "#667085",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  statusFilterTextActive: {
+    color: "#177245",
+  },
+  filterError: {
+    marginTop: 8,
+    color: "#C13C35",
+    fontSize: 12,
+  },
+  filterActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
     marginTop: 14,
   },
-  subFilterTitle: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#98A2B3",
-    marginBottom: 8,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+  clearFiltersButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "#F2F4F7",
   },
-  softFilterRow: {
-    gap: 8,
-    paddingBottom: 2,
-  },
-  softChip: {
-    minHeight: 36,
-    paddingHorizontal: 13,
-    justifyContent: "center",
-    borderRadius: 999,
-    backgroundColor: "#FAFBFC",
-    borderWidth: 1,
-    borderColor: "#E8ECF1",
-  },
-  softChipActive: {
-    backgroundColor: "#EEF8F1",
-    borderColor: "#C9E8D1",
-  },
-  softChipText: {
+  clearFiltersText: {
+    color: "#475467",
     fontSize: 12,
     fontWeight: "700",
-    color: "#667085",
   },
-  softChipTextActive: {
-    color: "#1E7A46",
+  applyFiltersButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "#177245",
   },
-
-  pressed: {
-    opacity: 0.85,
+  applyFiltersText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
   },
-
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 34,
+    paddingTop: 8,
+    paddingBottom: 32,
   },
-  card: {
+  listFooter: {
+    paddingVertical: 16,
+  },
+  listFooterError: {
+    alignItems: "center",
+    paddingVertical: 14,
+  },
+  paginationErrorText: {
+    color: "#C13C35",
+    fontSize: 12,
+    textAlign: "center",
+  },
+  emptyListContent: {
+    flexGrow: 1,
+  },
+  payoutCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 22,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: "#E9EDF2",
     marginBottom: 12,
-    shadowColor: "#101828",
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 18,
-    elevation: 3,
   },
-  cardCompact: {
-    padding: 14,
-    borderRadius: 20,
+  pressed: {
+    opacity: 0.82,
   },
-  cardPressed: {
-    transform: [{ scale: 0.995 }],
-    opacity: 0.96,
-  },
-  cardTopRow: {
+  cardHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
     marginBottom: 14,
   },
-  statusPill: {
+  statusBadge: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-start",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
@@ -771,7 +1174,7 @@ const styles = StyleSheet.create({
   statusDot: {
     width: 7,
     height: 7,
-    borderRadius: 999,
+    borderRadius: 4,
     marginRight: 7,
   },
   statusText: {
@@ -779,226 +1182,219 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   cardDate: {
-    fontSize: 12,
     color: "#98A2B3",
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "600",
+    textAlign: "right",
+    flexShrink: 1,
   },
-  cardAmount: {
-    fontSize: 28,
+  payoutAmount: {
     color: "#101828",
+    fontSize: 28,
     fontWeight: "900",
-    marginBottom: 4,
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
-  cardSubText: {
-    fontSize: 13,
+  payoutCaption: {
     color: "#7B8794",
-    marginBottom: 14,
-    fontWeight: "500",
-  },
-  cardBottomRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  statMini: {
-    flex: 1,
-    backgroundColor: "#F8FAFB",
-    borderRadius: 14,
-    paddingVertical: 11,
-    paddingHorizontal: 10,
-  },
-  statMiniLabel: {
-    fontSize: 10,
-    color: "#98A2B3",
-    textTransform: "uppercase",
-    marginBottom: 4,
-    fontWeight: "700",
-  },
-  statMiniValue: {
     fontSize: 12,
-    color: "#344054",
-    fontWeight: "800",
-    textTransform: "capitalize",
+    marginTop: 2,
   },
-
-  emptyState: {
-    marginTop: 8,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#E9EDF2",
-    padding: 22,
+  centerState: {
+    flex: 1,
     alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+    gap: 12,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#111827",
-    marginBottom: 6,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: "#6B7280",
+  stateText: {
+    color: "#667085",
+    fontSize: 14,
     textAlign: "center",
     lineHeight: 20,
   },
-
-  backdrop: {
+  errorTitle: {
+    color: "#101828",
+    fontSize: 17,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+    marginTop: 8,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "#E9EDF2",
+  },
+  emptyTitle: {
+    color: "#111827",
+    fontSize: 16,
+    fontWeight: "800",
+    marginBottom: 6,
+  },
+  emptySubtitle: {
+    color: "#667085",
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 19,
+  },
+  modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.28)",
     justifyContent: "flex-end",
+    backgroundColor: "rgba(16, 24, 40, 0.48)",
   },
-  backdropTapArea: {
-    flex: 1,
+  backdropPressable: {
+    ...StyleSheet.absoluteFillObject,
   },
-  sheet: {
-    backgroundColor: "#FFF",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    maxHeight: "89%",
+  detailsSheet: {
+    maxHeight: "92%",
+    backgroundColor: "#F7F9FA",
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
   },
   sheetHandle: {
-    width: 54,
+    width: 42,
     height: 5,
-    borderRadius: 999,
-    backgroundColor: "#D5D9E0",
     alignSelf: "center",
-    marginBottom: 6,
-  },
-  sheetContent: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 34,
-  },
-  sheetHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
+    borderRadius: 3,
+    backgroundColor: "#D0D5DD",
     marginBottom: 14,
   },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 14,
+  },
   sheetTitle: {
-    fontSize: 22,
-    fontWeight: "900",
     color: "#101828",
-    marginBottom: 4,
+    fontSize: 20,
+    fontWeight: "800",
   },
   sheetSubtitle: {
+    color: "#667085",
     fontSize: 12,
-    color: "#8A94A6",
-    fontWeight: "600",
+    marginTop: 3,
   },
-  heroCard: {
-    backgroundColor: "#F3FBF5",
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "#E1F2E5",
+  closeButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "#EAEEF1",
+  },
+  closeButtonText: {
+    color: "#344054",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  sheetContent: {
+    paddingBottom: 16,
+    gap: 12,
+  },
+  detailHero: {
+    alignItems: "center",
+    backgroundColor: "#173B2A",
+    borderRadius: 20,
+    padding: 20,
+    gap: 8,
   },
   heroLabel: {
+    color: "#D3E5D9",
     fontSize: 12,
-    color: "#667085",
-    marginBottom: 4,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    fontWeight: "600",
   },
   heroAmount: {
+    color: "#FFFFFF",
     fontSize: 32,
     fontWeight: "900",
-    color: "#14532D",
-    marginBottom: 6,
-    letterSpacing: -0.5,
   },
-  heroSub: {
-    fontSize: 13,
-    color: "#667085",
-    fontWeight: "500",
+  heroDate: {
+    color: "#D3E5D9",
+    fontSize: 12,
+    textAlign: "center",
   },
   sectionCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 22,
+    borderRadius: 18,
     padding: 16,
-    marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#EAEDF2",
+    borderColor: "#E9EDF2",
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "900",
     color: "#101828",
-    marginBottom: 14,
-  },
-  summaryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
-  summaryItem: {
-    width: "48.4%",
-    backgroundColor: "#F8FAFB",
-    borderRadius: 16,
-    padding: 12,
+    fontSize: 15,
+    fontWeight: "800",
     marginBottom: 10,
   },
-  summaryLabel: {
-    fontSize: 11,
-    color: "#98A2B3",
-    marginBottom: 5,
-    fontWeight: "700",
-    textTransform: "uppercase",
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 16,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EEF1F4",
   },
-  summaryValue: {
-    fontSize: 13,
+  detailLabel: {
+    flex: 1,
+    color: "#667085",
+    fontSize: 12,
+  },
+  detailValue: {
+    flex: 1.4,
     color: "#344054",
-    fontWeight: "800",
-    textTransform: "capitalize",
-    lineHeight: 18,
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "right",
   },
-  breakdownRow: {
+  transactionCard: {
+    padding: 12,
+    marginTop: 8,
+    borderRadius: 14,
+    backgroundColor: "#F8FAFB",
+    borderWidth: 1,
+    borderColor: "#EEF1F4",
+  },
+  transactionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 9,
+    gap: 10,
   },
-  breakdownRowFinal: {
-    paddingTop: 4,
-  },
-  breakdownLabel: {
-    fontSize: 14,
-    color: "#475467",
-    fontWeight: "600",
-  },
-  breakdownLabelFinal: {
-    fontSize: 15,
-    color: "#101828",
-    fontWeight: "900",
-  },
-  breakdownValue: {
-    fontSize: 14,
+  transactionTitle: {
+    flex: 1,
     color: "#344054",
+    fontSize: 13,
     fontWeight: "800",
   },
-  breakdownValuePositive: {
-    color: "#15803D",
+  transactionAmount: {
+    color: "#177245",
+    fontSize: 13,
+    fontWeight: "800",
   },
-  breakdownValueFinal: {
-    fontSize: 18,
-    color: "#166534",
-    fontWeight: "900",
+  transactionMetaText: {
+    color: "#98A2B3",
+    fontSize: 10,
   },
-  separator: {
-    height: 1,
-    backgroundColor: "#EEF2F6",
-    marginVertical: 4,
+  failureNotice: {
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: "#FDECEC",
   },
-  closeBtn: {
-    paddingVertical: 12,
-    alignItems: "center",
+  failureTitle: {
+    color: "#A23434",
+    fontSize: 13,
+    fontWeight: "800",
+    marginBottom: 4,
   },
-  closeText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#667085",
+  failureText: {
+    color: "#A23434",
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

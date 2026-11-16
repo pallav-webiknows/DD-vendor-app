@@ -116,6 +116,9 @@ export const ENDPOINTS = {
     GET_INSIGHTS: `${vendorApi}/reports/insights`,
     GET_MOST_ORDERED_ITEMS: `${vendorApi}/most/ordered/items`,
     GET_LEAST_ORDERED_ITEMS: `${vendorApi}/least/ordered/items`,
+    GET_ALL_TRANSACTIONS: `${vendorApi}/vendor-bank-payouts`,
+    GET_TRANSACTION_DETAILS: (id: number) =>
+      `${vendorApi}/vendor-bank-payouts/${id}/transactions`,
   },
 
   PROFILE_MANAGEMENT: {
