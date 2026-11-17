@@ -10,11 +10,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isAxiosError } from "axios";
 import { router } from "expo-router";
 import * as Print from "expo-print";
@@ -58,17 +59,6 @@ const formatDate = (value: string | null | undefined) => {
   });
 };
 
-const formatDateOnly = (value: string | null | undefined) => {
-  if (!value) return "Not available";
-  const date = new Date(value.includes("T") ? value : value.replace(" ", "T"));
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
 const formatFilterDate = (date: Date | null) =>
   date
     ? date.toLocaleDateString("en-IN", {
@@ -95,6 +85,14 @@ const PAYOUT_STATUS_FILTERS = [
   { label: "Processing", value: "processing" },
   { label: "Failed", value: "failed" },
 ] as const;
+
+const DEFAULT_PAYOUT_FILTERS: PayoutListFilters = {
+  page: 1,
+  limit: 10,
+  status: "",
+  from_date: "",
+  to_date: "",
+};
 
 const getStatusTone = (status: string) => {
   const normalized = status.toLowerCase();
@@ -144,16 +142,44 @@ const PayoutCard = ({
     accessibilityRole="button"
     accessibilityLabel={`Payout ${payout.payout_reference || payout.id}, ${formatINR(payout.amount)}`}
   >
-    <View style={styles.cardHeader}>
+    <View style={styles.cardTopRow}>
+      <View style={styles.cardDateWrap}>
+        <Ionicons name="calendar-outline" size={14} color="#7B8794" />
+        <Text style={styles.cardDate}>
+          {formatDate(payout.processed_at || payout.created_at)}
+        </Text>
+      </View>
       <StatusBadge status={payout.status} />
-      <Text style={styles.cardDate}>
-        {formatDateOnly(payout.processed_at || payout.created_at)}
-      </Text>
     </View>
-    <Text style={styles.payoutAmount}>{formatINR(payout.amount)}</Text>
-    <Text style={styles.payoutCaption}>
-      {payout.payout_reference || `Payout #${payout.id}`}
-    </Text>
+    <View style={styles.payoutReferenceRow}>
+      <View style={styles.payoutReferenceWrap}>
+        <Text style={styles.payoutMetaLabel}>Transaction ID</Text>
+        <Text style={styles.payoutReference} numberOfLines={1}>
+          {payout.payout_reference ||
+            payout.razorpay_payout_id ||
+            `Payout #${payout.id}`}
+        </Text>
+      </View>
+      <View style={styles.payoutAmountWrap}>
+        <Text style={styles.payoutMetaLabel}>Amount</Text>
+        <Text style={styles.payoutAmount}>{formatINR(payout.amount)}</Text>
+      </View>
+    </View>
+    {payout.bank_utr_no || payout.payout_period ? (
+      <View style={styles.payoutFooter}>
+        <Text style={styles.payoutCaption} numberOfLines={1}>
+          {payout.bank_utr_no
+            ? `UTR ${payout.bank_utr_no}`
+            : `Period ${payout.payout_period}`}
+        </Text>
+        <Ionicons name="chevron-forward" size={16} color="#98A2B3" />
+      </View>
+    ) : (
+      <View style={styles.payoutFooter}>
+        <Text style={styles.payoutCaption}>Tap for payout details</Text>
+        <Ionicons name="chevron-forward" size={16} color="#98A2B3" />
+      </View>
+    )}
   </Pressable>
 );
 
@@ -170,18 +196,19 @@ const DetailRow = ({
   </View>
 );
 
-const TransactionCard = ({ transaction }: { transaction: PayoutTransaction }) => (
-  <View style={styles.transactionCard}>
+const TransactionLine = ({ transaction }: { transaction: PayoutTransaction }) => (
+  <View style={styles.transactionLine}>
     <View style={styles.transactionHeader}>
-      <Text style={styles.transactionTitle}>
+      <Text style={styles.transactionTitle} numberOfLines={1}>
         {transaction.order_id
           ? `Order #${transaction.order_id}`
-          : "Order earnings"}
+          : transaction.type || "Order earnings"}
       </Text>
       <Text style={styles.transactionAmount}>{formatINR(transaction.amount)}</Text>
     </View>
     <Text style={styles.transactionMetaText}>
       {formatDate(transaction.created_at)}
+      {transaction.description ? ` · ${transaction.description}` : ""}
     </Text>
   </View>
 );
@@ -204,6 +231,8 @@ const PayoutDetailsSheet = ({
   onRetry: () => void;
 }) => {
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
 
   const handleDownloadInvoice = async () => {
     if (!payout || !details || generatingPdf) return;
@@ -250,7 +279,15 @@ const PayoutDetailsSheet = ({
           accessibilityRole="button"
           accessibilityLabel="Close payout details"
         />
-        <View style={styles.detailsSheet}>
+        <View
+          style={[
+            styles.detailsSheet,
+            {
+              maxHeight: Math.min(height * 0.92, height - insets.top - 16),
+              paddingBottom: insets.bottom + 12,
+            },
+          ]}
+        >
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
             <View>
@@ -280,25 +317,44 @@ const PayoutDetailsSheet = ({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetContent}
             >
-              <View style={styles.detailHero}>
-                <Text style={styles.heroLabel}>Payout amount</Text>
-                <Text style={styles.heroAmount}>
-                  {formatINR(payoutData.amount)}
-                </Text>
-                <StatusBadge status={payoutData.status} />
-                <Text style={styles.heroDate}>
-                  Processed {formatDate(payoutData.processed_at)}
-                </Text>
+              <View style={styles.invoiceSummary}>
+                <View style={styles.invoiceAmountBlock}>
+                  <Text style={styles.invoiceLabel}>PAYOUT SUMMARY</Text>
+                  <Text style={styles.heroAmount}>
+                    {formatINR(payoutData.amount)}
+                  </Text>
+                </View>
+                <View style={styles.invoiceSummaryMeta}>
+                  <Text style={styles.invoiceStatus}>
+                    {formatStatus(payoutData.status)}
+                  </Text>
+                  <Text style={styles.heroDate}>
+                    {formatDate(payoutData.processed_at || payout.created_at)}
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Payment</Text>
+              <View style={styles.invoiceSection}>
+                <View style={styles.invoiceSectionHeading}>
+                  <Text style={styles.invoiceSectionTitle}>PAYMENT DETAILS</Text>
+                  <View style={styles.invoiceHeadingRule} />
+                </View>
                 <DetailRow
                   label="Reference"
-                  value={payoutData.payout_reference}
+                  value={
+                    payoutData.payout_reference ||
+                    payoutData.razorpay_payout_id ||
+                    `Payout #${payoutData.id}`
+                  }
                 />
                 {payoutData.bank_utr_no ? (
                   <DetailRow label="Bank UTR" value={payoutData.bank_utr_no} />
+                ) : null}
+                {payoutData.razorpay_payout_id ? (
+                  <DetailRow
+                    label="Razorpay ID"
+                    value={payoutData.razorpay_payout_id}
+                  />
                 ) : null}
                 {bank?.bank_name ? (
                   <DetailRow label="Bank" value={bank.bank_name} />
@@ -311,23 +367,30 @@ const PayoutDetailsSheet = ({
                 ) : null}
               </View>
 
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>
-                  Settled transactions ({details.summary.total_transactions})
-                </Text>
+              <View style={styles.invoiceSection}>
+                <View style={styles.invoiceSectionHeading}>
+                  <Text style={styles.invoiceSectionTitle}>TRANSACTIONS</Text>
+                  <Text style={styles.invoiceSectionCount}>
+                    {details.summary.total_transactions}
+                  </Text>
+                  <View style={styles.invoiceHeadingRule} />
+                </View>
                 {details.transactions.length ? (
                   details.transactions.map((transaction) => (
-                    <TransactionCard key={transaction.id} transaction={transaction} />
+                    <TransactionLine key={transaction.id} transaction={transaction} />
                   ))
                 ) : (
-                  <Text style={styles.stateText}>
+                  <Text style={styles.invoiceEmptyText}>
                     No transaction items are available for this payout.
                   </Text>
                 )}
               </View>
 
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Settlement</Text>
+              <View style={styles.invoiceSection}>
+                <View style={styles.invoiceSectionHeading}>
+                  <Text style={styles.invoiceSectionTitle}>SETTLEMENT</Text>
+                  <View style={styles.invoiceHeadingRule} />
+                </View>
                 <DetailRow
                   label="Credits settled"
                   value={formatINR(details.summary.total_credit_settled)}
@@ -339,8 +402,11 @@ const PayoutDetailsSheet = ({
               </View>
 
               {payout.failure_reason ? (
-                <View style={styles.failureNotice}>
-                  <Text style={styles.failureTitle}>Payout failure reason</Text>
+                <View style={styles.invoiceSection}>
+                  <View style={styles.invoiceSectionHeading}>
+                    <Text style={styles.invoiceSectionTitle}>FAILURE REASON</Text>
+                    <View style={styles.invoiceHeadingRule} />
+                  </View>
                   <Text style={styles.failureText}>{payout.failure_reason}</Text>
                 </View>
               ) : null}
@@ -360,6 +426,8 @@ const PayoutDetailsSheet = ({
 };
 
 const MyPayments = () => {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [payouts, setPayouts] = useState<PayoutListItem[]>([]);
   const [totalPayouts, setTotalPayouts] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -367,24 +435,18 @@ const MyPayments = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [paginationError, setPaginationError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState("");
   const [fromDate, setFromDate] = useState<Date | null>(null);
   const [toDate, setToDate] = useState<Date | null>(null);
   const [statusFilter, setStatusFilter] = useState<
     PayoutListFilters["status"]
-  >("completed");
+  >("");
   const [showFilters, setShowFilters] = useState(false);
   const [datePickerField, setDatePickerField] = useState<"from" | "to" | null>(
     null,
   );
   const [filterError, setFilterError] = useState<string | null>(null);
-  const [appliedFilters, setAppliedFilters] = useState<PayoutListFilters>({
-    page: 1,
-    limit: 10,
-    status: "completed",
-    from_date: "",
-    to_date: "",
-  });
+  const [appliedFilters, setAppliedFilters] =
+    useState<PayoutListFilters>(DEFAULT_PAYOUT_FILTERS);
   const [selectedPayout, setSelectedPayout] = useState<PayoutListItem | null>(
     null,
   );
@@ -468,12 +530,29 @@ const MyPayments = () => {
   );
 
   useEffect(() => {
-    void loadPayouts();
+    void loadPayouts(DEFAULT_PAYOUT_FILTERS);
   }, [loadPayouts]);
 
   const applyFilters = () => {
+    if (Boolean(fromDate) !== Boolean(toDate)) {
+      setFilterError(
+        "Select both a start date and an end date, or clear both dates.",
+      );
+      return false;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (
+      (fromDate && fromDate.getTime() > today.getTime()) ||
+      (toDate && toDate.getTime() > today.getTime())
+    ) {
+      setFilterError("Payout dates cannot be in the future.");
+      return false;
+    }
+
     if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
-      setFilterError("Start date must be on or before end date.");
+      setFilterError("Start date must be on or before the end date.");
       return false;
     }
 
@@ -481,7 +560,6 @@ const MyPayments = () => {
     const filters: PayoutListFilters = {
       page: 1,
       limit: 10,
-      ...(searchInput.trim() ? { search: searchInput.trim() } : {}),
       status: statusFilter ?? "",
       from_date: toApiDate(fromDate) ?? "",
       to_date: toApiDate(toDate) ?? "",
@@ -493,19 +571,12 @@ const MyPayments = () => {
   };
 
   const clearFilters = () => {
-    setSearchInput("");
     setFromDate(null);
     setToDate(null);
     setStatusFilter("");
     setDatePickerField(null);
     setFilterError(null);
-    const filters: PayoutListFilters = {
-      page: 1,
-      limit: 10,
-      status: "",
-      from_date: "",
-      to_date: "",
-    };
+    const filters = DEFAULT_PAYOUT_FILTERS;
     setAppliedFilters(filters);
     void loadPayouts(filters);
     setShowFilters(false);
@@ -570,15 +641,19 @@ const MyPayments = () => {
     setDetailsLoading(false);
   };
 
-  const completedTotal = payouts.reduce(
-    (total, payout) =>
-      ["completed", "processed", "success", "successful"].includes(
-        payout.status.toLowerCase(),
-      )
-        ? total + Number(payout.amount || 0)
-        : total,
-    0,
+  const hasActiveFilters = Boolean(
+    appliedFilters.from_date ||
+      appliedFilters.to_date ||
+      appliedFilters.status,
   );
+  const filterSummary = [
+    appliedFilters.status ? formatStatus(appliedFilters.status) : null,
+    appliedFilters.from_date || appliedFilters.to_date
+      ? `${appliedFilters.from_date || "Any"} – ${appliedFilters.to_date || "Any"}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <GradientScreen>
@@ -586,35 +661,14 @@ const MyPayments = () => {
         title="My Payments"
         onBackPress={() => router.push("/(tabs)/profile")}
       />
-      <View style={styles.summaryCard}>
-        <View>
-          <Text style={styles.summaryLabel}>Payouts found</Text>
-          <Text style={styles.summaryCount}>{totalPayouts}</Text>
-        </View>
-        <View style={styles.summaryTotalWrap}>
-          <Text style={styles.summaryLabel}>Completed loaded</Text>
-          <Text style={styles.summaryTotal}>{formatINR(completedTotal)}</Text>
-        </View>
-      </View>
-
       <View style={styles.filterToolbar}>
-        <Text style={styles.filterSummary} numberOfLines={1}>
-          {Object.keys(appliedFilters).some((key) =>
-            ["search", "status", "from_date", "to_date"].includes(key),
-          )
-            ? [
-                appliedFilters.status
-                  ? formatStatus(appliedFilters.status)
-                  : null,
-                appliedFilters.from_date || appliedFilters.to_date
-                  ? `${appliedFilters.from_date || "Any"} – ${appliedFilters.to_date || "Any"}`
-                  : null,
-                appliedFilters.search ? `“${appliedFilters.search}”` : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : "All payouts"}
-        </Text>
+        <View style={styles.listHeading}>
+          <Text style={styles.listHeadingTitle}>Payout history</Text>
+          <Text style={styles.filterSummary} numberOfLines={1}>
+            {totalPayouts} {totalPayouts === 1 ? "payout" : "payouts"}
+            {filterSummary ? ` · ${filterSummary}` : ""}
+          </Text>
+        </View>
         <Pressable
           onPress={() => setShowFilters(true)}
           style={({ pressed }) => [
@@ -624,11 +678,8 @@ const MyPayments = () => {
           accessibilityRole="button"
           accessibilityLabel="Open payout filters"
         >
-          <Ionicons name="options-outline" size={19} color="#177245" />
-          <Text style={styles.filterIconLabel}>Filter</Text>
-          {Object.keys(appliedFilters).some((key) =>
-            ["search", "status", "from_date", "to_date"].includes(key),
-          ) ? <View style={styles.activeFilterDot} /> : null}
+          <Ionicons name="options-outline" size={20} color="#177245" />
+          {hasActiveFilters ? <View style={styles.activeFilterDot} /> : null}
         </Pressable>
       </View>
 
@@ -654,13 +705,21 @@ const MyPayments = () => {
             accessibilityRole="button"
             accessibilityLabel="Close payout filters"
           />
-          <View style={styles.filterSheet}>
+          <View
+            style={[
+              styles.filterSheet,
+              {
+                maxHeight: Math.min(height * 0.88, height - insets.top - 16),
+                paddingBottom: insets.bottom + 12,
+              },
+            ]}
+          >
             <View style={styles.sheetHandle} />
             <View style={styles.filterModalHeader}>
               <View>
                 <Text style={styles.filterModalTitle}>Filter payouts</Text>
                 <Text style={styles.filterModalSubtitle}>
-                  Choose a date range, status, or search term
+                  Filter payouts by status and date range
                 </Text>
               </View>
               <Pressable
@@ -678,21 +737,9 @@ const MyPayments = () => {
             </View>
 
             <ScrollView
-              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.filterSheetContent}
             >
-              <TextInput
-                value={searchInput}
-                onChangeText={setSearchInput}
-                placeholder="Search payout reference"
-                placeholderTextColor="#98A2B3"
-                returnKeyType="search"
-                onSubmitEditing={applyFilters}
-                style={styles.searchInput}
-                accessibilityLabel="Search payouts"
-              />
-
               <Text style={styles.filterLabel}>Date range</Text>
               <View style={styles.dateFields}>
                 <Pressable
@@ -719,6 +766,9 @@ const MyPayments = () => {
                   </Text>
                 </Pressable>
               </View>
+              <Text style={styles.dateRangeHint}>
+                Select both dates to filter a range. Future dates aren’t available.
+              </Text>
 
               {datePickerField ? (
                 <View style={styles.datePickerWrap}>
@@ -731,8 +781,8 @@ const MyPayments = () => {
                     display={Platform.OS === "ios" ? "compact" : "default"}
                     maximumDate={
                       datePickerField === "from"
-                        ? toDate || undefined
-                        : undefined
+                        ? toDate || new Date()
+                        : new Date()
                     }
                     minimumDate={
                       datePickerField === "to"
@@ -745,8 +795,20 @@ const MyPayments = () => {
                         return;
                       }
                       if (selectedDate) {
-                        if (datePickerField === "from") setFromDate(selectedDate);
-                        else setToDate(selectedDate);
+                        const normalizedDate = new Date(selectedDate);
+                        normalizedDate.setHours(0, 0, 0, 0);
+                        const today = new Date();
+                        today.setHours(0, 0, 0, 0);
+                        if (normalizedDate > today) {
+                          setFilterError("Payout dates cannot be in the future.");
+                        } else {
+                          if (datePickerField === "from") {
+                            setFromDate(normalizedDate);
+                          } else {
+                            setToDate(normalizedDate);
+                          }
+                          setFilterError(null);
+                        }
                       }
                       if (Platform.OS !== "ios") setDatePickerField(null);
                     }}
@@ -840,6 +902,7 @@ const MyPayments = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.listContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 24 },
             payouts.length === 0 && styles.emptyListContent,
           ]}
           refreshControl={
@@ -898,76 +961,47 @@ const MyPayments = () => {
 export default MyPayments;
 
 const styles = StyleSheet.create({
-  summaryCard: {
-    marginHorizontal: 16,
-    marginTop: 14,
-    marginBottom: 8,
-    padding: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E9EDF2",
-  },
-  summaryLabel: {
-    color: "#7B8794",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  summaryCount: {
-    color: "#101828",
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 4,
-  },
-  summaryTotalWrap: {
-    alignItems: "flex-end",
-  },
-  summaryTotal: {
-    color: "#177245",
-    fontSize: 16,
-    fontWeight: "800",
-    marginTop: 4,
-  },
   filterToolbar: {
     marginHorizontal: 16,
-    marginBottom: 8,
-    minHeight: 40,
+    marginTop: 12,
+    marginBottom: 10,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  filterSummary: {
+  listHeading: {
     flex: 1,
+    gap: 3,
+  },
+  listHeadingTitle: {
+    color: "#101828",
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  filterSummary: {
     color: "#667085",
     fontSize: 12,
   },
   filterIconButton: {
-    minHeight: 38,
-    flexDirection: "row",
+    width: 42,
+    height: 42,
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "#D8E9DD",
     backgroundColor: "#FFFFFF",
   },
-  filterIconLabel: {
-    color: "#177245",
-    fontSize: 12,
-    fontWeight: "700",
-  },
   activeFilterDot: {
     position: "absolute",
-    top: 5,
-    right: 5,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    top: 7,
+    right: 7,
+    width: 8,
+    height: 8,
+    borderRadius: 5,
     backgroundColor: "#E5484D",
   },
   filterModalBackdrop: {
@@ -979,10 +1013,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   filterSheet: {
-    maxHeight: "82%",
-    paddingTop: 10,
+    flexShrink: 1,
+    paddingTop: 12,
     paddingHorizontal: 18,
-    paddingBottom: Platform.OS === "ios" ? 28 : 18,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     backgroundColor: "#FFFFFF",
@@ -1004,17 +1037,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   filterSheetContent: {
-    paddingBottom: 10,
-  },
-  searchInput: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E3E8EE",
-    backgroundColor: "#FAFBFC",
-    color: "#344054",
-    fontSize: 13,
+    paddingBottom: 12,
   },
   filterLabel: {
     marginTop: 12,
@@ -1052,6 +1075,12 @@ const styles = StyleSheet.create({
   dateRangeDash: {
     color: "#98A2B3",
     fontSize: 14,
+  },
+  dateRangeHint: {
+    marginTop: 6,
+    color: "#7B8794",
+    fontSize: 10,
+    lineHeight: 15,
   },
   datePickerWrap: {
     alignItems: "flex-end",
@@ -1098,14 +1127,17 @@ const styles = StyleSheet.create({
   },
   filterActions: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
     alignItems: "center",
     gap: 10,
-    marginTop: 14,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#EEF1F4",
   },
   clearFiltersButton: {
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: 10,
     backgroundColor: "#F2F4F7",
   },
@@ -1116,7 +1148,7 @@ const styles = StyleSheet.create({
   },
   applyFiltersButton: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: 10,
     backgroundColor: "#177245",
   },
@@ -1127,7 +1159,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingTop: 2,
     paddingBottom: 32,
   },
   listFooter: {
@@ -1147,28 +1179,36 @@ const styles = StyleSheet.create({
   },
   payoutCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     borderWidth: 1,
     borderColor: "#E9EDF2",
-    marginBottom: 12,
+    marginBottom: 9,
   },
   pressed: {
     opacity: 0.82,
   },
-  cardHeader: {
+  cardTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
-    marginBottom: 14,
+    gap: 10,
+    marginBottom: 12,
+  },
+  cardDateWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   statusBadge: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   statusDot: {
@@ -1178,26 +1218,61 @@ const styles = StyleSheet.create({
     marginRight: 7,
   },
   statusText: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: "700",
   },
   cardDate: {
-    color: "#98A2B3",
+    flexShrink: 1,
+    color: "#667085",
     fontSize: 11,
     fontWeight: "600",
-    textAlign: "right",
-    flexShrink: 1,
+  },
+  payoutReferenceRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingBottom: 10,
+  },
+  payoutReferenceWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  payoutAmountWrap: {
+    alignItems: "flex-end",
+    gap: 3,
+  },
+  payoutMetaLabel: {
+    color: "#98A2B3",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  payoutReference: {
+    color: "#344054",
+    fontSize: 12,
+    fontWeight: "700",
   },
   payoutAmount: {
-    color: "#101828",
-    fontSize: 28,
-    fontWeight: "900",
-    letterSpacing: -0.5,
+    color: "#177245",
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.2,
+  },
+  payoutFooter: {
+    minHeight: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#EEF1F4",
   },
   payoutCaption: {
     color: "#7B8794",
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 10,
+    flex: 1,
   },
   centerState: {
     flex: 1,
@@ -1249,13 +1324,13 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   detailsSheet: {
-    maxHeight: "92%",
-    backgroundColor: "#F7F9FA",
+    flexShrink: 1,
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     paddingTop: 10,
     paddingHorizontal: 16,
-    paddingBottom: 20,
+    paddingBottom: 12,
   },
   sheetHandle: {
     width: 42,
@@ -1269,7 +1344,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 14,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E4E7EC",
   },
   sheetTitle: {
     color: "#101828",
@@ -1293,108 +1370,137 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   sheetContent: {
-    paddingBottom: 16,
+    paddingBottom: 20,
+  },
+  invoiceSummary: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
     gap: 12,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#D9DEE5",
   },
-  detailHero: {
-    alignItems: "center",
-    backgroundColor: "#173B2A",
-    borderRadius: 20,
-    padding: 20,
-    gap: 8,
+  invoiceAmountBlock: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
   },
-  heroLabel: {
-    color: "#D3E5D9",
+  invoiceLabel: {
+    color: "#667085",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  invoiceStatus: {
+    color: "#177245",
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "700",
+    textAlign: "right",
+  },
+  invoiceSummaryMeta: {
+    flexShrink: 1,
+    alignItems: "flex-end",
+    gap: 5,
   },
   heroAmount: {
-    color: "#FFFFFF",
-    fontSize: 32,
-    fontWeight: "900",
+    color: "#101828",
+    fontSize: 24,
+    fontWeight: "800",
   },
   heroDate: {
-    color: "#D3E5D9",
-    fontSize: 12,
-    textAlign: "center",
+    color: "#667085",
+    fontSize: 10,
+    textAlign: "right",
   },
-  sectionCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E9EDF2",
+  invoiceSection: {
+    paddingTop: 15,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#D9DEE5",
   },
-  sectionTitle: {
-    color: "#101828",
-    fontSize: 15,
-    fontWeight: "800",
-    marginBottom: 10,
+  invoiceSectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 6,
+  },
+  invoiceSectionTitle: {
+    color: "#344054",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.7,
+  },
+  invoiceSectionCount: {
+    color: "#667085",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  invoiceHeadingRule: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#D9DEE5",
   },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    gap: 16,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#EEF1F4",
+    gap: 12,
+    paddingVertical: 7,
   },
   detailLabel: {
     flex: 1,
     color: "#667085",
     fontSize: 12,
+    lineHeight: 16,
   },
   detailValue: {
     flex: 1.4,
+    flexShrink: 1,
     color: "#344054",
     fontSize: 12,
     fontWeight: "700",
     textAlign: "right",
+    lineHeight: 16,
   },
-  transactionCard: {
-    padding: 12,
-    marginTop: 8,
-    borderRadius: 14,
-    backgroundColor: "#F8FAFB",
-    borderWidth: 1,
-    borderColor: "#EEF1F4",
+  transactionLine: {
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EEF1F4",
   },
   transactionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
+    marginBottom: 4,
   },
   transactionTitle: {
     flex: 1,
-    color: "#344054",
-    fontSize: 13,
-    fontWeight: "800",
+    color: "#101828",
+    fontSize: 12,
+    fontWeight: "700",
   },
   transactionAmount: {
-    color: "#177245",
-    fontSize: 13,
+    color: "#101828",
+    fontSize: 12,
     fontWeight: "800",
   },
   transactionMetaText: {
-    color: "#98A2B3",
+    color: "#667085",
     fontSize: 10,
+    lineHeight: 15,
+    flexShrink: 1,
   },
-  failureNotice: {
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: "#FDECEC",
-  },
-  failureTitle: {
-    color: "#A23434",
-    fontSize: 13,
-    fontWeight: "800",
-    marginBottom: 4,
+  invoiceEmptyText: {
+    color: "#667085",
+    fontSize: 10,
+    paddingVertical: 8,
   },
   failureText: {
     color: "#A23434",
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
+    paddingVertical: 6,
   },
 });
