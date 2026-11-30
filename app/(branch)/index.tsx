@@ -111,28 +111,30 @@ const styles = StyleSheet.create({
   /* Card styles */
   card: {
     backgroundColor: Colors.textLight,
-    borderWidth: 1.1,
+    borderWidth: 1,
     borderColor: Colors.gray300,
-    borderRadius: 16,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 12,
   },
 
   cardActive: {
-    backgroundColor: Colors.lightBackground,
-    borderColor: Colors.primary,
+    backgroundColor: Colors.green50,
+    borderColor: Colors.green500,
   },
 
   name: {
-    fontSize: Typography.h3,
+    fontSize: Typography.body,
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
+    includeFontPadding: false,
   },
 
   address: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
+    fontSize: Typography.tiny,
+    color: Colors.gray500,
     fontFamily: fontStyle.regular,
+    includeFontPadding: false,
   },
 
   textActive: {
@@ -178,7 +180,11 @@ const BranchCard = ({
       <Text style={[styles.name, selected && styles.textActive]}>
         {item.name}
       </Text>
-      <Text style={[styles.address, selected && styles.textActive]}>
+      <Text
+        numberOfLines={1}
+        ellipsizeMode="tail"
+        style={[styles.address, selected && styles.textActive]}
+      >
         {item.address}
       </Text>
     </Pressable>
