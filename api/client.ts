@@ -2,7 +2,6 @@ import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
-// const API_BASE_URL = "http://192.168.43.129:3001/api";
 
 export const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
@@ -21,7 +20,7 @@ api.interceptors.request.use(async (config) => {
 });
 
 export const uploadApi = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: `${API_BASE_URL}/api`,
   timeout: 15000,
 });
 uploadApi.interceptors.request.use(async (config) => {

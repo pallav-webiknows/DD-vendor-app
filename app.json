@@ -36,7 +36,7 @@
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "pan",
       "usesCleartextTraffic": true,
-      "versionCode": 24,
+      "versionCode": 25,
       "package": "com.ddbba.vendor",
       "permissions": [
         "android.permission.INTERNET",

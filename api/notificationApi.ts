@@ -30,4 +30,13 @@ export const notificationApi = {
     ),
   deleteToken: () =>
     api.delete(ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.DELETE_FCM_TOKEN),
+  updateFcmTokenBranch: (payload: {
+    fcm_token: string;
+    device_id: string;
+    branch_id: number;
+  }) =>
+    api.put(
+      ENDPOINTS.NOTIFICATION_FLOW_MANAGEMENT.UPDATE_FCM_TOKEN_BRANCH,
+      payload,
+    ),
 };

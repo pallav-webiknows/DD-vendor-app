@@ -9,6 +9,9 @@ import { vendorApi } from "@/api";
 import AppLoader from "@/components/common/AppLoader";
 import { saveBranch } from "@/utils/storage";
 import { useTranslation } from "react-i18next";
+import fcmTokenStorage from "@/utils/fcmTokenStorage";
+import { notificationApi } from "@/api/notificationApi";
+import { getInstallationId } from "@/utils/deviceId";
 
 /* ================= DUMMY FALLBACK ================= */
 
@@ -22,6 +25,7 @@ const Index = () => {
   const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const { t } = useTranslation();
   useEffect(() => {
     const fetchBranches = async () => {
@@ -48,6 +52,29 @@ const Index = () => {
 
     fetchBranches();
   }, []);
+
+  useEffect(() => {
+    const loadToken = async () => {
+      const savedToken = await fcmTokenStorage.getToken();
+      setToken(savedToken);
+    };
+    loadToken();
+  }, []);
+
+  const handleTokenUpdate = async () => {
+    const installationId = await getInstallationId();
+    if (!token || !selectedId) return;
+    console.log("Updating FCM token for branch:", {
+      fcm_token: token,
+      device_id: installationId,
+      branch_id: selectedId,
+    });
+    await notificationApi.updateFcmTokenBranch({
+      fcm_token: token,
+      device_id: installationId,
+      branch_id: selectedId,
+    });
+  };
 
   if (loading) {
     return <AppLoader label={t("branch_loading")} />;
@@ -80,6 +107,7 @@ const Index = () => {
                 );
                 if (!selectedBranch) return;
                 await saveBranch(selectedBranch);
+                await handleTokenUpdate();
                 router.push("/home");
               }}
             />

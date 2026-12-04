@@ -162,6 +162,7 @@ export const ENDPOINTS = {
     UPDATE_FCM_TOKEN: `${vendorApi}/update-fcm-token`,
     SEND_FIREBASE_NOTIFICATION: `/send-firebase-notification`,
     DELETE_FCM_TOKEN: `${vendorApi}/fcm-token`,
+    UPDATE_FCM_TOKEN_BRANCH: `/notification/device/update-fcm`,
   },
 
   /* ================= CATERING FLOW ================= */
