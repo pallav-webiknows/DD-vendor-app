@@ -14,6 +14,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import CommonHeader from "@/components/common/stackHeader";
 import { router } from "expo-router";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import { fs } from "@/utils/scale";
 
 /* ================= FORMAT DATE ================= */
 
@@ -203,13 +204,13 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     marginTop: 2,
   },
 
   meta: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.darkGreen,
     marginTop: 4,
   },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
 
   btnText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
 
   actionText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 });

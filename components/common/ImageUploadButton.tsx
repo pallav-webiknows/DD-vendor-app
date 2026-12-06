@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors, fontStyle } from "@/theme";
+import { fs } from "@/utils/scale";
 
 /* ================= TYPES ================= */
 
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray500,
     fontFamily: fontStyle.regular,
   },
@@ -805,6 +806,6 @@ const styles = StyleSheet.create({
   },
 
   optionText: {
-    fontSize: 16,
+    fontSize: fs(16),
   },
 });

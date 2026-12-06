@@ -15,6 +15,7 @@ import {
   Vibration,
   useWindowDimensions,
 } from "react-native";
+import { fs, lh } from "@/utils/scale";
 
 type Period = "AM" | "PM";
 
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   fieldTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
     color: Colors.gray600,
     marginBottom: 8,
@@ -345,7 +346,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   inputText: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: "#1E1E1E",
     fontWeight: "500",
   },
@@ -387,14 +388,14 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     textAlign: "center",
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
     color: "#2B2B2B",
   },
   liveValue: {
     textAlign: "center",
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: fs(26),
+    lineHeight: lh(32),
     fontWeight: "700",
     color: "#4C8A34",
     marginTop: 8,
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
   },
   wheelLabel: {
     textAlign: "center",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#424242",
     marginBottom: 8,
@@ -428,8 +429,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemText: {
-    fontSize: 20,
-    lineHeight: 24,
+    fontSize: fs(20),
+    lineHeight: lh(24),
     letterSpacing: 0.2,
   },
   itemTextSelected: {
@@ -470,12 +471,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#DCE8D2",
   },
   cancelText: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "600",
     color: "#4A4A4A",
   },
   doneText: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
     color: "#4C8A34",
   },

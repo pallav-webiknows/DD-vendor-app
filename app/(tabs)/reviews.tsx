@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "@/utils/scale";
 const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
 const { width } = Dimensions.get("window");
@@ -123,11 +124,11 @@ export default function Reviews() {
         size={48}
         color={Colors.darkGreen}
       />
-      <Text style={{ marginTop: 12, fontSize: 16, color: Colors.primary }}>
+      <Text style={{ marginTop: 12, fontSize: fs(16), color: Colors.primary }}>
         {title}
       </Text>
       {subtitle && (
-        <Text style={{ fontSize: 13, color: Colors.green400, marginTop: 4 }}>
+        <Text style={{ fontSize: fs(13), color: Colors.green400, marginTop: 4 }}>
           {subtitle}
         </Text>
       )}

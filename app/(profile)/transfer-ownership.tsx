@@ -8,6 +8,7 @@ import { FloatingInput } from "@/components/common/FloatingInput";
 import UploadButton from "@/components/common/UploadFile";
 import { Colors, Typography } from "@/theme";
 import { PrimaryButton } from "@/components/common/primaryButton";
+import { fs } from "@/utils/scale";
 
 const TransferOwnerShip = () => {
   // ---------------- STATES ----------------
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
   },
 
   hintText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#888",
     marginBottom: 10,
   },

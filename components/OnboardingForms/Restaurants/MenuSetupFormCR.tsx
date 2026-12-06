@@ -17,6 +17,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import Toast from "react-native-toast-message";
 import { menuApi } from "@/api";
+import { fs, lh } from "@/utils/scale";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -349,7 +350,7 @@ const MenuSetupFormRestaurant = ({ onSuccess }: StepFormProps) => {
       </Text>
       <Text
         style={{
-          fontSize: 12,
+          fontSize: fs(12),
           color: Colors.gray600,
           marginHorizontal: 8,
           marginBottom: 4,
@@ -513,7 +514,7 @@ const styles = StyleSheet.create({
   completedText: {
     color: "#155724",
     fontFamily: fontStyle.semiBold,
-    fontSize: 16,
+    fontSize: fs(16),
   },
   label: {
     fontSize: Typography.h2,
@@ -561,23 +562,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   optionalNote: {
-    fontSize: 12,
+    fontSize: fs(12),
     marginHorizontal: 8,
     marginBottom: 12,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   formatNote: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.gray600,
     fontFamily: fontStyle.bold,
     marginHorizontal: 8,
     marginBottom: 12,
-    lineHeight: 17,
+    lineHeight: lh(17),
   },
   removeText: {
     color: "#fff",
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "bold",
   },
   divider: {
@@ -596,7 +597,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   downloadText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.primary,
     marginHorizontal: 8,
     marginBottom: 12,

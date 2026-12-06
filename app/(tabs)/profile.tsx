@@ -32,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { fs } from "@/utils/scale";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    fontSize: moderateScale(18),
+    fontSize: fs(18),
     fontFamily: fontStyle.semiBold,
     color: "#111827",
   },
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
   },
 
   menuText: {
-    fontSize: moderateScale(10),
+    fontSize: fs(10),
     textAlign: "center",
     fontFamily: fontStyle.regular,
   },

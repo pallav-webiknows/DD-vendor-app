@@ -17,6 +17,7 @@ import SearchBar from "@/components/common/SearchBar";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { router } from "expo-router";
+import { fs, lh } from "@/utils/scale";
 
 const ManageMenuScreen = () => {
   const { width } = useWindowDimensions();
@@ -366,16 +367,16 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 17,
+    fontSize: fs(17),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
   },
 
   description: {
     marginTop: 7,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6B7280",
-    lineHeight: 19,
+    lineHeight: lh(19),
     fontFamily: fontStyle.medium,
   },
 
@@ -388,7 +389,7 @@ const styles = StyleSheet.create({
   },
 
   badgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -409,14 +410,14 @@ const styles = StyleSheet.create({
   },
 
   metaLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
     marginBottom: 4,
   },
 
   metaValue: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
@@ -433,14 +434,14 @@ const styles = StyleSheet.create({
   },
 
   priceLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
     marginBottom: 4,
   },
 
   price: {
-    fontSize: 20,
+    fontSize: fs(20),
     color: "#111827",
     fontFamily: fontStyle.bold,
   },
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
 
   loaderText: {
     marginTop: 12,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   },
 
   errorTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
@@ -496,9 +497,9 @@ const styles = StyleSheet.create({
 
   errorSubtitle: {
     marginTop: 8,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#6B7280",
-    lineHeight: 20,
+    lineHeight: lh(20),
     textAlign: "center",
     fontFamily: fontStyle.medium,
   },
@@ -513,7 +514,7 @@ const styles = StyleSheet.create({
 
   retryText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
   },
 
   emptyTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
@@ -544,8 +545,8 @@ const styles = StyleSheet.create({
 
   emptySubtitle: {
     marginTop: 6,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: fs(13),
+    lineHeight: lh(20),
     color: "#6B7280",
     textAlign: "center",
     fontFamily: fontStyle.medium,

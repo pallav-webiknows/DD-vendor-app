@@ -6,6 +6,7 @@ import UploadButton from "@/components/common/UploadFile";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import Toast from "react-native-toast-message";
+import { fs } from "@/utils/scale";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.regular,
     color: Colors.gray600,
     marginBottom: 16,

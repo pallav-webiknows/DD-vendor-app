@@ -38,6 +38,7 @@ import { useTiffinStore } from "@/store/tiffinStore";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { tiffinApi } from "@/api/tiffin.api";
+import { fs, lh } from "@/utils/scale";
 
 type TabType = "planItems" | "foodItems";
 
@@ -1317,14 +1318,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary + "12",
   },
   topIntroTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.gray900,
     fontFamily: fontStyle.bold,
   },
   topIntroSubtitle: {
     marginTop: 4,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1354,7 +1355,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentButtonText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.gray700,
     fontFamily: fontStyle.medium,
   },
@@ -1401,21 +1402,21 @@ const styles = StyleSheet.create({
   },
   iconBadgeText: {
     color: Colors.textLight,
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.bold,
   },
   cardTopTextWrap: {
     flex: 1,
   },
   cardTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
     color: Colors.gray900,
   },
   cardSubtitle: {
     marginTop: 4,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: fs(13),
+    lineHeight: lh(19),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1438,14 +1439,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   listTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.bold,
     color: Colors.gray900,
   },
   listSubtitle: {
     marginTop: 4,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1464,7 +1465,7 @@ const styles = StyleSheet.create({
   },
   addPlanBtnText: {
     color: Colors.textLight,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1475,7 +1476,7 @@ const styles = StyleSheet.create({
   },
   loaderText: {
     marginLeft: 10,
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray600,
     fontFamily: fontStyle.medium,
   },
@@ -1501,14 +1502,14 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   emptyStateTitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: Colors.gray900,
     fontFamily: fontStyle.semiBold,
   },
   emptyStateText: {
     marginTop: 6,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: fs(13),
+    lineHeight: lh(19),
     color: Colors.gray600,
     textAlign: "center",
     fontFamily: fontStyle.regular,
@@ -1531,13 +1532,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   planItemName: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: Colors.gray900,
     fontFamily: fontStyle.semiBold,
   },
   planItemType: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     fontFamily: fontStyle.medium,
   },
@@ -1552,8 +1553,8 @@ const styles = StyleSheet.create({
   },
   planItemMeta: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1581,7 +1582,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.brandRed + "25",
   },
   actionBtnText: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
   },
   editBtnText: {
@@ -1612,14 +1613,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sheetTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: Colors.gray900,
     fontFamily: fontStyle.bold,
   },
   sheetSubtitle: {
     marginTop: 4,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: fs(13),
+    lineHeight: lh(19),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1644,14 +1645,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   switchTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     color: Colors.gray900,
     marginBottom: 4,
   },
   switchSubtitle: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -1672,21 +1673,21 @@ const styles = StyleSheet.create({
   },
   summaryTitle: {
     flex: 1,
-    fontSize: 15,
+    fontSize: fs(15),
     color: Colors.gray900,
     fontFamily: fontStyle.semiBold,
   },
   summaryType: {
     marginTop: 8,
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray700,
     fontFamily: fontStyle.medium,
   },
   summaryMeta: {
     marginTop: 8,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
-    lineHeight: 18,
+    lineHeight: lh(18),
     fontFamily: fontStyle.regular,
   },
 
@@ -1702,7 +1703,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray200,
   },
   statusPillText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
   statusPillTextActive: {
@@ -1725,7 +1726,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   inlineActionText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
   },
@@ -1748,10 +1749,10 @@ const styles = StyleSheet.create({
   },
   selectionPreviewText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.gray900,
     fontFamily: fontStyle.regular,
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
   selectionPreviewPlaceholder: {
     color: Colors.gray500,
@@ -1776,7 +1777,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
   },
   modernDayChipText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray800,
     fontFamily: fontStyle.medium,
   },
@@ -1791,10 +1792,10 @@ const styles = StyleSheet.create({
 
   errorText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#ef4444",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
   menuSectionWrap: {
     marginTop: 12,
@@ -1819,13 +1820,13 @@ const styles = StyleSheet.create({
   },
 
   menuSectionTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray800,
     fontFamily: fontStyle.semiBold,
   },
 
   menuSectionCount: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.gray500,
     fontFamily: fontStyle.medium,
   },
@@ -1856,13 +1857,13 @@ const styles = StyleSheet.create({
   },
 
   dayBadgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.gray700,
     fontFamily: fontStyle.semiBold,
   },
 
   dayMenuCount: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.gray500,
     fontFamily: fontStyle.medium,
   },
@@ -1889,7 +1890,7 @@ const styles = StyleSheet.create({
   },
 
   foodChipText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.primary,
     fontFamily: fontStyle.medium,
     maxWidth: 180,
@@ -1910,8 +1911,8 @@ const styles = StyleSheet.create({
 
   emptyMenuStateText: {
     flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },

@@ -1,6 +1,7 @@
 import { View, Text, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import GradientScreen from "@/components/layout/ScreenLayout";
+import { fs } from "@/utils/scale";
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function NotFoundScreen() {
           justifyContent: "center",
         }}
       >
-        <Text style={{ fontSize: 24, fontWeight: "bold" }}>
+        <Text style={{ fontSize: fs(24), fontWeight: "bold" }}>
           404 - Page Not Found
         </Text>
         <Image

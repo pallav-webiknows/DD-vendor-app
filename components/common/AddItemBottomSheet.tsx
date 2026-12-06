@@ -12,6 +12,7 @@ import {
   TouchableWithoutFeedback,
 } from "react-native";
 import { Colors } from "@/theme";
+import { fs } from "@/utils/scale";
 
 interface Props {
   visible: boolean;
@@ -165,12 +166,12 @@ const styles = StyleSheet.create({
   chipText: {
     color: "#fff",
     fontWeight: "600",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   title: {
     textAlign: "center",
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
     marginBottom: 14,
   },
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     backgroundColor: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
   },
 
   inputError: {
@@ -191,7 +192,7 @@ const styles = StyleSheet.create({
   error: {
     color: "#ff4d4f",
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   actions: {
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
 
   cancel: {
     color: Colors.primary,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "500",
   },
 

@@ -5,6 +5,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import Toast from "react-native-toast-message";
+import { fs } from "@/utils/scale";
 
 const MPIN_LENGTH = 4;
 
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: Colors.brandRed,
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 4,
   },
 });

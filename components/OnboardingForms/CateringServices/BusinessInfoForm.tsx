@@ -21,6 +21,7 @@ import Toast from "react-native-toast-message";
 import { useAuthStore } from "@/store/auth.store";
 import TimeWheelField from "@/components/common/TimePickerSheet";
 import { convert24To12Hour, convertTimeForApi } from "@/utils/timeConvertor";
+import { fs } from "@/utils/scale";
 
 const ALL_DAYS = [
   "Monday",
@@ -406,7 +407,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {/* BASIC DETAILS */}
-      <Text allowFontScaling={false} style={styles.sectionTitle}>
+      <Text style={styles.sectionTitle}>
         Basic Details
       </Text>
 
@@ -455,10 +456,10 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* CONTACT DETAILS */}
-      <Text allowFontScaling={false} style={styles.sectionTitle}>
+      <Text style={styles.sectionTitle}>
         Owner Contact Details
       </Text>
-      <Text allowFontScaling={false} style={styles.helperText}>
+      <Text style={styles.helperText}>
         To get updates on payments, customer complaints, order acceptance etc.
       </Text>
 
@@ -472,7 +473,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
         }}
       />
-      <Text allowFontScaling={false} style={styles.successText}>
+      <Text style={styles.successText}>
         You will receive a verification email on this ID
       </Text>
 
@@ -486,7 +487,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
         error={errors.mobile}
       />
 
-      <Text allowFontScaling={false} style={styles.helperText}>
+      <Text style={styles.helperText}>
         Provide your WhatsApp number to get insights on menu, ratings etc
       </Text>
 
@@ -534,7 +535,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* BUSINESS CATEGORY */}
-      <Text allowFontScaling={false} style={styles.sectionTitle}>
+      <Text style={styles.sectionTitle}>
         Business Category
       </Text>
       <Text
@@ -596,7 +597,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       )}
 
       <Divider />
-      <Text allowFontScaling={false} style={styles.sectionTitle}>
+      <Text style={styles.sectionTitle}>
         Food Type
       </Text>
       <View style={styles.vegToggleRow}>
@@ -630,7 +631,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
           marginTop: 8,
         }}
       >
-        <Text allowFontScaling={false} style={styles.sectionTitle}>
+        <Text style={styles.sectionTitle}>
           Working Days
         </Text>
         <ToggleButton
@@ -656,7 +657,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
       <Divider />
 
       {/* TIMING */}
-      <Text allowFontScaling={false} style={styles.sectionTitle}>
+      <Text style={styles.sectionTitle}>
         Outlet Timing
       </Text>
 
@@ -755,7 +756,7 @@ const styles = StyleSheet.create({
   },
 
   percentLabel: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray600,
     marginBottom: 6,
     fontFamily: fontStyle.medium,

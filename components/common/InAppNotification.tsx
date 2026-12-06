@@ -18,6 +18,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors, fontStyle } from "@/theme";
+import { fs, lh } from "@/utils/scale";
 
 type NotificationType = "success" | "info" | "warning" | "error";
 
@@ -297,14 +298,14 @@ const styles = StyleSheet.create({
   title: {
     color: "#111827",
     fontFamily: fontStyle.semiBold,
-    fontSize: 14,
+    fontSize: fs(14),
   },
   message: {
     marginTop: 4,
     color: "#6B7280",
     fontFamily: fontStyle.medium,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
   },
   closeBtn: {
     width: 32,

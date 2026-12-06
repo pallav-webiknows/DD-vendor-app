@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import { useTranslation } from "react-i18next";
+import { lh } from "@/utils/scale";
 
 const termsSections = [
   {
@@ -417,14 +418,14 @@ const TermCondition = () => {
               key={`${section.title}-${sectionIndex}`}
               style={styles.section}
             >
-              <Text allowFontScaling={false} style={styles.sectionTitle}>
+              <Text style={styles.sectionTitle}>
                 {section.title}
               </Text>
 
               {section.paragraphs.map((paragraph, paragraphIndex) => (
                 <Text
                   key={`${section.title}-${paragraphIndex}`}
-                  allowFontScaling={false}
+
                   style={styles.text}
                 >
                   {paragraph}
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
   text: {
     fontSize: Typography.small,
     color: Colors.textDark,
-    lineHeight: 22,
+    lineHeight: lh(22),
     marginBottom: 10,
   },
 

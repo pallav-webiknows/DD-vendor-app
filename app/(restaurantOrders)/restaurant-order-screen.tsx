@@ -21,6 +21,7 @@ import { vendorOrderApi } from "@/api/orderFlow"; // adjust path if needed
 import { useOrderStore } from "@/store/orderStore";
 import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
+import { fs } from "@/utils/scale";
 
 const banners = [
   { id: "1", image: require("@/assets/png/order_banner.png") },
@@ -353,7 +354,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     marginRight: 8,
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
 
@@ -368,11 +369,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   statusTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
   },
   statusSub: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#777",
     marginTop: 4,
   },
@@ -461,7 +462,7 @@ const styles = StyleSheet.create({
   },
 
   tabText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
@@ -492,7 +493,7 @@ const styles = StyleSheet.create({
 
   countText: {
     color: "#ffffff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 });

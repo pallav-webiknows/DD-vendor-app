@@ -17,6 +17,7 @@ import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 import TiffinOrderCard from "@/components/OrdersFlow/TiffinOrderFlow/TiffinOrderCard";
 import { useTiffinStore } from "@/store/tiffinStore";
+import { fs } from "@/utils/scale";
 
 const capitalize = (str) => str?.charAt(0).toUpperCase() + str?.slice(1);
 
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     marginRight: 8,
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
   tabsContainer: {
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   tabText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.darkGreen,
     fontFamily: fontStyle.regular,
   },
@@ -382,11 +383,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   statusTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
   },
   statusSub: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#777",
     marginTop: 4,
   },

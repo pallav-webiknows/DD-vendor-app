@@ -16,6 +16,7 @@ import { SelectionItem } from "@/components/common/selections";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { Validators } from "@/utils/validator";
 import Toast from "react-native-toast-message";
+import { fs, lh } from "@/utils/scale";
 
 /* ---------------- TYPES ---------------- */
 
@@ -457,21 +458,21 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
     marginBottom: 12,
   },
 
   hintText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     marginTop: 4,
     marginBottom: 10,
   },
 
   infoText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     textAlign: "center",
     marginVertical: 20,
@@ -511,23 +512,23 @@ const styles = StyleSheet.create({
   },
 
   successIconText: {
-    fontSize: 26,
+    fontSize: fs(26),
     color: "#16834A",
     fontWeight: "700",
   },
 
   modalTitle: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
     marginBottom: 8,
   },
 
   modalSubtitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray600,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 
   verifiedCard: {
@@ -549,7 +550,7 @@ const styles = StyleSheet.create({
   },
 
   verifiedBadgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#16834A",
     fontWeight: "600",
   },
@@ -569,13 +570,13 @@ const styles = StyleSheet.create({
   },
 
   detailLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     flex: 1,
   },
 
   detailValue: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
     flex: 1,
@@ -583,9 +584,9 @@ const styles = StyleSheet.create({
   },
 
   confirmNote: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
-    lineHeight: 19,
+    lineHeight: lh(19),
     marginTop: 16,
     marginBottom: 18,
     textAlign: "center",
@@ -598,7 +599,7 @@ const styles = StyleSheet.create({
 
   editButtonText: {
     color: Colors.primary,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 });

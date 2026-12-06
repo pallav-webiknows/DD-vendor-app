@@ -19,6 +19,7 @@ import BottomDrawer from "@/components/ui/BottomDrawer";
 import Toast from "react-native-toast-message";
 import { useCateringStore } from "@/store/cateringStore";
 import { useTiffinStore } from "@/store/tiffinStore";
+import { fs } from "@/utils/scale";
 
 /* ================= TYPES ================= */
 type Option = { label: string; value: string };
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginBottom: 10,
     color: Colors.textDark,
@@ -311,7 +312,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   switchLabel: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
     color: Colors.textDark,
   },

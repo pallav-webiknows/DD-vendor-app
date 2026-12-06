@@ -11,6 +11,7 @@ import {
 import { Colors, Spacing, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useHomeChefStore } from "@/store/homeChef.store";
+import { fs, lh } from "@/utils/scale";
 
 type Props = {
   orderId?: number;
@@ -104,7 +105,7 @@ export default function HomeOrderDecision({
           <Text
             style={[
               styles.title,
-              { fontSize: isTablet ? 16 : isSmallDevice ? 14 : 15 },
+              { fontSize: fs(isTablet ? 16 : isSmallDevice ? 14 : 15) },
             ]}
             numberOfLines={1}
           >
@@ -112,7 +113,7 @@ export default function HomeOrderDecision({
           </Text>
 
           <Text
-            style={[styles.subtitle, { fontSize: isTablet ? 13 : 12 }]}
+            style={[styles.subtitle, { fontSize: fs(isTablet ? 13 : 12) }]}
             numberOfLines={2}
           >
             Accept this scheduled meal order
@@ -263,14 +264,14 @@ const styles = StyleSheet.create({
   title: {
     color: "#111827",
     fontFamily: fontStyle.semiBold,
-    lineHeight: 22,
+    lineHeight: lh(22),
   },
 
   subtitle: {
     marginTop: 3,
     color: "#6B7280",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   metaRow: {
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
 
   metaText: {
     marginLeft: 5,
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#374151",
     fontFamily: fontStyle.medium,
     flexShrink: 1,
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   },
 
   paymentLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -340,12 +341,12 @@ const styles = StyleSheet.create({
   },
 
   paymentText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
   totalLabel: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -373,10 +374,10 @@ const styles = StyleSheet.create({
 
   scheduleText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#1D4ED8",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   errorBox: {
@@ -393,8 +394,8 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     marginLeft: 8,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: "#B91C1C",
     fontFamily: fontStyle.medium,
   },
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
 
   rejectText: {
     marginLeft: 6,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#DC2626",
     fontFamily: fontStyle.semiBold,
   },
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
 
   acceptText: {
     marginLeft: 6,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#fff",
     fontFamily: fontStyle.semiBold,
   },

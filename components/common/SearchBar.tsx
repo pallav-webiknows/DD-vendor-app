@@ -2,6 +2,7 @@ import React from "react";
 import { View, TextInput, StyleSheet, TouchableOpacity } from "react-native";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle } from "@/theme";
+import { fs } from "@/utils/scale";
 
 interface SearchBarProps {
   value: string;
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
   },

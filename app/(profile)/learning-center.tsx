@@ -14,6 +14,7 @@ import { router } from "expo-router";
 
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
+import { fs } from "@/utils/scale";
 
 const { width, height } = Dimensions.get("window");
 
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   cardText: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "500",
     color: "#333",
   },
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   closeText: {
-    fontSize: 22,
+    fontSize: fs(22),
     fontWeight: "600",
   },
 });

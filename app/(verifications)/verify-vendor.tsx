@@ -97,7 +97,7 @@ const ApprovalPendingScreen = () => {
             />
           </View>
 
-          <Text allowFontScaling={false} style={styles.message}>
+          <Text style={styles.message}>
             {user?.isAdminVerified === 1
               ? "🎉 Your account has been approved!\nRedirecting..."
               : "Please wait while we verify your details.\nThis usually takes 48 hours."}

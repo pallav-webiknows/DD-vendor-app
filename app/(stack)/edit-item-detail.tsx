@@ -23,6 +23,7 @@ import ConfirmModal from "@/components/ui/ConfirmModel";
 import { useFocusEffect } from "expo-router";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { getVendorServiceType } from "@/constants/vendorService";
+import { fs } from "@/utils/scale";
 const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 /* -------------------- Screen -------------------- */
 
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     marginTop: 6,
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.darkGreen,
     textAlign: "center",
   },

@@ -16,6 +16,7 @@ import { useCateringStore } from "@/store/cateringStore";
 import Toast from "react-native-toast-message";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { ScrollView } from "react-native-gesture-handler";
+import { fs } from "@/utils/scale";
 
 const DishManager = () => {
   const [viewMode, setViewMode] = useState<"create" | "list">("create");
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   stepTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginTop: 16,
     marginBottom: 6,
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   },
 
   summaryText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#475569",
   },
 
@@ -490,12 +491,12 @@ const styles = StyleSheet.create({
   },
 
   gridTitle: {
-    fontSize: 12,
+    fontSize: fs(12),
     textAlign: "center",
   },
 
   gridPrice: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
   },
 
@@ -542,23 +543,23 @@ const styles = StyleSheet.create({
   },
 
   itemTitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
   price: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.primary,
   },
 
   oldPrice: {
-    fontSize: 12,
+    fontSize: fs(12),
     textDecorationLine: "line-through",
     color: "#999",
   },
 
   status: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
@@ -590,18 +591,18 @@ const styles = StyleSheet.create({
   },
 
   gridItemTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
     marginBottom: 6,
   },
 
   foodType: {
-    fontSize: 11,
+    fontSize: fs(11),
     marginTop: 4,
   },
 
   chipText: {
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   activeChipText: {
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
   },
 
   dishChipText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#374151",
   },
 

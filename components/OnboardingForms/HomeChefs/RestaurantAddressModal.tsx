@@ -20,7 +20,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import { Spacing, Radius } from "@/theme";
-import { moderateScale as ms } from "react-native-size-matters";
+import { fs } from "@/utils/scale";
 
 type UploadAudioFile = {
   uri: string;
@@ -109,13 +109,13 @@ export default function RestaurantAddressModal({
         >
           <View>
             <View style={styles.card}>
-              <Text allowFontScaling={false} style={styles.label}>
+              <Text style={styles.label}>
                 Voice Directions{" "}
-                <Text allowFontScaling={false} style={styles.hint}>
+                <Text style={styles.hint}>
                   (Optional – help riders reach you easily)
                 </Text>
                 <Text
-                  allowFontScaling={false}
+
                   style={{ color: Colors.brandRed, marginBottom: 12 }}
                 >
                   (Max 5 MB Allowed *)
@@ -134,11 +134,11 @@ export default function RestaurantAddressModal({
             </View>
 
             <View style={styles.section}>
-              <Text allowFontScaling={false} style={styles.sectionTitle}>
+              <Text style={styles.sectionTitle}>
                 Upload Photos / Videos (Optional)
               </Text>
               <Text
-                allowFontScaling={false}
+
                 style={{ color: Colors.brandRed, marginBottom: 12 }}
               >
                 (Max 5 MB Allowed each*)
@@ -167,7 +167,7 @@ export default function RestaurantAddressModal({
               </View>
             </View>
             {errorMsg && (
-              <Text allowFontScaling={false} style={styles.inlineError}>
+              <Text style={styles.inlineError}>
                 {errorMsg}
               </Text>
             )}
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: ms(14),
+    fontSize: fs(14),
     color: Colors.textDark,
     marginBottom: Spacing.sm,
   },
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: ms(15),
+    fontSize: fs(15),
     fontWeight: "600",
     color: Colors.textDark,
     marginBottom: Spacing.sm,
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
 
   inlineError: {
     color: Colors.brandRed,
-    fontSize: ms(14),
+    fontSize: fs(14),
     marginBottom: Spacing.sm,
     textAlign: "center",
     fontFamily: fontStyle.regular,

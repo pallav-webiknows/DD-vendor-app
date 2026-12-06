@@ -15,6 +15,7 @@ import {
 
 import { Colors, fontStyle, Typography } from "@/theme";
 import { OtpInput } from "@/components/common/OtpInput";
+import { fs, lh } from "@/utils/scale";
 
 type VerificationType = "user" | "vendor" | "rider";
 
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 5,
     fontSize: Typography.small,
-    lineHeight: 20,
+    lineHeight: lh(20),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },
@@ -525,8 +526,8 @@ const styles = StyleSheet.create({
   },
 
   closeText: {
-    fontSize: 27,
-    lineHeight: 30,
+    fontSize: fs(27),
+    lineHeight: lh(30),
     color: Colors.textDark,
   },
 
@@ -547,7 +548,7 @@ const styles = StyleSheet.create({
     borderColor: "#D9DDE3",
     borderRadius: 13,
     paddingHorizontal: 15,
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
     backgroundColor: "#FAFAFA",
@@ -560,7 +561,7 @@ const styles = StyleSheet.create({
   error: {
     marginTop: 7,
     fontSize: Typography.small,
-    lineHeight: 18,
+    lineHeight: lh(18),
     color: Colors.brandRed,
     fontFamily: fontStyle.regular,
   },
@@ -613,20 +614,20 @@ const styles = StyleSheet.create({
   },
 
   smallLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
     marginBottom: 3,
   },
 
   emailText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
 
   changeText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
   },
@@ -664,14 +665,14 @@ const styles = StyleSheet.create({
   },
 
   check: {
-    fontSize: 38,
+    fontSize: fs(38),
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
   },
 
   successTitle: {
     marginTop: 16,
-    fontSize: 22,
+    fontSize: fs(22),
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
   },
@@ -681,7 +682,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     textAlign: "center",
     fontSize: Typography.small,
-    lineHeight: 20,
+    lineHeight: lh(20),
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
   },

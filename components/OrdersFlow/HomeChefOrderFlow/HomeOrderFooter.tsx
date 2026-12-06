@@ -6,6 +6,7 @@ import { fontStyle } from "@/theme";
 
 import HomeOrderDecision from "./HomeOrderDecision";
 import MarkOrderReady from "./MarkOrderReady";
+import { fs } from "@/utils/scale";
 
 type Props = {
   status?: string;
@@ -287,13 +288,13 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
 
     fontFamily: fontStyle.semiBold,
   },
 
   orderId: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
 
     fontFamily: fontStyle.medium,
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
   },
 
   infoTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#1D4ED8",
 
     fontFamily: fontStyle.semiBold,
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
   infoSub: {
     marginTop: 4,
 
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
 
     fontFamily: fontStyle.medium,
@@ -336,7 +337,7 @@ const styles = StyleSheet.create({
   },
 
   finalText: {
-    fontSize: 13,
+    fontSize: fs(13),
 
     fontFamily: fontStyle.semiBold,
   },
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
   },
 
   scheduleTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#EA580C",
 
     fontFamily: fontStyle.semiBold,
@@ -363,7 +364,7 @@ const styles = StyleSheet.create({
   scheduleSub: {
     marginTop: 4,
 
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
 
     fontFamily: fontStyle.medium,

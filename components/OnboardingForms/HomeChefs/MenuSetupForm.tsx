@@ -19,6 +19,7 @@ import * as Sharing from "expo-sharing";
 
 import Toast from "react-native-toast-message";
 import { menuApi } from "@/api";
+import { fs } from "@/utils/scale";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
   completedText: {
     color: "#155724",
     fontFamily: fontStyle.semiBold,
-    fontSize: 16,
+    fontSize: fs(16),
   },
   label: {
     fontSize: Typography.h2,
@@ -393,7 +394,7 @@ const styles = StyleSheet.create({
   },
   removeText: {
     color: "#fff",
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "bold",
   },
   divider: {
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   downloadText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     marginHorizontal: 16,
     marginBottom: 12,

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { useOrderStore } from "@/store/orderStore";
 import { vendorOrderApi } from "@/api/orderFlow";
+import { fs } from "@/utils/scale";
 
 type Props = {
   preparationTime?: number;
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
   },
 
   time: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.semiBold,
     color: "#16a34a",
   },

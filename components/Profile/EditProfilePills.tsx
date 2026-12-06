@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Colors } from "@/theme";
+import { fs } from "@/utils/scale";
 
 const pills = [
   { key: "business", label: "Business Information" },
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
   },
 
   text: {
-    fontSize: 16,
+    fontSize: fs(16),
   },
 
   activeText: {

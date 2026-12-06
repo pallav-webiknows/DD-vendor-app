@@ -1,5 +1,11 @@
 import { Slot } from "expo-router";
-import { View } from "react-native";
+import {
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextProps,
+} from "react-native";
 import { useEffect, useState, useCallback } from "react";
 import NetInfo from "@react-native-community/netinfo";
 import * as SecureStore from "expo-secure-store";
@@ -25,6 +31,24 @@ import { Colors } from "@/theme";
 import { usePendingOrderSound } from "@/hooks/usePendingOrderSound";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import AppUpdateModal from "@/components/common/AppUpdateModle";
+
+const maxFontSizeMultiplier = 1.15;
+
+const TextWithDefaults = Text as typeof Text & {
+  defaultProps?: TextProps;
+};
+TextWithDefaults.defaultProps = {
+  ...TextWithDefaults.defaultProps,
+  maxFontSizeMultiplier,
+};
+
+const TextInputWithDefaults = TextInput as typeof TextInput & {
+  defaultProps?: TextInputProps;
+};
+TextInputWithDefaults.defaultProps = {
+  ...TextInputWithDefaults.defaultProps,
+  maxFontSizeMultiplier,
+};
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

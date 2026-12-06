@@ -1,8 +1,10 @@
 import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { fs } from "@/utils/scale";
 
 type FoodCardProps = {
+  width?: number;
   image?: any;
   title: string;
   titleIcon?: React.ReactNode;
@@ -21,6 +23,7 @@ type FoodCardProps = {
 };
 
 export default function FoodCard({
+  width,
   image,
   title,
   titleIcon,
@@ -38,7 +41,7 @@ export default function FoodCard({
   onSecondaryPress,
 }: FoodCardProps) {
   return (
-    <TouchableOpacity activeOpacity={0.9}>
+    <TouchableOpacity activeOpacity={0.9} style={width ? { width } : undefined}>
       <View style={styles.card}>
         {/* LEFT */}
         <View style={styles.left}>
@@ -58,19 +61,35 @@ export default function FoodCard({
 
           <View style={styles.priceRow}>
             {oldPrice !== undefined && (
-              <Text style={styles.oldPrice}>₹{oldPrice}</Text>
+              <Text style={styles.oldPrice} numberOfLines={1}>
+                ₹{oldPrice}
+              </Text>
             )}
 
-            <Text style={styles.price}>₹{price}</Text>
+            <Text style={styles.price} numberOfLines={1}>
+              ₹{price}
+            </Text>
           </View>
 
           {(time || distance) && (
             <View style={styles.metaRow}>
-              {time && <Text style={styles.metaText}>{time}</Text>}
+              {time && (
+                <Text style={styles.metaText} numberOfLines={1}>
+                  {time}
+                </Text>
+              )}
 
-              {time && distance && <Text style={styles.metaText}> • </Text>}
+              {time && distance && (
+                <Text style={styles.metaText} numberOfLines={1}>
+                  {" • "}
+                </Text>
+              )}
 
-              {distance && <Text style={styles.metaText}>{distance}</Text>}
+              {distance && (
+                <Text style={styles.metaText} numberOfLines={1}>
+                  {distance}
+                </Text>
+              )}
             </View>
           )}
         </View>
@@ -138,6 +157,8 @@ export default function FoodCard({
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
+    width: "100%",
+    minWidth: 0,
     borderRadius: 16,
     overflow: "hidden",
     marginBottom: 16,
@@ -146,7 +167,8 @@ const styles = StyleSheet.create({
   },
 
   left: {
-    flex: 3,
+    flex: 0.4,
+    minWidth: 0,
     backgroundColor: Colors.lightBackground,
     padding: 12,
     alignItems: "center",
@@ -163,8 +185,8 @@ const styles = StyleSheet.create({
   },
 
   image: {
-    width: 100,
-    height: 100,
+    width: "100%",
+    aspectRatio: 1,
     resizeMode: "cover",
     borderRadius: 12,
     borderWidth: 1,
@@ -172,8 +194,8 @@ const styles = StyleSheet.create({
   },
 
   imagePlaceholder: {
-    width: 100,
-    height: 100,
+    width: "100%",
+    aspectRatio: 1,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.gray300,
@@ -191,7 +213,7 @@ const styles = StyleSheet.create({
   },
 
   badgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#FFF",
     fontFamily: fontStyle.medium,
   },
@@ -201,6 +223,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     paddingVertical: 6,
+    minWidth: 0,
   },
 
   oldPrice: {
@@ -219,15 +242,17 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
+    minWidth: 0,
   },
 
   metaText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.gray600,
   },
 
   right: {
-    flex: 7,
+    flex: 0.6,
+    minWidth: 0,
     paddingVertical: 14,
     paddingHorizontal: 16,
     justifyContent: "space-between",
@@ -244,6 +269,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
 
   title: {
@@ -264,6 +290,7 @@ const styles = StyleSheet.create({
   ratingRow: {
     flexDirection: "row",
     alignItems: "center",
+    minWidth: 0,
   },
 
   iconWrapper: {
@@ -273,16 +300,16 @@ const styles = StyleSheet.create({
   },
 
   ratingText: {
-    fontSize: 14,
+    fontSize: fs(14),
     marginTop: 1,
     fontFamily: fontStyle.medium,
     color: Colors.primary,
     marginRight: 4,
-    lineHeight: 16,
+    lineHeight: Typography.body,
   },
 
   ratingCount: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray600,
   },
 
@@ -302,7 +329,8 @@ const styles = StyleSheet.create({
 
   editBtn: {
     backgroundColor: Colors.lightBackground,
-    paddingHorizontal: 24,
+    minWidth: 64,
+    paddingHorizontal: 12,
     paddingVertical: 2,
     borderRadius: 8,
     borderWidth: 1,

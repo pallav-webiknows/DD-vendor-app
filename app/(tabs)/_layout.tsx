@@ -16,6 +16,7 @@ import OrderAlertBar from "@/components/OrdersFlow/OrderAlertBar";
 import { useTranslation } from "react-i18next";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { useOrderStore } from "@/store/orderStore";
+import { fs } from "@/utils/scale";
 
 /* ---------------------------------------------------
    Animated Tab Button
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
 
   label: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },

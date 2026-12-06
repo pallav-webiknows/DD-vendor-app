@@ -10,6 +10,7 @@ import Divider from "@/components/common/Divider";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import { Ionicons } from "@expo/vector-icons";
 import { useCateringStore } from "@/store/cateringStore";
+import { fs } from "@/utils/scale";
 
 const MarkOrderDelivered = ({ eventId, orderId, branchId, orderData }: any) => {
   const [isModalVisible, setIsModalVisible] = React.useState(false);
@@ -214,13 +215,13 @@ const styles = StyleSheet.create({
   },
 
   modalTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
     marginBottom: 16,
   },
 
   label: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.regular,
     marginBottom: 8,
   },
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
   },
 
   paymentText: {
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   modalHeader: {
@@ -273,12 +274,12 @@ const styles = StyleSheet.create({
 
   infoText: {
     fontFamily: fontStyle.semiBold,
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   infoSubText: {
     color: "#666",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 2,
   },
 

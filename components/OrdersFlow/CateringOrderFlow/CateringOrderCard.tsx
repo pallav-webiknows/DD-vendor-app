@@ -4,6 +4,7 @@ import VegIcon from "@/assets/svg/veg.svg";
 import NonVegIcon from "@/assets/svg/non-veg.svg";
 import CateringOrderStatusFooter from "./CateringOrderFooter";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { fs, lh } from "@/utils/scale";
 
 const STATUS_STYLES = {
   pending: { bg: "#fff7ed", text: "#f97316" },
@@ -194,7 +195,7 @@ const ViewMenuModal = ({ visible, onClose, dish }) => {
         <View style={styles.modal}>
           {/* CLOSE */}
           <Pressable onPress={onClose} style={styles.close}>
-            <Text style={{ fontSize: 16 }}>✕</Text>
+            <Text style={{ fontSize: fs(16) }}>✕</Text>
           </Pressable>
 
           {/* HEADER */}
@@ -254,12 +255,12 @@ const styles = StyleSheet.create({
   },
 
   time: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
   },
 
   customer: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     marginTop: 2,
   },
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
 
   foodLabel: {
     marginLeft: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#374151",
   },
 
@@ -290,12 +291,12 @@ const styles = StyleSheet.create({
   },
 
   dishText: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
 
   price: {
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   viewMenu: {
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   },
 
   info: {
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 4,
     color: "#6b7280",
   },
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
   },
@@ -386,17 +387,17 @@ const styles = StyleSheet.create({
   },
 
   item: {
-    fontSize: 14,
+    fontSize: fs(14),
     marginVertical: 2,
   },
 
   itemQty: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
   },
 
   itemTotal: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
   headerBlock: {
@@ -404,13 +405,13 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "700",
     color: "#111827",
   },
 
   subtitle: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     marginTop: 2,
   },
@@ -427,20 +428,20 @@ const styles = StyleSheet.create({
 
   colName: {
     flex: 1,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
   },
 
   colQty: {
     width: 90,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     textAlign: "right",
   },
 
   colPrice: {
     width: 70,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     textAlign: "right",
   },
@@ -458,12 +459,12 @@ const styles = StyleSheet.create({
   },
 
   itemName: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
   },
 
   extraTag: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#22c55e",
     marginTop: 2,
   },
@@ -486,12 +487,12 @@ const styles = StyleSheet.create({
   },
 
   totalLabel: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
 
   totalValue: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
     color: "#111827",
   },
@@ -506,12 +507,12 @@ const styles = StyleSheet.create({
   },
 
   totalLabelCard: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6b7280",
   },
 
   totalValueCard: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "700",
   },
   paymentBox: {
@@ -534,17 +535,17 @@ const styles = StyleSheet.create({
   },
 
   deliveryLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
   },
 
   deliveryValue: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     color: "#111827",
   },
   dishSub: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6b7280",
     marginTop: 2,
   },
@@ -556,7 +557,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
     textTransform: "capitalize",
   },
@@ -572,19 +573,19 @@ const styles = StyleSheet.create({
   },
 
   fullPaidText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#16a34a",
     fontWeight: "600",
   },
 
   totalPaid: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
     color: "#16a34a",
   },
 
   remainingAmount: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
     color: "#f97316",
   },
@@ -598,14 +599,14 @@ const styles = StyleSheet.create({
   },
 
   sampleText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#4B5563",
     fontWeight: "500",
   },
 
   callNow: {
     marginLeft: 8,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#65A30D",
     fontWeight: "700",
     textDecorationLine: "underline",
@@ -613,16 +614,16 @@ const styles = StyleSheet.create({
 
   sampleAmount: {
     marginLeft: "auto",
-    fontSize: 14,
+    fontSize: fs(14),
     color:Colors.textDark,
     textDecorationLine:"underline"
   },
 
 
   value: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: "#111827",
     fontWeight: "500",
-    lineHeight: 22,
+    lineHeight: lh(22),
   },
 });

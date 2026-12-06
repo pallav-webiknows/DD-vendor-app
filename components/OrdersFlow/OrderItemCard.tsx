@@ -4,6 +4,7 @@ import { Spacing, Radius, Typography, Colors, fontStyle } from "@/theme";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import OrderStatusFooter from "./OrderStatusFooter";
 import { FontAwesome6 } from "@expo/vector-icons";
+import { fs } from "@/utils/scale";
 
 // =====================================================
 // Status Color Map (single source of truth)
@@ -94,11 +95,13 @@ const OrderItemCard = ({
 
       {/* ================= HEADER ================= */}
       <View style={styles.orderDetails}>
-        <View>
+        <View style={styles.orderMeta}>
           <Text style={styles.time}>{time}</Text>
           <Text style={styles.customer}>Customer: {customer}</Text>
         </View>
-        <Text style={styles.orderId}>#ID: {orderId}</Text>
+        <Text style={styles.orderId} numberOfLines={1}>
+          #ID: {orderId}
+        </Text>
       </View>
       <View style={styles.divider} />
       {/* ================= ITEMS ================= */}
@@ -120,11 +123,11 @@ const OrderItemCard = ({
               />
             )}
 
-            <Text style={styles.itemText}>
+            <Text style={styles.itemText} numberOfLines={2}>
               {item.qty} x {item.name}
             </Text>
           </View>
-          <Text style={styles.price}>
+          <Text style={styles.price} numberOfLines={1}>
             ₹{item.total ?? item.price * item.qty}
           </Text>
         </View>
@@ -205,7 +208,13 @@ const styles = StyleSheet.create({
   orderDetails: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: Spacing.sm,
+  },
+
+  orderMeta: {
+    flex: 1,
+    minWidth: 0,
   },
 
   time: {
@@ -215,12 +224,13 @@ const styles = StyleSheet.create({
   },
 
   customer: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
   },
 
   orderId: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
@@ -239,12 +249,17 @@ const styles = StyleSheet.create({
   },
 
   itemLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
   },
 
   itemText: {
-    fontSize: 14,
+    flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginLeft: Spacing.sm,
   },
@@ -252,14 +267,14 @@ const styles = StyleSheet.create({
   price: {
     fontFamily: fontStyle.regular,
     color: Colors.gray800,
-    fontSize: 14,
+    fontSize: fs(14),
     minWidth: 40,
     textAlign: "right",
   },
 
   instructions: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
   },
 

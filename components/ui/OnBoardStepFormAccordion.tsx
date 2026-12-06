@@ -1,6 +1,7 @@
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, LineHeight, Typography } from "@/theme";
+import { fs, lh } from "@/utils/scale";
 
 type StepAccordionProps = {
   stepIndex: number;
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepText: {
-    fontSize: 14,
+    fontSize: fs(14),
     textTransform: "uppercase",
     color: Colors.gray600,
     marginBottom: 4,
@@ -149,14 +150,14 @@ const styles = StyleSheet.create({
   },
   shortDesc: {
     marginTop: 4,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: fs(14),
+    lineHeight: lh(18),
     fontFamily: fontStyle.regular,
     color: Colors.gray600,
   },
   points: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },

@@ -15,6 +15,7 @@ import { useProfileManagementStore } from "@/store/profile.store";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { usePreventScreenCapture } from "expo-screen-capture";
+import { fs } from "@/utils/scale";
 
 const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
   },
 
@@ -266,12 +267,12 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#888",
   },
 
   value: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "600",
     marginTop: 2,
   },
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   },
 
   docLabel: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     marginBottom: 6,
   },
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
 
   pdfText: {
     marginTop: 6,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#555",
   },
 });

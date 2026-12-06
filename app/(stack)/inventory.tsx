@@ -72,7 +72,7 @@ export default function InventoryScreen() {
         <View style={{ padding: 16 }}>
           {/* Section: Track Inventory */}
           <Text
-            allowFontScaling={false}
+
             style={{
               color: Colors.textDark,
               fontSize: Typography.h2,
@@ -97,7 +97,7 @@ export default function InventoryScreen() {
 
           {/* Section: Quickly Mark */}
           <Text
-            allowFontScaling={false}
+
             style={{
               color: Colors.textDark,
               fontSize: Typography.h2,

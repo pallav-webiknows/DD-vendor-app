@@ -8,6 +8,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import { useOnboardingStore } from "@/store/onboarding.store";
 import { Validators, FileValidators } from "@/utils/validator";
 import Toast from "react-native-toast-message";
+import { fs } from "@/utils/scale";
 
 type StepFormProps = {
   onSuccess: () => void;
@@ -381,24 +382,24 @@ const styles = StyleSheet.create({
   section: { marginBottom: 24 },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
   },
 
   hintText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#ef4444",
     marginBottom: 8,
   },
 
   helperText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     marginBottom: 12,
   },
 
   errorText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#ef4444",
     marginTop: 6,
   },
@@ -420,12 +421,12 @@ const styles = StyleSheet.create({
   },
 
   fileIcon: {
-    fontSize: 28,
+    fontSize: fs(28),
     marginBottom: 6,
   },
 
   fileName: {
-    fontSize: 12,
+    fontSize: fs(12),
     maxWidth: "90%",
     textAlign: "center",
     fontFamily: fontStyle.medium,

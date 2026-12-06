@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { FontAwesome6 } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Colors, fontStyle, Radius } from "@/theme";
+import { fs, lh } from "@/utils/scale";
 
 type OrderItem = {
   id?: string | number;
@@ -174,7 +175,10 @@ const HomeOrderHistoryCard = (order: Props) => {
         <View style={styles.leftHeader}>
           <Text style={styles.orderId}>Order #{order.orderId || "--"}</Text>
           <Text
-            style={[styles.customerName, { fontSize: isTablet ? 18 : 16 }]}
+            style={[
+              styles.customerName,
+              { fontSize: fs(isTablet ? 18 : 16) },
+            ]}
             numberOfLines={1}
           >
             {order.customerName || "Customer"}
@@ -322,7 +326,7 @@ const HomeOrderHistoryCard = (order: Props) => {
           <Text
             style={[
               styles.label,
-              { fontFamily: fontStyle.semiBold, fontSize: 16 },
+              { fontFamily: fontStyle.semiBold, fontSize: fs(16) },
             ]}
           >
             Grand Total
@@ -370,7 +374,7 @@ const styles = StyleSheet.create({
   },
 
   orderId: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -393,7 +397,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -432,14 +436,14 @@ const styles = StyleSheet.create({
   },
 
   metaLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
 
   metaValue: {
     marginTop: 2,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
   },
@@ -470,7 +474,7 @@ const styles = StyleSheet.create({
   },
 
   inlineMetaText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -496,17 +500,17 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
 
   value: {
     marginTop: 4,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 
   qtyPill: {
@@ -517,7 +521,7 @@ const styles = StyleSheet.create({
   },
 
   qtyPillText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#4338CA",
     fontFamily: fontStyle.semiBold,
   },
@@ -561,13 +565,13 @@ const styles = StyleSheet.create({
 
   itemPreviewName: {
     flex: 1,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#111827",
     fontFamily: fontStyle.medium,
   },
 
   itemPreviewMeta: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.semiBold,
   },
@@ -575,7 +579,7 @@ const styles = StyleSheet.create({
   moreItemsText: {
     paddingTop: 4,
     paddingBottom: 10,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.darkGreen,
     fontFamily: fontStyle.semiBold,
   },
@@ -615,14 +619,14 @@ const styles = StyleSheet.create({
   },
 
   mealChipText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#EA580C",
     fontFamily: fontStyle.semiBold,
   },
 
   smallValue: {
     marginTop: 4,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
   },
@@ -634,7 +638,7 @@ const styles = StyleSheet.create({
   },
 
   totalAmount: {
-    fontSize: 20,
+    fontSize: fs(20),
     color: "#111827",
     fontFamily: fontStyle.bold,
     textAlign: "right",

@@ -17,6 +17,7 @@ import { Colors, fontStyle } from "@/theme";
 import GradientScreen from "@/components/layout/ScreenLayout";
 import CommonHeader from "@/components/common/stackHeader";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+import { fs, lh } from "@/utils/scale";
 
 const RedeemPointsScreen = () => {
   const { width } = useWindowDimensions();
@@ -49,12 +50,12 @@ const RedeemPointsScreen = () => {
       heroPadding: isTablet ? 22 : 18,
       sectionPadding: isTablet ? 18 : 16,
       coinSize: isTablet ? 140 : isSmallDevice ? 94 : 118,
-      pointsSize: isTablet ? 34 : isSmallDevice ? 24 : 30,
-      valueSize: isTablet ? 18 : 15,
-      titleSize: isTablet ? 19 : 16,
-      bodySize: isTablet ? 14 : 13,
+      pointsSize: fs(isTablet ? 34 : isSmallDevice ? 24 : 30),
+      valueSize: fs(isTablet ? 18 : 15),
+      titleSize: fs(isTablet ? 19 : 16),
+      bodySize: fs(isTablet ? 14 : 13),
       buttonHeight: isTablet ? 58 : 54,
-      statNumber: isTablet ? 18 : 16,
+      statNumber: fs(isTablet ? 18 : 16),
     }),
     [isSmallDevice, isTablet],
   );
@@ -503,7 +504,7 @@ const styles = StyleSheet.create({
   },
 
   heroBadgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#166534",
     fontFamily: fontStyle.semiBold,
   },
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
   },
 
   statusPillText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -580,7 +581,7 @@ const styles = StyleSheet.create({
   },
 
   quickStatLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
 
   quickStatSub: {
     marginTop: 3,
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
@@ -630,10 +631,10 @@ const styles = StyleSheet.create({
 
   sectionSubtitle: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   progressSidePill: {
@@ -646,7 +647,7 @@ const styles = StyleSheet.create({
   },
 
   progressSidePillText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#166534",
     fontFamily: fontStyle.semiBold,
   },
@@ -674,13 +675,13 @@ const styles = StyleSheet.create({
   },
 
   progressLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
 
   progressValue: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     textAlign: "right",
@@ -708,17 +709,17 @@ const styles = StyleSheet.create({
   },
 
   infoBannerTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#9A3412",
     fontFamily: fontStyle.semiBold,
   },
 
   infoBannerText: {
     marginTop: 2,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#B45309",
     fontFamily: fontStyle.medium,
-    lineHeight: 19,
+    lineHeight: lh(19),
   },
 
   successBanner: {
@@ -743,17 +744,17 @@ const styles = StyleSheet.create({
   },
 
   successBannerTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#166534",
     fontFamily: fontStyle.semiBold,
   },
 
   successBannerText: {
     marginTop: 2,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#15803D",
     fontFamily: fontStyle.medium,
-    lineHeight: 19,
+    lineHeight: lh(19),
   },
 
   featureRow: {
@@ -776,7 +777,7 @@ const styles = StyleSheet.create({
   },
 
   featureTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
   },
@@ -785,7 +786,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: "#6B7280",
     fontFamily: fontStyle.medium,
-    lineHeight: 19,
+    lineHeight: lh(19),
   },
 
   tipCard: {
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: "#166534",
     fontFamily: fontStyle.medium,
-    lineHeight: 19,
+    lineHeight: lh(19),
   },
 
   buttonContainer: {
@@ -857,7 +858,7 @@ const styles = StyleSheet.create({
   },
 
   ctaTopText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "rgba(255,255,255,0.82)",
     fontFamily: fontStyle.medium,
     marginBottom: 3,
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
 
   redeemText: {
     color: "#FFFFFF",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
   },
 

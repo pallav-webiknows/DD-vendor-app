@@ -12,6 +12,7 @@ import {
 import { Colors, fontStyle } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useHomeChefStore } from "@/store/homeChef.store";
+import { fs, lh } from "@/utils/scale";
 
 type Props = {
   orderId?: number;
@@ -109,7 +110,7 @@ export default function MarkOrderReady({
           <Text
             style={[
               styles.title,
-              { fontSize: isTablet ? 16 : isSmallDevice ? 14 : 15 },
+              { fontSize: fs(isTablet ? 16 : isSmallDevice ? 14 : 15) },
             ]}
             numberOfLines={1}
           >
@@ -117,7 +118,7 @@ export default function MarkOrderReady({
           </Text>
 
           <Text
-            style={[styles.subtitle, { fontSize: isTablet ? 13 : 12 }]}
+            style={[styles.subtitle, { fontSize: fs(isTablet ? 13 : 12) }]}
             numberOfLines={2}
           >
             {subtitle}
@@ -202,7 +203,7 @@ export default function MarkOrderReady({
           <>
             <Ionicons name={actionIconName} size={18} color="#fff" />
             <Text
-              style={[styles.buttonText, { fontSize: isTablet ? 15 : 14 }]}
+              style={[styles.buttonText, { fontSize: fs(isTablet ? 15 : 14) }]}
               numberOfLines={1}
             >
               {ctaLabel}
@@ -248,14 +249,14 @@ const styles = StyleSheet.create({
   title: {
     color: "#111827",
     fontFamily: fontStyle.semiBold,
-    lineHeight: 22,
+    lineHeight: lh(22),
   },
 
   subtitle: {
     marginTop: 3,
     color: "#6B7280",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   scheduleBox: {
@@ -279,17 +280,17 @@ const styles = StyleSheet.create({
   },
 
   scheduleTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#166534",
     fontFamily: fontStyle.semiBold,
   },
 
   scheduleText: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#4B5563",
     fontFamily: fontStyle.medium,
-    lineHeight: 18,
+    lineHeight: lh(18),
   },
 
   metaWrap: {
@@ -316,7 +317,7 @@ const styles = StyleSheet.create({
 
   metaText: {
     marginLeft: 5,
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#374151",
     fontFamily: fontStyle.medium,
     flexShrink: 1,
@@ -336,9 +337,9 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     marginLeft: 8,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#B91C1C",
-    lineHeight: 18,
+    lineHeight: lh(18),
     fontFamily: fontStyle.medium,
   },
 

@@ -12,6 +12,7 @@ import * as Haptics from "expo-haptics";
 import { moderateScale as ms } from "react-native-size-matters";
 
 import { Colors, fontStyle, Spacing, Radius } from "@/theme";
+import { fs } from "@/utils/scale";
 
 interface PrimaryButtonProps {
   title: string;
@@ -106,7 +107,6 @@ export function PrimaryButton({
         <ActivityIndicator color={textColor} />
       ) : (
         <Text
-          allowFontScaling={false}
           style={[
             styles.text,
             { color: textColor },
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   },
 
   text: {
-    fontSize: ms(16),
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 });

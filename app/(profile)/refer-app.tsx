@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { Alert } from "react-native";
 import Toast from "react-native-toast-message";
+import { fs, lh } from "@/utils/scale";
 const { width, height } = Dimensions.get("window");
 
 const ReferApp = () => {
@@ -82,17 +83,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "700",
     textAlign: "center",
     color: "#1E1E2D",
     marginBottom: 12,
   },
   description: {
-    fontSize: 14,
+    fontSize: fs(14),
     textAlign: "center",
     color: "#7A7A7A",
-    lineHeight: 20,
+    lineHeight: lh(20),
     marginBottom: 30,
   },
   button: {
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
     marginLeft: 8,
   },

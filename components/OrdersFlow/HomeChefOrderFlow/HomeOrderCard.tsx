@@ -11,6 +11,7 @@ import { FontAwesome6 } from "@expo/vector-icons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Colors, fontStyle, Radius } from "@/theme";
 import HomeChefOrderFooter from "./HomeOrderFooter";
+import { fs, lh } from "@/utils/scale";
 
 const STATUS_CONFIG = {
   pending: {
@@ -95,13 +96,13 @@ const HomeChefOrderCard = ({ order, branchId }: any) => {
 
   const dynamicStyles = {
     cardPadding: isTablet ? 20 : isSmallDevice ? 14 : 16,
-    orderIdSize: isTablet ? 14 : 13,
-    customerNameSize: isTablet ? 18 : isSmallDevice ? 15 : 17,
-    metaSize: isTablet ? 13 : 12,
-    itemNameSize: isTablet ? 15 : isSmallDevice ? 13 : 14,
-    itemSubSize: isTablet ? 13 : 12,
-    itemPriceSize: isTablet ? 15 : isSmallDevice ? 13 : 14,
-    chipTextSize: isTablet ? 12 : 11,
+    orderIdSize: fs(isTablet ? 14 : 13),
+    customerNameSize: fs(isTablet ? 18 : isSmallDevice ? 15 : 17),
+    metaSize: fs(isTablet ? 13 : 12),
+    itemNameSize: fs(isTablet ? 15 : isSmallDevice ? 13 : 14),
+    itemSubSize: fs(isTablet ? 13 : 12),
+    itemPriceSize: fs(isTablet ? 15 : isSmallDevice ? 13 : 14),
+    chipTextSize: fs(isTablet ? 12 : 11),
     sectionGap: isTablet ? 16 : 14,
   };
 
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
     color: "#111827",
     marginTop: 8,
     fontFamily: fontStyle.semiBold,
-    lineHeight: 22,
+    lineHeight: lh(22),
   },
 
   statusChip: {
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
 
   infoPillText: {
     color: "#EA580C",
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -437,13 +438,13 @@ const styles = StyleSheet.create({
   },
 
   totalLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     fontFamily: fontStyle.medium,
   },
 
   totalAmount: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: "#111827",
     fontFamily: fontStyle.bold,
     marginTop: 2,
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: "#111827",
     fontFamily: fontStyle.medium,
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 
   itemSub: {
@@ -504,7 +505,7 @@ const styles = StyleSheet.create({
   itemPrice: {
     color: "#0F172A",
     fontFamily: fontStyle.semiBold,
-    lineHeight: 20,
+    lineHeight: lh(20),
     textAlign: "right",
     minWidth: 64,
   },

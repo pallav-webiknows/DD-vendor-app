@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { fs } from "@/utils/scale";
 
 interface ExcelUploadModalProps {
   visible: boolean;
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "700",
     marginBottom: 20,
   },
@@ -248,12 +249,12 @@ const styles = StyleSheet.create({
   },
 
   icon: {
-    fontSize: 42,
+    fontSize: fs(42),
     marginBottom: 12,
   },
 
   uploadTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
   },
 
@@ -273,13 +274,13 @@ const styles = StyleSheet.create({
 
   fileName: {
     fontWeight: "600",
-    fontSize: 15,
+    fontSize: fs(15),
   },
 
   fileSize: {
     color: "#6B7280",
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   removeText: {
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
   loaderText: {
     color: "#fff",
     marginTop: 12,
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
   },
 });

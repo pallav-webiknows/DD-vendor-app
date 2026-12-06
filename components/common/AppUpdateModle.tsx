@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { Colors, fontStyle, Typography } from "../../theme";
+import { lh } from "@/utils/scale";
 
 type AppUpdateModalProps = {
   visible: boolean;
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     fontSize: Typography.tiny,
     fontFamily: fontStyle.semiBold,
-    lineHeight: 20,
+    lineHeight: lh(20),
     textAlign: "center",
   },
 

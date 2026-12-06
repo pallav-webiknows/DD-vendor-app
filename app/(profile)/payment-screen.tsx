@@ -35,6 +35,7 @@ import {
   getPayoutInvoiceLogoDataUri,
 } from "@/service/export/paymentPdfTemplate";
 import { getBranch } from "@/utils/storage";
+import { fs, lh } from "@/utils/scale";
 
 const formatINR = (value: string | number | null | undefined) => {
   const amount = Number(value);
@@ -977,12 +978,12 @@ const styles = StyleSheet.create({
   },
   listHeadingTitle: {
     color: "#101828",
-    fontSize: 17,
+    fontSize: fs(17),
     fontWeight: "800",
   },
   filterSummary: {
     color: "#667085",
-    fontSize: 12,
+    fontSize: fs(12),
   },
   filterIconButton: {
     width: 42,
@@ -1028,13 +1029,13 @@ const styles = StyleSheet.create({
   },
   filterModalTitle: {
     color: "#101828",
-    fontSize: 19,
+    fontSize: fs(19),
     fontWeight: "800",
   },
   filterModalSubtitle: {
     marginTop: 3,
     color: "#667085",
-    fontSize: 12,
+    fontSize: fs(12),
   },
   filterSheetContent: {
     paddingBottom: 12,
@@ -1043,7 +1044,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     marginBottom: 7,
     color: "#667085",
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "700",
   },
   dateFields: {
@@ -1064,23 +1065,23 @@ const styles = StyleSheet.create({
   dateFieldLabel: {
     marginBottom: 3,
     color: "#98A2B3",
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "600",
   },
   dateFieldValue: {
     color: "#344054",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   dateRangeDash: {
     color: "#98A2B3",
-    fontSize: 14,
+    fontSize: fs(14),
   },
   dateRangeHint: {
     marginTop: 6,
     color: "#7B8794",
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: fs(10),
+    lineHeight: lh(15),
   },
   datePickerWrap: {
     alignItems: "flex-end",
@@ -1092,7 +1093,7 @@ const styles = StyleSheet.create({
   },
   dateDoneText: {
     color: "#177245",
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "700",
   },
   statusFilters: {
@@ -1114,7 +1115,7 @@ const styles = StyleSheet.create({
   },
   statusFilterText: {
     color: "#667085",
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
   },
   statusFilterTextActive: {
@@ -1123,7 +1124,7 @@ const styles = StyleSheet.create({
   filterError: {
     marginTop: 8,
     color: "#C13C35",
-    fontSize: 12,
+    fontSize: fs(12),
   },
   filterActions: {
     flexDirection: "row",
@@ -1143,7 +1144,7 @@ const styles = StyleSheet.create({
   },
   clearFiltersText: {
     color: "#475467",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   applyFiltersButton: {
@@ -1154,7 +1155,7 @@ const styles = StyleSheet.create({
   },
   applyFiltersText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   listContent: {
@@ -1171,7 +1172,7 @@ const styles = StyleSheet.create({
   },
   paginationErrorText: {
     color: "#C13C35",
-    fontSize: 12,
+    fontSize: fs(12),
     textAlign: "center",
   },
   emptyListContent: {
@@ -1218,13 +1219,13 @@ const styles = StyleSheet.create({
     marginRight: 7,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "700",
   },
   cardDate: {
     flexShrink: 1,
     color: "#667085",
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
   },
   payoutReferenceRow: {
@@ -1245,17 +1246,17 @@ const styles = StyleSheet.create({
   },
   payoutMetaLabel: {
     color: "#98A2B3",
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "600",
   },
   payoutReference: {
     color: "#344054",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   payoutAmount: {
     color: "#177245",
-    fontSize: 17,
+    fontSize: fs(17),
     fontWeight: "800",
     letterSpacing: -0.2,
   },
@@ -1271,7 +1272,7 @@ const styles = StyleSheet.create({
   },
   payoutCaption: {
     color: "#7B8794",
-    fontSize: 10,
+    fontSize: fs(10),
     flex: 1,
   },
   centerState: {
@@ -1283,13 +1284,13 @@ const styles = StyleSheet.create({
   },
   stateText: {
     color: "#667085",
-    fontSize: 14,
+    fontSize: fs(14),
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
   errorTitle: {
     color: "#101828",
-    fontSize: 17,
+    fontSize: fs(17),
     fontWeight: "800",
     textAlign: "center",
   },
@@ -1305,15 +1306,15 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: "#111827",
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "800",
     marginBottom: 6,
   },
   emptySubtitle: {
     color: "#667085",
-    fontSize: 13,
+    fontSize: fs(13),
     textAlign: "center",
-    lineHeight: 19,
+    lineHeight: lh(19),
   },
   modalBackdrop: {
     flex: 1,
@@ -1350,12 +1351,12 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     color: "#101828",
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "800",
   },
   sheetSubtitle: {
     color: "#667085",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 3,
   },
   closeButton: {
@@ -1366,7 +1367,7 @@ const styles = StyleSheet.create({
   },
   closeButtonText: {
     color: "#344054",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   sheetContent: {
@@ -1388,13 +1389,13 @@ const styles = StyleSheet.create({
   },
   invoiceLabel: {
     color: "#667085",
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "700",
     letterSpacing: 0.8,
   },
   invoiceStatus: {
     color: "#177245",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
     textAlign: "right",
   },
@@ -1405,12 +1406,12 @@ const styles = StyleSheet.create({
   },
   heroAmount: {
     color: "#101828",
-    fontSize: 24,
+    fontSize: fs(24),
     fontWeight: "800",
   },
   heroDate: {
     color: "#667085",
-    fontSize: 10,
+    fontSize: fs(10),
     textAlign: "right",
   },
   invoiceSection: {
@@ -1427,13 +1428,13 @@ const styles = StyleSheet.create({
   },
   invoiceSectionTitle: {
     color: "#344054",
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "700",
     letterSpacing: 0.7,
   },
   invoiceSectionCount: {
     color: "#667085",
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "600",
   },
   invoiceHeadingRule: {
@@ -1451,17 +1452,17 @@ const styles = StyleSheet.create({
   detailLabel: {
     flex: 1,
     color: "#667085",
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: fs(12),
+    lineHeight: lh(16),
   },
   detailValue: {
     flex: 1.4,
     flexShrink: 1,
     color: "#344054",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
     textAlign: "right",
-    lineHeight: 16,
+    lineHeight: lh(16),
   },
   transactionLine: {
     paddingVertical: 9,
@@ -1478,29 +1479,29 @@ const styles = StyleSheet.create({
   transactionTitle: {
     flex: 1,
     color: "#101828",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
   transactionAmount: {
     color: "#101828",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "800",
   },
   transactionMetaText: {
     color: "#667085",
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: fs(10),
+    lineHeight: lh(15),
     flexShrink: 1,
   },
   invoiceEmptyText: {
     color: "#667085",
-    fontSize: 10,
+    fontSize: fs(10),
     paddingVertical: 8,
   },
   failureText: {
     color: "#A23434",
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: fs(12),
+    lineHeight: lh(16),
     paddingVertical: 6,
   },
 });

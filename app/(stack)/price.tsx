@@ -24,6 +24,7 @@ import TimeWheelField from "@/components/common/TimePickerSheet";
 import { convertTimeForApi } from "@/utils/timeConvertor";
 import { menuApi } from "@/api";
 import { getBranch } from "@/utils/storage";
+import { fs, lh } from "@/utils/scale";
 
 const DAYS = [
   "Monday",
@@ -876,15 +877,15 @@ const styles = StyleSheet.create({
 
   heroTitle: {
     color: Colors.gray900,
-    fontSize: 17,
+    fontSize: fs(17),
     fontFamily: fontStyle.bold,
   },
 
   heroSubtitle: {
     marginTop: 4,
     color: Colors.gray600,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     fontFamily: fontStyle.regular,
   },
 
@@ -901,7 +902,7 @@ const styles = StyleSheet.create({
   addButtonText: {
     color: Colors.textLight,
     fontFamily: fontStyle.semiBold,
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   summaryChipRow: {
@@ -921,14 +922,14 @@ const styles = StyleSheet.create({
 
   summaryChipLabel: {
     color: Colors.gray600,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
   summaryChipValue: {
     marginTop: 3,
     color: Colors.gray900,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.bold,
   },
 
@@ -941,15 +942,15 @@ const styles = StyleSheet.create({
 
   listTitle: {
     color: Colors.gray900,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.bold,
   },
 
   listSubtitle: {
     marginTop: 3,
     color: Colors.gray600,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: fs(11),
+    lineHeight: lh(17),
     fontFamily: fontStyle.regular,
   },
 
@@ -966,7 +967,7 @@ const styles = StyleSheet.create({
   loaderText: {
     marginTop: 8,
     color: Colors.gray600,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -992,15 +993,15 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: Colors.gray900,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
   emptySubtitle: {
     marginTop: 5,
     color: Colors.gray600,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     textAlign: "center",
     fontFamily: fontStyle.regular,
   },
@@ -1018,7 +1019,7 @@ const styles = StyleSheet.create({
 
   emptyActionText: {
     color: Colors.textLight,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1057,7 +1058,7 @@ const styles = StyleSheet.create({
 
   discountTypeBadgeText: {
     color: Colors.gray700,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
@@ -1065,7 +1066,7 @@ const styles = StyleSheet.create({
   discountPercent: {
     marginTop: 8,
     color: Colors.gray900,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
   },
 
@@ -1096,7 +1097,7 @@ const styles = StyleSheet.create({
   metaLabel: {
     width: 62,
     color: Colors.gray500,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
@@ -1104,8 +1105,8 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: "right",
     color: Colors.gray800,
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: fs(11),
+    lineHeight: lh(17),
     fontFamily: fontStyle.regular,
   },
 
@@ -1129,13 +1130,13 @@ const styles = StyleSheet.create({
   scheduleDay: {
     color: Colors.gray700,
     fontFamily: fontStyle.medium,
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   scheduleTime: {
     color: Colors.gray700,
     fontFamily: fontStyle.medium,
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   statusRow: {
@@ -1159,7 +1160,7 @@ const styles = StyleSheet.create({
   },
 
   statusPillText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1218,13 +1219,13 @@ const styles = StyleSheet.create({
   },
 
   sheetTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.gray900,
     fontFamily: fontStyle.bold,
   },
 
   sheetSubtitle: {
-    fontSize: 10,
+    fontSize: fs(10),
 
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
@@ -1267,12 +1268,12 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     marginBottom: 10,
-    fontSize: Typography.h4 || 15,
+    fontSize: fs(15),
   },
 
   sectionHint: {
     color: Colors.gray500,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
@@ -1305,7 +1306,7 @@ const styles = StyleSheet.create({
 
   dayChipText: {
     color: Colors.gray700,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -1341,7 +1342,7 @@ const styles = StyleSheet.create({
 
   timingTitle: {
     color: Colors.gray900,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1383,7 +1384,7 @@ const styles = StyleSheet.create({
   addSlotText: {
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   sheetFooter: {

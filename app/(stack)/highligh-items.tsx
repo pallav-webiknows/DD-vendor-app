@@ -21,6 +21,7 @@ import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { Colors, fontStyle, Typography } from "@/theme";
 import ConfirmModal from "@/components/ui/ConfirmModel";
 import Toast from "react-native-toast-message";
+import { fs } from "@/utils/scale";
 
 const formatDate = (date: string) => {
   if (!date) return "-";
@@ -422,7 +423,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     marginTop: 6,
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.darkGreen,
     textAlign: "center",
   },
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   switchText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#555",
   },
   allTimeRow: {
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
 
   allDayText: {
     color: "#9ca3af",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 4,
   },
 
@@ -511,7 +512,7 @@ const styles = StyleSheet.create({
   },
 
   tagText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
     color: Colors.darkGreen,
   },
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   },
 
   date: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#374151",
   },
 
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
 
   clearText: {
     color: "#ef4444",
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "500",
   },
   section: {
@@ -557,7 +558,7 @@ const styles = StyleSheet.create({
   },
 
   dayTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     color: "#111827",
     marginBottom: 4,
@@ -572,7 +573,7 @@ const styles = StyleSheet.create({
 
   slotText: {
     marginLeft: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#374151",
   },
 
@@ -602,7 +603,7 @@ const styles = StyleSheet.create({
   },
 
   badgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
     color: Colors.darkGreen,
     textTransform: "capitalize",
@@ -618,7 +619,7 @@ const styles = StyleSheet.create({
   },
 
   infoText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6b7280",
   },
 
@@ -644,7 +645,7 @@ const styles = StyleSheet.create({
   },
 
   dateText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
   },
 
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
     marginBottom: 10,
     color: "#374151",
@@ -675,14 +676,14 @@ const styles = StyleSheet.create({
   },
 
   dayName: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     marginBottom: 6,
     color: "#111827",
   },
 
   timeText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     marginBottom: 4,
   },
@@ -699,7 +700,7 @@ const styles = StyleSheet.create({
   },
 
   fullTimeText: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     color: "#059669",
   },
@@ -720,6 +721,6 @@ const styles = StyleSheet.create({
   deleteText: {
     color: "#dc2626",
     fontWeight: "600",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 });

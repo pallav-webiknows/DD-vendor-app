@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import fcmTokenStorage from "@/utils/fcmTokenStorage";
 import { notificationApi } from "@/api/notificationApi";
 import { getInstallationId } from "@/utils/deviceId";
+import { fs } from "@/utils/scale";
 
 /* ================= DUMMY FALLBACK ================= */
 
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     backgroundColor: Colors.green100,
     flexDirection: "row",
-    fontSize: 24,
+    fontSize: fs(24),
     alignItems: "center",
     gap: 8,
   },

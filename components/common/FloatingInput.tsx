@@ -8,6 +8,7 @@ import {
   TextInputProps,
   View,
 } from "react-native";
+import { fs, lh } from "@/utils/scale";
 
 /* ---------------- TYPES ---------------- */
 
@@ -113,7 +114,7 @@ export function FloatingInput({
     }),
     fontSize: animated.interpolate({
       inputRange: [0, 1],
-      outputRange: [16, 12],
+      outputRange: [fs(16), fs(12)],
     }),
     color: isError ? Colors.brandRed : Colors.gray600,
   };
@@ -153,7 +154,7 @@ export function FloatingInput({
       </View>
 
       {error && (
-        <Text allowFontScaling={false} style={styles.error}>
+        <Text style={styles.error}>
           {error}
         </Text>
       )}
@@ -195,21 +196,21 @@ const styles = StyleSheet.create({
     color: Colors.brandRed,
   },
   input: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textDark,
     height: "100%",
     fontWeight: "600",
   },
   messageInput: {
-    lineHeight: 22,
-    fontSize: 16,
+    lineHeight: lh(22),
+    fontSize: fs(16),
   },
   errorBorder: {
     borderWidth: 1,
     borderColor: Colors.brandRed,
   },
   error: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.regular,
     color: Colors.brandRed,
   },

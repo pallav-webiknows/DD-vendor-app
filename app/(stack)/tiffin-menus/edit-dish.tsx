@@ -20,6 +20,7 @@ import Toast from "react-native-toast-message";
 import { Colors, fontStyle, Typography } from "@/theme";
 import { Switch } from "react-native";
 import { useTiffinStore } from "@/store/tiffinStore";
+import { fs } from "@/utils/scale";
 
 const normalizeBoolean = (value: unknown): boolean => {
   if (typeof value === "boolean") return value;
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginBottom: 10,
     color: Colors.textDark,
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
   },
 
   switchLabel: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
   },
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
   changeImageText: {
     color: Colors.primary,
     marginTop: 6,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 

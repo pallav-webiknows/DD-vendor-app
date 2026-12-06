@@ -22,6 +22,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Colors, fontStyle } from "@/theme";
+import { fs } from "@/utils/scale";
 
 /* ===================================================== */
 /* ======================= TYPES ======================= */
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 18,
+    fontSize: fs(18),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
 
   rowText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: fs(15),
     color: "#111827",
     fontFamily: fontStyle.medium,
     paddingRight: 12,
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
 
   applyText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 });

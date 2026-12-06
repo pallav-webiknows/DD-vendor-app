@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { Colors } from "@/theme";
 import { PrimaryButton } from "@/components/common/primaryButton";
 import { useTranslation } from "react-i18next";
+import { fs, lh } from "@/utils/scale";
 
 export default function SelectWorkingModeScreen() {
   const { selectedWorkingMode, setActiveModeId, activeModeId } =
@@ -104,16 +105,16 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 28,
+    fontSize: fs(28),
     fontWeight: "700",
     color: Colors.darkGreen,
     marginBottom: 12,
   },
 
   subtitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: Colors.textLight,
-    lineHeight: 22,
+    lineHeight: lh(22),
     marginBottom: 35,
   },
 
@@ -140,16 +141,16 @@ const styles = StyleSheet.create({
   },
 
   cardTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "700",
     color: Colors.darkGreen,
     marginBottom: 6,
   },
 
   cardDescription: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.darkGreen,
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 
   button: {
@@ -166,12 +167,12 @@ const styles = StyleSheet.create({
 
   buttonText: {
     color: Colors.textDark,
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "700",
   },
 
   hint: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.textLight,
     marginBottom: 24,
     fontStyle: "italic",

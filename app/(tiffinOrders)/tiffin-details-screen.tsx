@@ -19,6 +19,7 @@ import CommonHeader from "@/components/common/stackHeader";
 import { tiffinApi } from "@/api/tiffin.api";
 import { getBranch } from "@/utils/storage";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { fs, lh } from "@/utils/scale";
 
 const UI = {
   primary: "#22C55E",
@@ -592,7 +593,7 @@ const styles = StyleSheet.create({
   loaderText: {
     marginTop: 12,
     color: UI.textSoft,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
 
   stateTitle: {
     marginTop: 12,
-    fontSize: 18,
+    fontSize: fs(18),
     color: UI.text,
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
@@ -619,7 +620,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     color: UI.textSoft,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: lh(20),
     fontFamily: fontStyle.medium,
   },
 
@@ -636,7 +637,7 @@ const styles = StyleSheet.create({
   retryBtnText: {
     color: "#fff",
     fontFamily: fontStyle.semiBold,
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   heroCard: {
@@ -673,14 +674,14 @@ const styles = StyleSheet.create({
 
   heroTitle: {
     color: UI.text,
-    fontSize: 17,
+    fontSize: fs(17),
     fontFamily: fontStyle.semiBold,
   },
 
   heroDate: {
     marginTop: 4,
     color: UI.textSoft,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 
@@ -698,13 +699,13 @@ const styles = StyleSheet.create({
 
   daysBadgeNumber: {
     color: UI.primaryDark,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
   },
 
   daysBadgeLabel: {
     color: UI.primaryDark,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
     marginTop: 1,
   },
@@ -729,7 +730,7 @@ const styles = StyleSheet.create({
   progressText: {
     marginTop: 8,
     color: UI.textSoft,
-    fontSize: 12.5,
+    fontSize: fs(12.5),
     fontFamily: fontStyle.medium,
   },
 
@@ -747,13 +748,13 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     color: UI.primaryDark,
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
   },
 
   sectionHint: {
     color: UI.textSoft,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -773,14 +774,14 @@ const styles = StyleSheet.create({
 
   todayLabel: {
     color: UI.textSoft,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
   todayValue: {
     marginTop: 4,
     color: UI.text,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -794,7 +795,7 @@ const styles = StyleSheet.create({
 
   statusChipText: {
     marginLeft: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -821,14 +822,14 @@ const styles = StyleSheet.create({
 
   panelTitle: {
     color: "#8A5A00",
-    fontSize: 13.5,
+    fontSize: fs(13.5),
     fontFamily: fontStyle.semiBold,
   },
 
   panelSubText: {
     marginTop: 2,
     color: "#9A6A0A",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -860,21 +861,21 @@ const styles = StyleSheet.create({
 
   agentLabel: {
     color: UI.textSoft,
-    fontSize: 11.5,
+    fontSize: fs(11.5),
     fontFamily: fontStyle.medium,
   },
 
   agentName: {
     marginTop: 2,
     color: UI.text,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   agentPhone: {
     marginTop: 2,
     color: UI.textSoft,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -924,14 +925,14 @@ const styles = StyleSheet.create({
   },
 
   statNumber: {
-    fontSize: 22,
+    fontSize: fs(22),
     color: UI.primaryDark,
     fontFamily: fontStyle.bold,
   },
 
   statLabel: {
     marginTop: 4,
-    fontSize: 11.5,
+    fontSize: fs(11.5),
     color: UI.textSoft,
     textAlign: "center",
     fontFamily: fontStyle.medium,
@@ -951,7 +952,7 @@ const styles = StyleSheet.create({
   emptyTimelineText: {
     marginLeft: 10,
     color: UI.textSoft,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 
@@ -1005,14 +1006,14 @@ const styles = StyleSheet.create({
 
   deliveryDate: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
   deliveryDay: {
     marginTop: 3,
     color: UI.textSoft,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -1033,7 +1034,7 @@ const styles = StyleSheet.create({
   nextBadgeText: {
     marginLeft: 5,
     color: UI.primaryDark,
-    fontSize: 11.5,
+    fontSize: fs(11.5),
     fontFamily: fontStyle.semiBold,
   },
 });

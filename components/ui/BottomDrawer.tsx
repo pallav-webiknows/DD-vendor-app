@@ -20,6 +20,7 @@ import {
   fontStyle,
   Typography,
 } from "@/theme";
+import { lh } from "@/utils/scale";
 
 interface BottomSheetProps {
   children: React.ReactNode;
@@ -156,7 +157,7 @@ export default function BottomSheet({
         {headerTitle ? (
           <View style={styles.header}>
             <Text
-              allowFontScaling={false}
+
               numberOfLines={1}
               style={styles.headerTitle}
             >
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h2,
-    lineHeight: 24,
+    lineHeight: lh(24),
     color: Colors.textDark,
   },
 

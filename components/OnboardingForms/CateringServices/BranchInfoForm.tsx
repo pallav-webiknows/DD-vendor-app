@@ -10,6 +10,7 @@ import UploadButton from "@/components/common/UploadFile";
 
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
+import { fs } from "@/utils/scale";
 /* ================= TYPES ================= */
 
 type Mode = "manual" | "csv";
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
   },
 
   branchTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
   },
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   },
 
   downloadText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     marginBottom: 12,
     textDecorationLine: "underline",

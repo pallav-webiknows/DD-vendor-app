@@ -11,6 +11,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useOrderStore } from "@/store/orderStore";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/theme";
+import { fs } from "@/utils/scale";
 
 export default function OrderAlertBar() {
   const insets = useSafeAreaInsets();
@@ -80,6 +81,6 @@ const styles = StyleSheet.create({
   text: {
     color: "white",
     fontWeight: "600",
-    fontSize: 16,
+    fontSize: fs(16),
   },
 });

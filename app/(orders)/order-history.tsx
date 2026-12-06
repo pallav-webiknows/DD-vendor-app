@@ -34,6 +34,7 @@ import { vendorOrderApi } from "@/api/orderFlow";
 import { cateringApi } from "@/api/catering.api";
 import { tiffinApi } from "@/api/tiffin.api";
 import { homeChefApi } from "@/api/homeChef.api";
+import { fs } from "@/utils/scale";
 
 /* ================= TYPES ================= */
 
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
   },
 
   emptyText: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: "#777",
     fontFamily: fontStyle.medium,
   },

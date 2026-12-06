@@ -1,11 +1,16 @@
 import { create } from "zustand";
 import { menuApi } from "@/api";
 
+type MenuItemCreateResponse = {
+  success?: boolean;
+  message?: string;
+};
+
 interface MenuFlowState {
   loading: boolean;
   items: any;
   highlightItems: any;
-  createMenuItem: (formData: FormData) => Promise<void>;
+  createMenuItem: (formData: FormData) => Promise<MenuItemCreateResponse>;
   fetchMenuItems: (params?: {
     category?: number;
     sub_category?: number;

@@ -18,6 +18,7 @@ import dayjs from "dayjs";
 import DateRangePicker from "@/components/common/DateRangePicker";
 import { exportExcel } from "@/service/export/excelExport";
 import { exportPdf } from "@/service/export/pdfExport";
+import { fs } from "@/utils/scale";
 
 /* ------------------ CONSTANTS ------------------ */
 const METRICS = [
@@ -183,7 +184,7 @@ export default function InsightsScreen() {
             <Text
               style={{
                 color: "#888",
-                fontSize: 12,
+                fontSize: fs(12),
               }}
             >
               Date Range
@@ -387,7 +388,7 @@ const chartConfig = {
   },
 
   propsForLabels: {
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   barPercentage: 0.6,
@@ -432,9 +433,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
-  cardTitle: { fontSize: 17, fontWeight: "700" },
+  cardTitle: { fontSize: fs(17), fontWeight: "700" },
 
-  cardSubtitle: { fontSize: 12, color: "#777" },
+  cardSubtitle: { fontSize: fs(12), color: "#777" },
 
   kpiRow: {
     flexDirection: "row",
@@ -445,12 +446,12 @@ const styles = StyleSheet.create({
   kpiCard: { flex: 1, alignItems: "center" },
 
   kpiValue: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "700",
     color: "#106b15",
   },
 
-  kpiTitle: { fontSize: 12, color: "#777" },
+  kpiTitle: { fontSize: fs(12), color: "#777" },
 
   downloadBtn: {
     flex: 1,
@@ -474,7 +475,7 @@ const styles = StyleSheet.create({
   },
 
   filterTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "700",
     marginBottom: 12,
   },
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#EAF6DB",
     borderRadius: 8,
   },
-  filterText: { fontSize: 14 },
+  filterText: { fontSize: fs(14) },
   filterTextActive: {
     fontWeight: "700",
     color: "#2E7D32",
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
   },
 
   sheetTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "700",
   },
 
@@ -549,12 +550,12 @@ const styles = StyleSheet.create({
 
   summaryLabel: {
     color: "#C8E6C9",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   summaryValue: {
     color: "#fff",
-    fontSize: 32,
+    fontSize: fs(32),
     fontWeight: "700",
     marginVertical: 6,
   },

@@ -20,6 +20,7 @@ import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { useAuthStore } from "@/store/auth.store";
 import { homeChefApi } from "@/api/homeChef.api";
+import { fs } from "@/utils/scale";
 
 const AddItemsPlan = () => {
   const { user } = useAuthStore();
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginBottom: 10,
     color: Colors.textDark,

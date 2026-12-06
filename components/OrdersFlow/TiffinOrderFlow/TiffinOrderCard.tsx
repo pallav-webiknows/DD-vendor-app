@@ -18,6 +18,7 @@ import { tiffinApi } from "@/api/tiffin.api";
 import Toast from "react-native-toast-message";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
+import { fs, lh } from "@/utils/scale";
 
 type ActionType = "pause" | "resume" | null;
 
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   daysText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#8a5a00",
     fontFamily: fontStyle.semiBold,
   },
@@ -673,7 +674,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
   actionBtn: {
@@ -690,12 +691,12 @@ const styles = StyleSheet.create({
   },
   pauseActionText: {
     color: Colors.brandRed || "#ef4444",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
   resumeActionText: {
     color: "#16a34a",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
   header: {
@@ -705,13 +706,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: "#111827",
     fontFamily: fontStyle.bold,
     marginBottom: 4,
   },
   orderId: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
@@ -723,7 +724,7 @@ const styles = StyleSheet.create({
   },
   typeText: {
     color: Colors.darkGreen,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.regular,
   },
   infoCard: {
@@ -739,7 +740,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     fontFamily: fontStyle.regular,
   },
@@ -763,12 +764,12 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   price: {
-    fontSize: 15,
+    fontSize: fs(15),
     color: "#111827",
     fontFamily: fontStyle.bold,
   },
   smallText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6b7280",
     fontFamily: fontStyle.regular,
   },
@@ -783,7 +784,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   footerLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#9ca3af",
     fontFamily: fontStyle.medium,
     marginBottom: 3,
@@ -798,7 +799,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   total: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: "#111827",
     fontFamily: fontStyle.bold,
   },
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
   },
   disabledNoteText: {
     flex: 1,
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#9ca3af",
     fontFamily: fontStyle.medium,
   },
@@ -839,13 +840,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   modalTitle: {
-    fontSize: 17,
+    fontSize: fs(17),
     color: "#111827",
     fontFamily: fontStyle.bold,
   },
   modalSubtitle: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6b7280",
     fontFamily: fontStyle.regular,
   },
@@ -862,7 +863,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     flex: 1,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.semiBold,
     paddingRight: 8,
@@ -884,13 +885,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   itemName: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#111827",
     fontFamily: fontStyle.medium,
   },
   itemDay: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#6b7280",
     fontFamily: fontStyle.regular,
     textTransform: "capitalize",
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyMenuText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6b7280",
     fontFamily: fontStyle.medium,
   },
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
   okText: {
     color: "#fff",
     fontFamily: fontStyle.semiBold,
-    fontSize: 14,
+    fontSize: fs(14),
   },
   pauseModal: {
     width: "100%",
@@ -931,7 +932,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   pauseTitle: {
-    fontSize: 17,
+    fontSize: fs(17),
     textAlign: "center",
     marginBottom: 8,
     color: "#111827",
@@ -943,14 +944,14 @@ const styles = StyleSheet.create({
   },
   pauseHint: {
     textAlign: "center",
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     color: "#6b7280",
     marginBottom: 14,
     fontFamily: fontStyle.regular,
   },
   label: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#4b5563",
     marginBottom: 6,
     marginTop: 10,
@@ -980,7 +981,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   dateValue: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.medium,
   },
@@ -1016,17 +1017,17 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     color: "#111827",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
   pauseTextBtn: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
   errorText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.brandRed || "#ef4444",
     fontFamily: fontStyle.medium,
   },

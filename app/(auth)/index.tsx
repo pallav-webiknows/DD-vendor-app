@@ -35,6 +35,7 @@ import {
 } from "react-native";
 import { ms } from "react-native-size-matters";
 import Toast from "react-native-toast-message";
+import { fs, lh } from "@/utils/scale";
 
 type PhoneLoginStep = "PHONE" | "OTP";
 
@@ -251,13 +252,13 @@ const OtpBasedLoginForm = ({
 
   return (
     <View style={styles.loginWrapper}>
-      <Text allowFontScaling={false} style={styles.title}>
+      <Text style={styles.title}>
         {t("get_started")}
       </Text>
 
       {step === "PHONE" && (
         <>
-          <Text allowFontScaling={false} style={styles.subtitle}>
+          <Text style={styles.subtitle}>
             {t("enter_mobile_continue")}
           </Text>
 
@@ -297,7 +298,7 @@ const OtpBasedLoginForm = ({
 
       {step === "OTP" && (
         <>
-          <Text allowFontScaling={false} style={styles.subtitle}>
+          <Text style={styles.subtitle}>
             {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
@@ -310,7 +311,7 @@ const OtpBasedLoginForm = ({
             />
           </View>
 
-          <Text allowFontScaling={false} style={styles.resendText}>
+          <Text style={styles.resendText}>
             {canResend ? (
               <Text onPress={handleResendOtp} style={styles.resendBtn}>
                 {t("resend_otp")}
@@ -339,10 +340,10 @@ const OtpBasedLoginForm = ({
               }}
             />
           </View>
-          <Text allowFontScaling={false} style={styles.bottomText}>
+          <Text style={styles.bottomText}>
             By continuing, I agree to
             <Text
-              allowFontScaling={false}
+
               style={styles.termCondi}
               onPress={() => Linking.openURL(TERMS_URL)}
             >
@@ -350,7 +351,7 @@ const OtpBasedLoginForm = ({
             </Text>
             {", "}
             <Text
-              allowFontScaling={false}
+
               style={styles.termCondi}
               onPress={() => Linking.openURL(PRIVACY_URL)}
             >
@@ -358,7 +359,7 @@ const OtpBasedLoginForm = ({
             </Text>
             {", and "}
             <Text
-              allowFontScaling={false}
+
               style={styles.termCondi}
               onPress={() => Linking.openURL(DISCLAIMER_URL)}
             >
@@ -425,11 +426,11 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
 
   return (
     <View style={styles.loginWrapper}>
-      <Text allowFontScaling={false} style={styles.title}>
+      <Text style={styles.title}>
         {t("get_started")}
       </Text>
 
-      <Text allowFontScaling={false} style={styles.subtitle}>
+      <Text style={styles.subtitle}>
         {t("enter_vendor_mpin")}
       </Text>
 
@@ -460,7 +461,7 @@ const MPINBasedLoginForm = ({ onBack }: { onBack: () => void }) => {
       </View>
 
       {error ? (
-        <Text allowFontScaling={false} style={styles.errorText}>
+        <Text style={styles.errorText}>
           {error}
         </Text>
       ) : null}
@@ -628,7 +629,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: lh(22),
     paddingHorizontal: 6,
   },
 
@@ -645,7 +646,7 @@ const styles = StyleSheet.create({
   },
 
   bottomText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray500,
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
@@ -659,12 +660,12 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
-    fontSize: 12.5,
+    fontSize: fs(12.5),
   },
 
   resendText: {
     marginTop: 14,
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.gray600,
     fontFamily: fontStyle.medium,
     textAlign: "center",

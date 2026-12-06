@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Typography, Spacing, fontStyle } from "@/theme";
+import { fs } from "@/utils/scale";
 
 export default function Counter({
   min = 10,
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
 
   valueText: {
     fontFamily: fontStyle.semiBold,
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textPrimary,
   },
 });

@@ -26,6 +26,7 @@ import Toast from "react-native-toast-message";
 import { FontAwesome6 } from "@expo/vector-icons";
 import ExcelUploadModal from "@/components/common/ExcelUploadModal";
 import { menuApi } from "@/api/menu.api";
+import { fs } from "@/utils/scale";
 
 type Option = {
   label: string;
@@ -39,8 +40,6 @@ type ValidationErrors = {
   salePrice?: string | null;
   category?: string | null;
   subCategory?: string | null;
-  dishType?: string | null;
-  dietaryType?: string | null;
   image?: string | null;
   [key: string]: string | null | undefined;
 };
@@ -136,9 +135,7 @@ const AddNewItem = () => {
       // ✅ FIXED: CLEAR errors instead of setting them
       setErrors((prev) => ({
         ...prev,
-        subCategory: null, // ✅ CLEAR
-        dishType: null, // ✅ CLEAR
-        dietaryType: null, // ✅ CLEAR
+        subCategory: null,
       }));
     }
   }, [category]);
@@ -232,8 +229,6 @@ const AddNewItem = () => {
     // Dropdowns
     if (!category) newErrors.category = "Category is required";
     if (!subCategory) newErrors.subCategory = "Sub-category is required";
-    if (!dishType) newErrors.dishType = "Dish type is required";
-    if (!dietaryType) newErrors.dietaryType = "Dietary type is required";
 
     // Image
     const imageErrorMsg = validateImage(image);
@@ -248,8 +243,6 @@ const AddNewItem = () => {
     salePrice,
     category,
     subCategory,
-    dishType,
-    dietaryType,
     image,
     validateTitle,
     validateDescription,
@@ -295,8 +288,10 @@ const AddNewItem = () => {
       if (salePrice.trim()) formData.append("sale_price", salePrice);
       formData.append("category_id", String(category!.value));
       formData.append("sub_category_id", String(subCategory!.value));
-      formData.append("dish_type", String(dishType!.value));
-      formData.append("dietary_type_id", String(dietaryType!.value));
+      if (dishType?.value) formData.append("dish_type", dishType.value);
+      if (dietaryType?.value) {
+        formData.append("dietary_type_id", dietaryType.value);
+      }
       formData.append("special_instruction", specialInstruction.trim());
       formData.append("ingredients", ingredients.trim());
       formData.append("tags", tags.trim());
@@ -311,7 +306,7 @@ const AddNewItem = () => {
         } as any);
       }
 
-      const res = await createMenuItem(formData as any);
+      const res = await createMenuItem(formData);
 
       if (res?.success) {
         Toast.show({
@@ -355,36 +350,6 @@ const AddNewItem = () => {
   );
 
   const previewUri = image?.uri || null;
-
-  // ✅ FIXED: Form valid state matches validateForm exactly
-  const isFormValid = useMemo(() => {
-    return !(
-      validateTitle(title) ||
-      validateDescription(description) ||
-      validatePrice(price) ||
-      (salePrice && validateSalePrice(price, salePrice)) ||
-      !category ||
-      !subCategory ||
-      !dishType ||
-      !dietaryType ||
-      validateImage(image)
-    );
-  }, [
-    title,
-    description,
-    price,
-    salePrice,
-    category,
-    subCategory,
-    dishType,
-    dietaryType,
-    image,
-    validateTitle,
-    validateDescription,
-    validatePrice,
-    validateSalePrice,
-    validateImage,
-  ]);
 
   return (
     <GradientScreen>
@@ -474,11 +439,15 @@ const AddNewItem = () => {
           textColor={Colors.primary}
           bgColor={Colors.lightBackground}
           iconColor={Colors.primary}
-          label="Upload Dish Image"
+          label="Upload Dish Image *"
           iconName="camera-outline"
           fileType="image"
-          onPick={handleImagePick} // ✅ Fixed: proper handler
+          onPick={handleImagePick}
         />
+
+        {errors.image && (
+          <Text style={styles.fieldError}>{errors.image}</Text>
+        )}
 
         {previewUri && (
           <Image source={{ uri: previewUri }} style={styles.preview} />
@@ -517,47 +486,39 @@ const AddNewItem = () => {
             error={errors.subCategory || undefined}
           />
         ) : category ? (
-          <EmptyDropdown label="Select category first" />
+          <EmptyDropdown label="No sub-categories available" />
         ) : (
-          <EmptyDropdown label="No sub-categories" />
+          <EmptyDropdown label="Select category first" />
         )}
 
         {/* DISH TYPE */}
-        <SectionHeader title="Dish Type" />
+        <SectionHeader title="Dish Type (Optional)" />
         {dishTypeOptions.length ? (
           <CommonDropdown
-            label="Select Dish Type *"
+            label="Select Dish Type (Optional)"
             value={dishType}
             options={dishTypeOptions}
-            onSelect={(option) => {
-              setDishType(option);
-              setErrors((prev) => ({ ...prev, dishType: null })); // ✅ Fixed: clear error
-            }}
-            error={errors.dishType || undefined}
+            onSelect={setDishType}
           />
         ) : category ? (
-          <EmptyDropdown label="Select category first" />
+          <EmptyDropdown label="No dish types available (optional)" />
         ) : (
-          <EmptyDropdown label="No dish types" />
+          <EmptyDropdown label="Select category first" />
         )}
 
         {/* DIETARY TYPE */}
-        <SectionHeader title="Dietary Type" />
+        <SectionHeader title="Dietary Type (Optional)" />
         {dietaryTypeOptions.length ? (
           <CommonDropdown
-            label="Select Dietary Type *"
+            label="Select Dietary Type (Optional)"
             value={dietaryType}
             options={dietaryTypeOptions}
-            onSelect={(option) => {
-              setDietaryType(option);
-              setErrors((prev) => ({ ...prev, dietaryType: null })); // ✅ Fixed: clear error
-            }}
-            error={errors.dietaryType || undefined}
+            onSelect={setDietaryType}
           />
         ) : category ? (
-          <EmptyDropdown label="Select category first" />
+          <EmptyDropdown label="No dietary types available (optional)" />
         ) : (
-          <EmptyDropdown label="No dietary types" />
+          <EmptyDropdown label="Select category first" />
         )}
 
         <Divider />
@@ -653,7 +614,7 @@ const AddNewItem = () => {
           title={loading ? "Creating..." : "Create Menu Item"}
           fullWidth
           loading={loading}
-          disabled={loading || !isFormValid}
+          disabled={loading}
           onPress={handleSubmit}
         />
       </BottomDrawer>
@@ -706,13 +667,19 @@ const styles = StyleSheet.create({
     // shadowRadius: 12,
   },
   toggleButtonText: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
     color: Colors.gray600,
   },
   toggleButtonTextActive: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.bold,
+  },
+  fieldError: {
+    color: Colors.brandRed,
+    fontSize: fs(12),
+    fontFamily: fontStyle.regular,
+    marginTop: 4,
   },
 
   switchContainer: {
@@ -724,7 +691,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.gray100,
   },
   switchLabel: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
     color: Colors.textDark,
   },

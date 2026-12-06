@@ -23,6 +23,7 @@ import { PrimaryButton } from "@/components/common/primaryButton";
 import Toast from "react-native-toast-message";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { useDiningStore } from "@/store/diningStore";
+import { fs } from "@/utils/scale";
 
 /* ------------------------------------------------ */
 /* CONFIG */
@@ -576,7 +577,7 @@ const styles = StyleSheet.create({
 
   errorText: {
     color: Colors.brandRed,
-    fontSize: 12,
+    fontSize: fs(12),
     marginBottom: 8,
   },
 });

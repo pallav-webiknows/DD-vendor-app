@@ -5,6 +5,7 @@ import { Colors, Typography, Spacing, fontStyle } from "@/theme";
 
 import { PrimaryButton } from "../../common/primaryButton";
 import { useCateringStore } from "@/store/cateringStore";
+import { lh } from "@/utils/scale";
 
 const MarkOrderReady = ({
   eventId,
@@ -152,6 +153,6 @@ const styles = StyleSheet.create({
 
     color: Colors.gray600,
 
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 });

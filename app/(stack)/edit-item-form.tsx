@@ -23,6 +23,7 @@ import { Validators } from "@/utils/validator";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import { useMenuFlowStore } from "@/store/menuFlow.store";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { fs } from "@/utils/scale";
 
 const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   toggleButtonText: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
   toggleButton: {
@@ -494,7 +495,7 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   switchLabel: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
   },
 });

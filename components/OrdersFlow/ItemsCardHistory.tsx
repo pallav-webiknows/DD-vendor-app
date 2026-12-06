@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { Spacing, Radius, Typography, Colors, fontStyle } from "@/theme";
 import VegIcon from "@/assets/svg/veg.svg";
 import NonVegIcon from "@/assets/svg/non-veg.svg";
+import { fs } from "@/utils/scale";
 
 export const ORDER_STATUS_COLORS: Record<string, string> = {
   delivered: Colors.green600,
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -214,19 +215,19 @@ const styles = StyleSheet.create({
   },
 
   time: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   customer: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
     marginTop: 2,
   },
 
   orderId: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
@@ -250,18 +251,18 @@ const styles = StyleSheet.create({
   },
 
   itemText: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 
   price: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
     color: Colors.gray800,
   },
 
   instructions: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray700,
   },
 
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   },
 
   totalLabel: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 
@@ -290,12 +291,12 @@ const styles = StyleSheet.create({
   },
 
   paymentText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
   totalPrice: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },

@@ -19,6 +19,7 @@ import { router } from "expo-router";
 import { useProfileManagementStore } from "@/store/profile.store";
 import Toast from "react-native-toast-message";
 import ConfirmModal from "@/components/ui/ConfirmModel";
+import { lh } from "@/utils/scale";
 
 /* ---------------- DATA ---------------- */
 
@@ -378,7 +379,7 @@ const styles = StyleSheet.create({
   answer: {
     marginTop: 10,
     color: Colors.gray600,
-    lineHeight: 22,
+    lineHeight: lh(22),
   },
 
   askTitle: {

@@ -36,6 +36,7 @@ import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
+import { fs } from "@/utils/scale";
 const WORKING_MODE_IMAGES: Record<number, any> = {
   1: RestaurantsImg,
   2: TiffinImg,
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 16,
     color: Colors.gray500,
-    fontSize: 16,
+    fontSize: fs(16),
     marginBottom: 20,
   },
 

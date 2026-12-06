@@ -8,6 +8,7 @@ import {
 
 import moment from "moment";
 import { Colors, fontStyle, Typography } from "@/theme";
+import { fs } from "@/utils/scale";
 
 const STATUS_CONFIG = {
   delivered: {
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
   },
 
   orderId: {
-    fontSize: 18,
+    fontSize: fs(18),
 
     fontWeight: "700",
 
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   orderDate: {
     marginTop: 4,
 
-    fontSize: 13,
+    fontSize: fs(13),
 
     color: "#6B7280",
   },
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 12,
+    fontSize: fs(12),
 
     fontWeight: "700",
   },
@@ -304,12 +305,12 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#6B7280",
   },
 
   value: {
-    fontSize: 14,
+    fontSize: fs(14),
 
     color: "#111827",
 
@@ -324,13 +325,13 @@ const styles = StyleSheet.create({
   },
 
   paymentLabel: {
-    fontSize: 14,
+    fontSize: fs(14),
 
     color: "#6B7280",
   },
 
   paymentValue: {
-    fontSize: 14,
+    fontSize: fs(14),
 
     fontWeight: "700",
   },
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
   },
 
   totalLabel: {
-    fontSize: 16,
+    fontSize: fs(16),
 
     color: "#374151",
 

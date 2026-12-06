@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { scale, moderateScale } from "react-native-size-matters";
+import { fs } from "@/utils/scale";
 
 /* =====================================================
    TYPES
@@ -174,19 +175,19 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: moderateScale(16),
+    fontSize: fs(16),
     fontWeight: "600",
     color: "#111",
   },
 
   subtitle: {
-    fontSize: moderateScale(12),
+    fontSize: fs(12),
     color: "#666",
     marginTop: scale(4),
   },
 
   date: {
-    fontSize: moderateScale(11),
+    fontSize: fs(11),
     color: "#999",
     marginBottom: scale(12),
   },
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
   },
 
   legendText: {
-    fontSize: moderateScale(12),
+    fontSize: fs(12),
     color: "#333",
   },
 });

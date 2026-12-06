@@ -20,6 +20,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useCategoryManagementStore } from "@/store/catergoryManagement.store";
 import BottomDrawer from "@/components/ui/BottomDrawer";
+import { fs } from "@/utils/scale";
 
 type ModalType = "CATEGORY" | "SUB_CATEGORY" | "DISH_TYPE" | "DIETARY_TYPE";
 
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
 
   helperText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.textDark,
     opacity: 0.6,
   },

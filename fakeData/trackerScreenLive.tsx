@@ -9,6 +9,7 @@ import MapView, {
 import axios from "axios";
 import { MaterialIcons } from "@expo/vector-icons";
 import bikeImage from "../assets/images/boy.png";
+import { fs } from "@/utils/scale";
 
 const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY;
 
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "bold",
     color: "#1B5E20",
   },
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
 
   meta: {
     color: "#388E3C",
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   dot: {

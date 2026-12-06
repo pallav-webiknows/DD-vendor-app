@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius, Typography } from "@/theme";
 import { ms } from "react-native-size-matters";
 import { useReviewReportStore } from "@/store/reviewReport.store";
+import { fs } from "@/utils/scale";
 
 const ReviewCard = ({ data, width = 280, onReply }: any) => {
   const { likeReview } = useReviewReportStore();
@@ -62,7 +63,9 @@ const ReviewCard = ({ data, width = 280, onReply }: any) => {
       <Image source={{ uri: data.avatar }} style={styles.avatar} />
 
       {/* Name */}
-      <Text style={styles.name}>{data.name}</Text>
+      <Text style={styles.name} numberOfLines={1}>
+        {data.name}
+      </Text>
 
       {/* Comment */}
       <Text numberOfLines={3} style={styles.comment}>
@@ -190,6 +193,7 @@ const styles = StyleSheet.create({
   },
 
   name: {
+    flexShrink: 1,
     fontSize: Typography.body,
     fontFamily: fontStyle.semiBold,
     color: Colors.gray800,
@@ -198,6 +202,7 @@ const styles = StyleSheet.create({
   },
 
   comment: {
+    flexShrink: 1,
     fontSize: Typography.tiny,
     fontFamily: fontStyle.regular,
     fontStyle: "italic",
@@ -225,7 +230,8 @@ const styles = StyleSheet.create({
   },
 
   foodName: {
-    fontSize: 10,
+    maxWidth: 84,
+    fontSize: fs(10),
     marginTop: 4,
     color: "#666",
   },
@@ -236,7 +242,7 @@ const styles = StyleSheet.create({
   },
 
   date: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#999",
     textAlign: "center",
   },
@@ -246,7 +252,7 @@ const styles = StyleSheet.create({
   },
 
   replyLabel: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: Colors.gray600,
     marginBottom: 4,
   },
@@ -260,7 +266,8 @@ const styles = StyleSheet.create({
   },
 
   replyText: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: fs(12),
     color: Colors.darkGreen,
   },
 
@@ -279,25 +286,27 @@ const styles = StyleSheet.create({
   replyBtn: {
     backgroundColor: Colors.lightBackground,
     paddingVertical: 8,
-    paddingHorizontal: 20,
+    minWidth: 64,
+    paddingHorizontal: 12,
     borderRadius: 6,
   },
 
   replyBtnText: {
     color: Colors.darkGreen,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 
   editBtn: {
     backgroundColor: Colors.lightBackground,
     paddingVertical: 8,
-    paddingHorizontal: 20,
+    minWidth: 64,
+    paddingHorizontal: 12,
     borderRadius: 6,
   },
 
   editText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.darkGreen,
     fontWeight: "600",
   },
@@ -325,7 +334,7 @@ const styles = StyleSheet.create({
 
   overlayText: {
     color: Colors.textLight,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 });

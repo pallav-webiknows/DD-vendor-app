@@ -11,6 +11,7 @@ import { Calendar } from "react-native-calendars";
 import dayjs from "dayjs";
 import Toast from "react-native-toast-message";
 import { Colors } from "../../theme";
+import { fs } from "@/utils/scale";
 
 const PRESETS = [
   "Today",
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "700",
     paddingHorizontal: 16,
     marginBottom: 12,
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
 
   chipText: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "500",
   },
 
@@ -344,13 +345,13 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
     marginBottom: 4,
   },
 
   value: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
   },
 

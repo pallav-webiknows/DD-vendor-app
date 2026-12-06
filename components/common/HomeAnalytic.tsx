@@ -18,6 +18,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { vendorApi } from "../../api/vendor.api";
 import { getBranch } from "@/utils/storage";
+import { fs, lh } from "@/utils/scale";
 
 type VendorType = "restaurant" | "catering" | "tiffin" | "homeChef";
 type DashboardFilter = "daily" | "weekly" | "monthly" | "yearly";
@@ -690,27 +691,27 @@ const styles = StyleSheet.create({
   },
 
   vendorBadgeText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: C.primary,
   },
 
   restaurantName: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "800",
     color: C.text,
     marginBottom: 2,
   },
 
   branchText: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: C.textSoft,
     fontWeight: "700",
   },
 
   addressText: {
     marginTop: 3,
-    fontSize: 11,
+    fontSize: fs(11),
     color: C.textMute,
   },
 
@@ -731,7 +732,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "800",
   },
 
@@ -759,7 +760,7 @@ const styles = StyleSheet.create({
   },
 
   filterButtonText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
     color: C.text,
   },
@@ -799,7 +800,7 @@ const styles = StyleSheet.create({
   },
 
   filterItemText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: C.textSoft,
   },
@@ -817,7 +818,7 @@ const styles = StyleSheet.create({
   },
 
   loadingText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: C.textSoft,
     fontWeight: "600",
   },
@@ -842,7 +843,7 @@ const styles = StyleSheet.create({
 
   errorText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: fs(12),
     color: C.danger,
     fontWeight: "600",
   },
@@ -858,7 +859,7 @@ const styles = StyleSheet.create({
 
   retryBtnText: {
     color: C.danger,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "800",
   },
 
@@ -895,15 +896,15 @@ const styles = StyleSheet.create({
   },
 
   heroMetricValue: {
-    fontSize: 18,
-    lineHeight: 22,
+    fontSize: fs(18),
+    lineHeight: lh(22),
     fontWeight: "900",
     color: C.text,
     marginBottom: 2,
   },
 
   heroMetricLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "700",
     color: C.textSoft,
     textTransform: "uppercase",
@@ -948,15 +949,15 @@ const styles = StyleSheet.create({
   },
 
   metricBoxValue: {
-    fontSize: 15,
-    lineHeight: 18,
+    fontSize: fs(15),
+    lineHeight: lh(18),
     fontWeight: "900",
     color: C.text,
     marginBottom: 2,
   },
 
   metricBoxLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: C.textSoft,
     fontWeight: "700",
   },
@@ -977,7 +978,7 @@ const styles = StyleSheet.create({
   },
 
   bottomMetaText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: C.textMute,
     fontWeight: "700",
     textTransform: "capitalize",

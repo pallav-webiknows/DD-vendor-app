@@ -21,6 +21,7 @@ import { Colors, fontStyle, Typography } from "@/theme";
 
 import SearchBar from "./SearchBar";
 import { Ionicons } from "@expo/vector-icons";
+import { fs, lh } from "@/utils/scale";
 
 const DEFAULT_REGION = {
   latitude: 19.2183, // Thane
@@ -623,7 +624,7 @@ export default function AddressPickerModal({
               )}
             </View>
             <TouchableOpacity style={styles.topCloseBtn} onPress={onClose}>
-              <Text style={{ color: "#fff", fontSize: 18 }}>✕</Text>
+              <Text style={{ color: "#fff", fontSize: fs(18) }}>✕</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.locationPin}>
@@ -662,7 +663,7 @@ export default function AddressPickerModal({
                 : selectedLocation?.displayAddress || "Move map to select"}
             </Text>
             {selectedLocation?.isComplete && (
-              <Text style={{ color: "#22c55e", fontSize: 12, marginTop: 4 }}>
+              <Text style={{ color: "#22c55e", fontSize: fs(12), marginTop: 4 }}>
                 ✓ Address completed
               </Text>
             )}
@@ -713,7 +714,7 @@ export default function AddressPickerModal({
                     <Text style={styles.sheetTitle}>Restaurant Address</Text>
                     <Text
                       style={{
-                        fontSize: 12,
+                        fontSize: fs(12),
                         color: "#1d1d1d",
                         marginBottom: 10,
                       }}
@@ -901,7 +902,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.61)",
   },
   closeText: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
     color: "#333",
   },
@@ -942,17 +943,17 @@ const styles = StyleSheet.create({
   },
 
   mapDisabledTitle: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "700",
     color: "#FFF",
     marginBottom: 8,
   },
 
   mapDisabledText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#D1D5E0",
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: lh(20),
   },
 
   /* ================= BOTTOM CARD ================= */
@@ -1084,7 +1085,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 14,
     marginBottom: 4,
-    fontSize: 14,
+    fontSize: fs(14),
     borderWidth: 0.7,
     borderColor: "#a9a9a9",
   },
@@ -1098,7 +1099,7 @@ const styles = StyleSheet.create({
   },
 
   errorText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#EF4444",
     marginTop: 4,
   },
@@ -1136,7 +1137,7 @@ const styles = StyleSheet.create({
   loaderText: {
     color: "#FFF",
     marginTop: 16,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "500",
   },
 
@@ -1157,7 +1158,7 @@ const styles = StyleSheet.create({
   },
 
   suggestionText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#333",
   },
 });

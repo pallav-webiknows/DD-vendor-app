@@ -19,6 +19,7 @@ import { connectVendorSocket, disconnectSocket } from "@/service/socket";
 import { useAuthStore } from "@/store/auth.store";
 import { useHomeChefStore } from "@/store/homeChef.store";
 import HomeChefOrderCard from "@/components/OrdersFlow/HomeChefOrderFlow/HomeOrderCard";
+import { fs } from "@/utils/scale";
 
 export default function HomeChefScreen() {
   const [branch, setBranch] = useState<any>(null);
@@ -341,11 +342,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   statusTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
   },
   statusSub: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#777",
     marginTop: 4,
   },
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
   },
 
   tabText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
 
   countText: {
     color: "#ffffff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 
@@ -483,13 +484,13 @@ const styles = StyleSheet.create({
   },
 
   meal: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#ff8800",
   },
 
   sub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
@@ -501,7 +502,7 @@ const styles = StyleSheet.create({
   },
 
   scheduleText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "500",
   },
 
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   },
 
   time: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
   },
 
@@ -535,19 +536,19 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#28a745",
     fontWeight: "600",
   },
 
   name: {
     marginTop: 6,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "600",
   },
 
   address: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#777",
   },
 
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
   },
 
   mealText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "600",
     color: "#856404",
   },
@@ -574,12 +575,12 @@ const styles = StyleSheet.create({
   },
 
   item: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#333",
   },
 
   more: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#007bff",
     marginTop: 2,
   },
@@ -592,17 +593,17 @@ const styles = StyleSheet.create({
   },
 
   date: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
   price: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "700",
   },
 
   paid: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#28a745",
   },
 
@@ -620,7 +621,7 @@ const styles = StyleSheet.create({
 
   rejectText: {
     color: "red",
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   acceptBtn: {
@@ -632,16 +633,16 @@ const styles = StyleSheet.create({
 
   acceptText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
   onlineText: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   badgeText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#2E7D32",
     fontFamily: fontStyle.semiBold,
   },

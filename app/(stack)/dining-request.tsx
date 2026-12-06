@@ -27,6 +27,7 @@ import { useSmartRefresh } from "@/hooks/useSmartRefresh";
 import { FloatingInput } from "@/components/common/FloatingInput";
 import Divider from "@/components/common/Divider";
 import ImageUploadButton from "@/components/common/ImageUploadButton";
+import { fs, lh } from "@/utils/scale";
 
 const BASE_URL = process.env.EXPO_PUBLIC_IMAGE_API_URL;
 
@@ -1066,7 +1067,7 @@ const styles = StyleSheet.create({
 
   mainTabText: {
     color: Colors.gray600,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 
@@ -1111,7 +1112,7 @@ const styles = StyleSheet.create({
 
   segmentText: {
     color: "#4B514B",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -1148,7 +1149,7 @@ const styles = StyleSheet.create({
   loaderText: {
     marginTop: 8,
     color: Colors.gray600,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.regular,
   },
 
@@ -1190,7 +1191,7 @@ const styles = StyleSheet.create({
   setupImageFallbackText: {
     marginTop: 5,
     color: Colors.gray600,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
@@ -1214,7 +1215,7 @@ const styles = StyleSheet.create({
 
   discountText: {
     color: "#166534",
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1230,7 +1231,7 @@ const styles = StyleSheet.create({
 
   setupTypeText: {
     color: Colors.primary,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1251,7 +1252,7 @@ const styles = StyleSheet.create({
 
   setupTitle: {
     color: Colors.textDark,
-    fontSize: 17,
+    fontSize: fs(17),
     fontFamily: fontStyle.bold,
   },
 
@@ -1265,7 +1266,7 @@ const styles = StyleSheet.create({
   daysText: {
     flex: 1,
     color: Colors.gray600,
-    fontSize: 11,
+    fontSize: fs(11),
     marginLeft: 5,
     fontFamily: fontStyle.regular,
   },
@@ -1316,14 +1317,14 @@ const styles = StyleSheet.create({
 
   setupInfoLabel: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     fontFamily: fontStyle.regular,
   },
 
   setupInfoValue: {
     color: Colors.textDark,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: fs(12),
+    lineHeight: lh(16),
     marginTop: 2,
     fontFamily: fontStyle.semiBold,
   },
@@ -1383,13 +1384,13 @@ const styles = StyleSheet.create({
 
   bookingDate: {
     color: Colors.textDark,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   bookingDateLabel: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 2,
     fontFamily: fontStyle.regular,
   },
@@ -1406,7 +1407,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1429,7 +1430,7 @@ const styles = StyleSheet.create({
 
   bookingIdLabel: {
     color: Colors.gray800,
-    fontSize: 12,
+    fontSize: fs(12),
     marginLeft: 6,
     fontFamily: fontStyle.regular,
     includeFontPadding: false,
@@ -1437,7 +1438,7 @@ const styles = StyleSheet.create({
 
   bookingIdValue: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1464,7 +1465,7 @@ const styles = StyleSheet.create({
 
   customerLabel: {
     color: Colors.gray800,
-    fontSize: 12,
+    fontSize: fs(12),
     marginBottom: 2,
     fontFamily: fontStyle.regular,
     includeFontPadding: false,
@@ -1472,7 +1473,7 @@ const styles = StyleSheet.create({
 
   customerName: {
     color: Colors.textDark,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1513,15 +1514,15 @@ const styles = StyleSheet.create({
 
   detailLabel: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     fontFamily: fontStyle.regular,
   },
 
   detailValue: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 2,
-    lineHeight: 16,
+    lineHeight: lh(16),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1559,20 +1560,20 @@ const styles = StyleSheet.create({
 
   paymentLabel: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
   paymentSubLabel: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     marginTop: 2,
     fontFamily: fontStyle.regular,
   },
 
   paymentAmount: {
     color: Colors.primary,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
   },
 
@@ -1602,7 +1603,7 @@ const styles = StyleSheet.create({
 
   btnText: {
     color: "#fff",
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1633,13 +1634,13 @@ const styles = StyleSheet.create({
 
   completeTitle: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   completeSubtitle: {
     color: "rgba(255,255,255,0.78)",
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
     fontFamily: fontStyle.regular,
   },
@@ -1679,13 +1680,13 @@ const styles = StyleSheet.create({
 
   completedBannerTitle: {
     color: Colors.primary,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
   completedBannerText: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     marginTop: 2,
     fontFamily: fontStyle.regular,
   },
@@ -1712,15 +1713,15 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: Colors.textDark,
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
   },
 
   emptySubtitle: {
     color: Colors.gray600,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: fs(12),
+    lineHeight: lh(18),
     marginTop: 6,
     textAlign: "center",
     fontFamily: fontStyle.regular,
@@ -1771,14 +1772,14 @@ const styles = StyleSheet.create({
 
   modalTitle: {
     color: Colors.textDark,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
     includeFontPadding: false,
   },
 
   modalSubtitle: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 4,
     fontFamily: fontStyle.regular,
   },
@@ -1834,13 +1835,13 @@ const styles = StyleSheet.create({
 
   infoTitle: {
     color: Colors.textDark,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   infoSubText: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
     fontFamily: fontStyle.regular,
   },
@@ -1859,7 +1860,7 @@ const styles = StyleSheet.create({
 
   infoMetaText: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     marginLeft: 4,
     fontFamily: fontStyle.medium,
   },
@@ -1876,13 +1877,13 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     color: Colors.textDark,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
   },
 
   sectionHint: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
     fontFamily: fontStyle.regular,
   },
@@ -1898,7 +1899,7 @@ const styles = StyleSheet.create({
 
   rupeeBadgeText: {
     color: Colors.primary,
-    fontSize: 17,
+    fontSize: fs(17),
     fontFamily: fontStyle.bold,
   },
 
@@ -1933,7 +1934,7 @@ const styles = StyleSheet.create({
 
   paymentMethodText: {
     color: Colors.gray600,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
   },
 
@@ -1982,13 +1983,13 @@ const styles = StyleSheet.create({
 
   uploadSuccessTitle: {
     color: Colors.primary,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
   },
 
   uploadSuccessText: {
     color: Colors.gray600,
-    fontSize: 9,
+    fontSize: fs(9),
     marginTop: 2,
     fontFamily: fontStyle.regular,
   },
@@ -2009,8 +2010,8 @@ const styles = StyleSheet.create({
   uploadHintText: {
     flex: 1,
     color: Colors.gray600,
-    fontSize: 9,
-    lineHeight: 14,
+    fontSize: fs(9),
+    lineHeight: lh(14),
     marginLeft: 7,
     fontFamily: fontStyle.regular,
   },
@@ -2037,7 +2038,7 @@ const styles = StyleSheet.create({
 
   cancelText: {
     color: Colors.gray800,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -2058,7 +2059,7 @@ const styles = StyleSheet.create({
 
   submitText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -2074,7 +2075,7 @@ const styles = StyleSheet.create({
 
   keyboardDone: {
     color: Colors.primary,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 });
