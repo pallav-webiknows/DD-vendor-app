@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
+import { isAxiosError } from "axios";
+import Toast from "react-native-toast-message";
 import { Colors, Spacing, Typography, fontStyle } from "@/theme";
 import { useOrderStore } from "@/store/orderStore";
 import { vendorOrderApi } from "@/api/orderFlow";
@@ -24,6 +32,9 @@ export default function OrderFooterReady({
 
   // One ticking clock per card (safe)
   const [now, setNow] = useState(Date.now());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -68,11 +79,41 @@ export default function OrderFooterReady({
   };
 
   const handleMarkReady = async () => {
+    if (isSubmittingRef.current) return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+
     try {
+      try {
+        await vendorOrderApi.markVendorReady(Number(orderId));
+      } catch (error) {
+        if (!isAxiosError(error) || error.response?.status !== 400) {
+          throw error;
+        }
+
+        setIsRetrying(true);
+        await new Promise<void>((resolve) => setTimeout(resolve, 500));
+        await vendorOrderApi.markVendorReady(Number(orderId));
+      }
+
       useOrderStore.getState().updateStatus(orderId, "ready");
-      const res = await vendorOrderApi.markVendorReady(Number(orderId));
     } catch (error) {
-      console.log("Mark ready failed", error);
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message || error.message
+        : error instanceof Error
+          ? error.message
+          : "Could not mark order ready. Please try again.";
+
+      Toast.show({
+        type: "error",
+        text1: "Mark ready failed",
+        text2: message,
+      });
+    } finally {
+      isSubmittingRef.current = false;
+      setIsRetrying(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -108,14 +149,25 @@ export default function OrderFooterReady({
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={handleMarkReady}
+        disabled={isSubmitting}
         style={[
           styles.button,
           isExceeded ? styles.lateButton : styles.normalButton,
+          isSubmitting && styles.disabledButton,
         ]}
       >
-        <Text style={styles.buttonText}>
-          {isExceeded ? "Mark Ready (Late)" : "Mark as Ready"}
-        </Text>
+        {isSubmitting ? (
+          <>
+            <ActivityIndicator color="#fff" />
+            <Text style={styles.buttonText}>
+              {isRetrying ? "Retrying..." : "Updating..."}
+            </Text>
+          </>
+        ) : (
+          <Text style={styles.buttonText}>
+            {isExceeded ? "Mark Ready (Late)" : "Mark as Ready"}
+          </Text>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -165,7 +217,14 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
     paddingVertical: 12,
     borderRadius: 8,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.xs,
+  },
+
+  disabledButton: {
+    opacity: 0.7,
   },
 
   normalButton: {

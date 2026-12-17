@@ -12,29 +12,38 @@ export default function OrderFooterPreparing({
   refreshPending,
 }: any) {
   const [prepTime, setPrepTime] = useState(10);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = React.useRef(false);
 
   const handleDecision = async (decision: "accepted" | "rejected") => {
+    if (isSubmittingRef.current) return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+
     try {
-      if (decision === "accepted") {
-        useOrderStore.getState().updateStatus(orderId, "preparing", {
-          preparationTime: prepTime,
-          decisionAt: new Date().toISOString(),
-        });
-      }
-
-      if (decision === "rejected") {
-        useOrderStore.getState().removeOrder(orderId);
-      }
-
       await vendorOrderApi.newOrderDecision({
         order_id: Number(orderId),
         branch_id: Number(branchId),
         isAccepted: decision,
         preparation_time: prepTime,
       });
-      await refreshPending();
+
+      if (decision === "accepted") {
+        useOrderStore.getState().updateStatus(orderId, "preparing", {
+          preparationTime: prepTime,
+          decisionAt: new Date().toISOString(),
+        });
+      } else {
+        useOrderStore.getState().removeOrder(orderId);
+      }
+
+      await refreshPending?.();
     } catch (e) {
       console.log(e);
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -57,6 +66,7 @@ export default function OrderFooterPreparing({
       <View style={styles.row}>
         <Pressable
           onPress={() => handleDecision("rejected")}
+          disabled={isSubmitting}
           style={({ pressed }) => [styles.reject, pressed && { opacity: 0.7 }]}
         >
           <Text style={styles.rejectText}>Reject</Text>
@@ -65,6 +75,7 @@ export default function OrderFooterPreparing({
         <AcceptTimerButton
           duration={200000} // dynamic
           onAccept={() => handleDecision("accepted")}
+          disabled={isSubmitting}
         />
       </View>
     </View>

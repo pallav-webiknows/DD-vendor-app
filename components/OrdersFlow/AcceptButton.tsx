@@ -13,6 +13,7 @@ interface AcceptTimerButtonProps {
   onAccept?: () => void;
   label?: string;
   showTimer?: boolean;
+  disabled?: boolean;
 }
 
 export default function AcceptTimerButton({
@@ -20,9 +21,10 @@ export default function AcceptTimerButton({
   onAccept,
   label = "Accept",
   showTimer = true,
+  disabled = false,
 }: AcceptTimerButtonProps) {
   const progress = useRef(new Animated.Value(1)).current;
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [timeLeft, setTimeLeft] = useState(Math.ceil(duration / 1000));
 
   const startTimer = () => {
@@ -80,11 +82,12 @@ export default function AcceptTimerButton({
   return (
     <TouchableOpacity
       activeOpacity={0.9}
+      disabled={disabled}
       onPress={() => {
         stopTimer();
         onAccept?.();
       }}
-      style={styles.container}
+      style={[styles.container, disabled && styles.disabled]}
     >
       {/* Static base */}
       <View style={styles.baseBg} />
@@ -120,6 +123,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
+  },
+  disabled: {
+    opacity: 0.6,
   },
   baseBg: {
     position: "absolute",

@@ -70,7 +70,6 @@ export default function AddressPickerModal({
   });
 
   const [errors, setErrors] = useState<ValidationErrors>({});
-  const [isFormValid, setIsFormValid] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const lastRegionRef = useRef<Region | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<{
@@ -237,7 +236,6 @@ export default function AddressPickerModal({
       landmark: "",
     });
     setErrors({});
-    setIsFormValid(false);
   };
   // Reset form when modal opens/closes
   useEffect(() => {
@@ -257,7 +255,6 @@ export default function AddressPickerModal({
       //   landmark: "",
       // });
       setErrors({});
-      setIsFormValid(false);
       loadLocation();
     } else {
       StatusBar.setBarStyle("default");
@@ -363,7 +360,7 @@ export default function AddressPickerModal({
   }, []);
 
   const validateField = useCallback(
-    (field: keyof ManualAddress, value: string, nextAddress: ManualAddress) => {
+    (field: keyof ManualAddress, value: string) => {
       let error: string | undefined;
 
       const cleanValue = normalizeAddressText(value);
@@ -374,7 +371,7 @@ export default function AddressPickerModal({
             error = "Shop / plot number is required";
           } else if (cleanValue.length > 30) {
             error = "Shop / plot number is too long";
-          } else if (!isMeaningfulAddressText(cleanValue)) {
+          } else if (!isMeaningfulAddressText(cleanValue, 1)) {
             error = "Please enter a valid shop / plot number";
           }
           break;
@@ -422,23 +419,14 @@ export default function AddressPickerModal({
           break;
       }
 
-      setErrors((prev) => {
-        const nextErrors = { ...prev, [field]: error };
-
-        const hasEmptyRequired =
-          !normalizeAddressText(nextAddress.building) ||
-          !normalizeAddressText(nextAddress.landmark) ||
-          !/^\d{6}$/.test(nextAddress.pincode);
-
-        const hasErrors = Object.values(nextErrors).some(Boolean);
-
-        setIsFormValid(!hasEmptyRequired && !hasErrors);
-
-        return nextErrors;
-      });
+      return error;
     },
     [],
   );
+  const isFormValid = (
+    Object.keys(manualAddress) as (keyof ManualAddress)[]
+  ).every((field) => !validateField(field, manualAddress[field]));
+
   const handleManualInputChange = useCallback(
     (field: keyof ManualAddress, value: string) => {
       let clean = value;
@@ -455,16 +443,9 @@ export default function AddressPickerModal({
         if (field === "landmark") clean = clean.slice(0, 100);
       }
 
-      setManualAddress((prev) => {
-        const nextAddress = {
-          ...prev,
-          [field]: clean,
-        };
-
-        validateField(field, clean, nextAddress);
-
-        return nextAddress;
-      });
+      const error = validateField(field, clean);
+      setErrors((prevErrors) => ({ ...prevErrors, [field]: error }));
+      setManualAddress((prev) => ({ ...prev, [field]: clean }));
     },
     [validateField],
   );

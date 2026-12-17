@@ -115,6 +115,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     statusLoading,
   } = useOnboardingStore();
   const { user } = useAuthStore();
+  console.log("user",user)
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>
@@ -186,6 +187,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
 
     // Default WhatsApp = same as mobile
     setWhatsappNumber((prev) => prev || user.mobile_number || "");
+    console.log("my user",user)
   }, [user]);
 
   useEffect(() => {

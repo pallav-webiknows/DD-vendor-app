@@ -40,11 +40,19 @@ type ValidationErrors = {
   salePrice?: string | null;
   category?: string | null;
   subCategory?: string | null;
+  dishType?: string | null;
+  dietaryType?: string | null;
   image?: string | null;
   [key: string]: string | null | undefined;
 };
 
-const SectionHeader = ({ title }: { title: string }) => (
+const SectionHeader = ({
+  title,
+  required = false,
+}: {
+  title: string;
+  required?: boolean;
+}) => (
   <Text
     style={{
       fontSize: Typography.h3,
@@ -54,6 +62,7 @@ const SectionHeader = ({ title }: { title: string }) => (
     }}
   >
     {title}
+    {required && <Text style={{ color: Colors.danger }}> *</Text>}
   </Text>
 );
 
@@ -136,6 +145,8 @@ const AddNewItem = () => {
       setErrors((prev) => ({
         ...prev,
         subCategory: null,
+        dishType: null,
+        dietaryType: null,
       }));
     }
   }, [category]);
@@ -229,6 +240,8 @@ const AddNewItem = () => {
     // Dropdowns
     if (!category) newErrors.category = "Category is required";
     if (!subCategory) newErrors.subCategory = "Sub-category is required";
+    if (!dishType) newErrors.dishType = "Dish type is required";
+    if (!dietaryType) newErrors.dietaryType = "Dietary type is required";
 
     // Image
     const imageErrorMsg = validateImage(image);
@@ -243,6 +256,8 @@ const AddNewItem = () => {
     salePrice,
     category,
     subCategory,
+    dishType,
+    dietaryType,
     image,
     validateTitle,
     validateDescription,
@@ -456,7 +471,7 @@ const AddNewItem = () => {
         <Divider />
 
         {/* CATEGORIES */}
-        <SectionHeader title="Category" />
+        <SectionHeader title="Category" required />
         {categoryOptions.length ? (
           <CommonDropdown
             label="Select Category"
@@ -473,10 +488,10 @@ const AddNewItem = () => {
         )}
 
         {/* SUB CATEGORY */}
-        <SectionHeader title="Sub Category" />
+        <SectionHeader title="Sub Category" required />
         {subCategoryOptions.length ? (
           <CommonDropdown
-            label="Select Sub Category *"
+            label="Select Sub Category"
             value={subCategory}
             options={subCategoryOptions}
             onSelect={(option) => {
@@ -492,31 +507,39 @@ const AddNewItem = () => {
         )}
 
         {/* DISH TYPE */}
-        <SectionHeader title="Dish Type (Optional)" />
+        <SectionHeader title="Dish Type" required />
         {dishTypeOptions.length ? (
           <CommonDropdown
-            label="Select Dish Type (Optional)"
+            label="Select Dish Type"
             value={dishType}
             options={dishTypeOptions}
-            onSelect={setDishType}
+            onSelect={(option) => {
+              setDishType(option);
+              setErrors((prev) => ({ ...prev, dishType: null }));
+            }}
+            error={errors.dishType || undefined}
           />
         ) : category ? (
-          <EmptyDropdown label="No dish types available (optional)" />
+          <EmptyDropdown label="No dish types available" />
         ) : (
           <EmptyDropdown label="Select category first" />
         )}
 
         {/* DIETARY TYPE */}
-        <SectionHeader title="Dietary Type (Optional)" />
+        <SectionHeader title="Dietary Type" required />
         {dietaryTypeOptions.length ? (
           <CommonDropdown
-            label="Select Dietary Type (Optional)"
+            label="Select Dietary Type"
             value={dietaryType}
             options={dietaryTypeOptions}
-            onSelect={setDietaryType}
+            onSelect={(option) => {
+              setDietaryType(option);
+              setErrors((prev) => ({ ...prev, dietaryType: null }));
+            }}
+            error={errors.dietaryType || undefined}
           />
         ) : category ? (
-          <EmptyDropdown label="No dietary types available (optional)" />
+          <EmptyDropdown label="No dietary types available" />
         ) : (
           <EmptyDropdown label="Select category first" />
         )}

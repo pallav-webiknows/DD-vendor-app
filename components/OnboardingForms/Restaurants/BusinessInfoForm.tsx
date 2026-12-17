@@ -100,6 +100,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     label: string;
     value: string;
   } | null>(null);
+  console.log("businessCategory",businessCategory)
 
   // Days & Timing
   const [workingDays, setWorkingDays] = useState<string[]>(ALL_DAYS);
@@ -120,6 +121,7 @@ const BusinessInfoForm = ({ onSuccess }: StepFormProps) => {
     statusLoading,
   } = useOnboardingStore();
   const { user } = useAuthStore();
+  console.log("user",user)
   const [showAddressModal, setShowAddressModal] = useState(false);
   const toggleDay = (day: string) => {
     setWorkingDays((prev) =>

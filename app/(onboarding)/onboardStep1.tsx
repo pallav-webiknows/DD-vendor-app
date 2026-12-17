@@ -199,10 +199,12 @@ export default function OnboardStep1() {
                   styles.card,
                   pressed && { transform: [{ scale: 0.98 }] },
                 ]}
-                onPress={() => {
-                  setSelectedVendor(item);
-                  setSelectedOptionId(null);
-                }}
+              onPress={() => {
+  console.log("Selected Vendor Item:", item);
+
+  setSelectedVendor(item);
+  setSelectedOptionId(null);
+}}
               >
                 <Image
                   source={WORKING_MODE_IMAGES[item.id]}
