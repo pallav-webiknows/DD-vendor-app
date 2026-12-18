@@ -11,7 +11,6 @@ npx expo start
 
 make release build apk
 ./gradlew assembleRelease
-
 make release prod build aab
 ./gradlew bundleRelease
 

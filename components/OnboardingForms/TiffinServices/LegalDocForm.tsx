@@ -88,11 +88,8 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
           validateFileSize(fssaiFile);
     }
 
-    const validateDoc = (file: any, key: string, label: string) => {
-      if (!file) {
-        e[key] = `${label} is required`;
-        return;
-      }
+    const validateDoc = (file: any, key: string) => {
+      if (!file) return;
       e[key] =
         FileValidators.document(getFileName(file)) || validateFileSize(file);
     };
@@ -103,8 +100,8 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       e.panFile =
         FileValidators.image(getFileName(panFile)) || validateFileSize(panFile);
     }
-    validateDoc(tradeFile, "trade", "Trade License");
-    validateDoc(hygieneFile, "hygiene", "Food Hygiene Certificate");
+    validateDoc(tradeFile, "trade");
+    validateDoc(hygieneFile, "hygiene");
 
     if (!aadhaarFile) e.aadhaar = "Aadhaar image is required";
     else
@@ -241,9 +238,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
       </Section>
 
       {/* Trade */}
-      <Section title="Trade License *">
+      <Section title="Trade License (Optional)">
         <Text style={styles.hintText}>
-          Only PDF Allowed (max 5 MB Allowed)*
+          Only PDF Allowed (max 5 MB Allowed)
         </Text>
         <UploadButton
           label="Upload Trade License"
@@ -297,9 +294,9 @@ const LegalDocForm = ({ onSuccess }: StepFormProps) => {
         )}
         {errors.aadhaar && <ErrorText msg={errors.aadhaar} />}
       </Section>
-      <Section title="Basic Food Hygiene Certificate">
+      <Section title="Basic Food Hygiene Certificate (Optional)">
         <Text style={styles.hintText}>
-          Only PDF Allowed (max 5 MB Allowed)*
+          Only PDF Allowed (max 5 MB Allowed)
         </Text>
         <UploadButton
           label="Upload Certificate"
